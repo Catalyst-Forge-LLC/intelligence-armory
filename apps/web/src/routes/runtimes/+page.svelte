@@ -25,6 +25,7 @@
   let items = $state<Item[]>([]);
   let report = $state<Report | null>(null);
   let error = $state("");
+  let status = $state("");
   let busy = $state(false);
 
   onMount(async () => {
@@ -40,8 +41,14 @@
   async function verify(): Promise<void> {
     busy = true;
     error = "";
+    status = "";
     try {
-      report = await api<Report>("/api/verify", { method: "POST", body: "{}" });
+      const next = await api<Report | null>("/api/verify", { method: "POST", body: "{}" });
+      if (!next) throw new Error("Verify returned no report.");
+      report = next;
+      status = next.ok
+        ? `Verification finished at ${next.checked_at ?? "just now"}. ${next.passed} of ${next.checked} files match.`
+        : `Verification finished with problems. ${next.missing.length} missing, ${next.changed.length} changed, ${next.extra.length} extra.`;
     } catch (err) {
       error = err instanceof Error ? err.message : String(err);
     } finally {
@@ -59,6 +66,7 @@
 </div>
 
 {#if error}<p class="error">{error}</p>{/if}
+{#if status}<p class="notice">{status}</p>{/if}
 
 {#if report}
   <section class="stats">

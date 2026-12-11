@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
-import { mkdtemp, rm } from "node:fs/promises";
+import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { describe, it } from "node:test";
@@ -43,6 +43,50 @@ describe("ia cli", () => {
       assert.equal(script.code, 0, script.err);
       assert.match(script.out, /--local-dir/);
       assert.match(script.out, /11435/);
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  });
+
+  it("queue start waits and keeps the command's stderr on the failed job", async () => {
+    const root = await mkdtemp(path.join(tmpdir(), "ia-cli-q-"));
+    try {
+      const init = await run(["init", "--root", root]);
+      assert.equal(init.code, 0, init.err);
+      const script = path.join(root, "fail.cjs");
+      await writeFile(script, 'const fs = require("node:fs"); fs.writeSync(2, "reason: missing token\\n"); process.exit(2);\n');
+      const queue = {
+        schema: "ia.queue/1",
+        concurrency: 1,
+        jobs: [{
+          id: "job-fail",
+          catalog_id: null,
+          state: "queued",
+          kind: "git",
+          bytes_expected: null,
+          bytes_downloaded: 0,
+          target: "weights/loose",
+          commands: [],
+          argv: [[process.execPath, script]],
+          env: {},
+          gated: false,
+          error: null,
+          attempts: 0,
+          created_at: "2026-01-01T00:00:00.000Z",
+          updated_at: "2026-01-01T00:00:00.000Z",
+        }],
+      };
+      await writeFile(path.join(root, "queue.json"), JSON.stringify(queue));
+      const started = Date.now();
+      const result = await run(["queue", "start", "--root", root, "--json"]);
+      assert.equal(result.code, 0, result.err + result.out);
+      assert.ok(Date.now() - started < 8_000);
+      const saved = JSON.parse(await readFile(path.join(root, "queue.json"), "utf8"));
+      assert.equal(saved.jobs[0].state, "failed");
+      assert.match(saved.jobs[0].error, /reason: missing token/);
+      assert.match(saved.jobs[0].error, /exited 2/);
+      const body = JSON.parse(result.out);
+      assert.deepEqual(body.failed, ["job-fail"]);
     } finally {
       await rm(root, { recursive: true, force: true });
     }

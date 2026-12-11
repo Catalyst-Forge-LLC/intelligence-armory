@@ -26,6 +26,7 @@
 
   let inventory = $state<Inventory | null>(null);
   let error = $state("");
+  let status = $state("");
   let busy = $state(false);
   let query = $state("");
   let only = $state("all");
@@ -42,8 +43,12 @@
   async function scan(): Promise<void> {
     busy = true;
     error = "";
+    status = "";
     try {
       inventory = await api<Inventory>("/api/scan", { method: "POST", body: "{}" });
+      const entries = inventory?.entries.length ?? 0;
+      const locked = inventory?.unreadable.length ?? 0;
+      status = `Scan finished. ${entries} entries, ${locked} unreadable path${locked === 1 ? "" : "s"}.`;
     } catch (err) {
       error = err instanceof Error ? err.message : String(err);
     } finally {
@@ -75,6 +80,7 @@
 </div>
 
 {#if error}<p class="error">{error}</p>{/if}
+{#if status}<p class="notice">{status}</p>{/if}
 
 {#if inventory?.ollama.mismatch}
   <div class="banner">

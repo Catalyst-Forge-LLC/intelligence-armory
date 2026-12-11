@@ -163,8 +163,20 @@ td.num, .mono { font-family: var(--mono); font-variant-numeric: tabular-nums; }
 .flag.cloud { color: var(--cloud); border-color: #6d6232; }
 
 .error { color: var(--bad); }
+.notice { color: var(--brass); margin: 0 0 12px; }
 .ok { color: var(--good); }
 .empty { color: var(--muted); padding: 28px; }
+.bar.job { height: 8px; margin-top: 6px; }
+.bar.indeterminate > span {
+  width: 35%;
+  animation: ia-slide 1.1s ease-in-out infinite;
+}
+.logline { color: var(--muted); margin-top: 4px; }
+tr.running td { background: rgba(224, 177, 90, 0.06); }
+@keyframes ia-slide {
+  from { transform: translateX(-120%); }
+  to { transform: translateX(320%); }
+}
 
 pre.script {
   background: var(--bg-sink);

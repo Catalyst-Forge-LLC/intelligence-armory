@@ -154,8 +154,15 @@ async function dispatchTool(root: string, name: string, args: Record<string, unk
     if (args.dry_run === true) {
       return dryRun(root, queue, { freeBytes: null, reserveBytes: config.budget.reserve_bytes, hfToken: token });
     }
-    const result = await startQueue({ root, queue, reserveBytes: config.budget.reserve_bytes, hfToken: token });
-    await writeJson(path.join(root, "queue.json"), queue);
+    const queueFile = path.join(root, "queue.json");
+    const result = await startQueue({
+      root,
+      queue,
+      reserveBytes: config.budget.reserve_bytes,
+      hfToken: token,
+      onUpdate: () => writeJson(queueFile, queue),
+    });
+    await writeJson(queueFile, queue);
     return result;
   }
   if (name === "ia_queue_status") return queueStatus(await readQueue(root));

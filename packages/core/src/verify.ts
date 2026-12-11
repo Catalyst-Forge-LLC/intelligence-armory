@@ -1,7 +1,7 @@
-import { readdir, stat } from "node:fs/promises";
+import { readFile, readdir, stat } from "node:fs/promises";
 import path from "node:path";
 import { hashFile } from "./download.js";
-import { nowIso, writeJson } from "./jsonfile.js";
+import { nowIso, withFileLock, writeAtomic, writeJson } from "./jsonfile.js";
 import { relForward } from "./paths.js";
 import type { VerifyIssue, VerifyReport } from "./types.js";
 
@@ -119,21 +119,21 @@ async function walk(dir: string, root: string, out: string[]): Promise<void> {
 }
 
 export async function appendManifest(root: string, files: Array<{ absolute: string }>): Promise<void> {
-  const { readFile, writeFile, mkdir } = await import("node:fs/promises");
   const manifestPath = path.join(root, MANIFEST);
-  await mkdir(path.dirname(manifestPath), { recursive: true });
-  let existing: ManifestRow[] = [];
-  try {
-    existing = parseManifest(await readFile(manifestPath, "utf8"));
-  } catch (error) {
-    if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
-  }
-  const byPath = new Map(existing.map((row) => [row.path, row]));
-  for (const file of files) {
-    const rel = relForward(root, file.absolute);
-    const st = await stat(file.absolute);
-    const sha256 = await hashFile(file.absolute);
-    byPath.set(rel, { sha256, size: st.size, path: rel });
-  }
-  await writeFile(manifestPath, formatManifest([...byPath.values()]), "utf8");
+  await withFileLock(manifestPath, async () => {
+    let existing: ManifestRow[] = [];
+    try {
+      existing = parseManifest(await readFile(manifestPath, "utf8"));
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
+    }
+    const byPath = new Map(existing.map((row) => [row.path, row]));
+    for (const file of files) {
+      const rel = relForward(root, file.absolute);
+      const st = await stat(file.absolute);
+      const sha256 = await hashFile(file.absolute);
+      byPath.set(rel, { sha256, size: st.size, path: rel });
+    }
+    await writeAtomic(manifestPath, formatManifest([...byPath.values()]));
+  });
 }
