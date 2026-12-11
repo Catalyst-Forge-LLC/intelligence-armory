@@ -1,0 +1,123 @@
+# TOOL_FACTS
+
+Facts a local model or bot needs to drive `ia` without guessing.
+
+```yaml
+name: ia
+version: 1.0.0
+offline: true
+network_only_when: [queue start, catalog sync of a remote file you pass]
+deletes: never
+writes_outside_armory: never
+stdout_with_json_flag: a single JSON document
+logs: stderr
+```
+
+## Safety
+
+- `ia scan` reads. It does not rename, move, or delete files in a model store.
+- Downloads and script export write only inside the armory root.
+- Cloud-proxy Ollama tags (`:cloud`, `-cloud`, or a manifest with a remote host) are not counted as local weights.
+- Gated Hugging Face repos are badged. The download fails preflight until `HF_TOKEN` or `HUGGING_FACE_HUB_TOKEN` is set. The token is not copied into `armory.json`.
+- `ia queue start` is the command that fetches weights. `--dry-run` prints commands and does not run them.
+- There is no delete command and no MCP delete tool.
+
+## Exit codes
+
+| Code | Meaning |
+| --- | --- |
+| 0 | Success |
+| 1 | Error. With `--json`, stdout is `{"error": "..."}` |
+| 3 | `ia verify` found missing or changed files |
+| 4 | `ia queue start` preflight failed for every job |
+
+## Finding the armory
+
+`--root <dir>`, otherwise `IA_ROOT`, otherwise walk up from the working directory for `armory.json`.
+
+## Commands
+
+### `ia init --root <dir> [--scan a;b] [--force]`
+
+Creates the directory layout, copies the bundled catalog, and writes empty inventory, plan, queue, and `manifests/SHA256SUMS`. Refuses to overwrite an existing `armory.json` unless `--force`.
+
+Mutates: the new armory root only.
+
+### `ia scan [--json] [--roots a;b]`
+
+Reads Ollama stores, Hugging Face hub caches, LM Studio folders, and loose weight files. Writes `inventory.json`. Prints it with `--json`.
+
+Notable fields: `totals.unique_bytes`, `totals.logical_bytes`, `ollama.mismatch`, `ollama.detail`, `unreadable[]`, `entries[].flags`.
+
+Flags you will see: `cloud-proxy`, `duplicate-snapshot`, `duplicate-file`, `duplicate:<key>`, `format-overlap:<family>`, `broken-symlink`, `symlink-alias`, `shared` via `shared_blob`, `dataset`, `missing-blob`, `corrupt-manifest`.
+
+### `ia inventory [--json] [--flag <substring>] [--unreadable]`
+
+Reads the last `inventory.json`. Does not scan again.
+
+### `ia plan [--preset 12gb|24gb|64gb|128gb|unlimited] [--budget 5tb] [--masters keep|drop] [--sort default|largest|smallest] [--json]`
+
+Writes `plan.json`. Selection bytes for `128gb`, `keep`, `5tb` on the bundled catalog are `1806660000000` (1.81 TB). Deferred rows include a reason. `preset_totals` is the size of each preset under the same budget and masters mode.
+
+### `ia fit <gb> [--json]`
+
+Read-only. `gb` is installed memory. Known presets use their ceiling (12 → 10, 24 → 22, 64 → 50, 128 → 112). Other values use 85%. Returns held inventory entries and catalog items at or under that ceiling. Cloud proxies are excluded.
+
+### `ia catalog diff [--file feed.json] [--json]`
+
+Read-only diff against the current catalog, or against itself when `--file` is omitted. Fields compared: bytes, license, quant, role, recommended, name, notes, gated.
+
+### `ia catalog sync --file feed.json [--sig file] [--public-key pem] [--accept] [--json]`
+
+Verifies an ed25519 signature when a public key is provided. Writes `catalog.json` only with `--accept` and a valid signature. Never writes `catalog.local.json`.
+
+### `ia queue add <catalog-id>`
+
+### `ia queue add --from-plan`
+
+Queues jobs. Does not download.
+
+### `ia queue status --json` and `ia queue list --json`
+
+Read `queue.json`.
+
+### `ia queue start [--dry-run] [--json]`
+
+`--dry-run` prints argv as shell lines and preflight errors. Without it, runs the jobs. Hugging Face uses `hf download --local-dir`. Ollama uses `OLLAMA_HOST=127.0.0.1:11435` and `OLLAMA_MODELS=<armory>/weights/ollama`. Git uses `git clone --mirror`.
+
+### `ia queue pause` and `ia queue resume`
+
+Pause keeps partial HTTP files. Resume sets paused and failed jobs back to queued. Call `start` to continue.
+
+### `ia verify [--json] [--failed]`
+
+Re-hashes `manifests/SHA256SUMS`. Writes `logs/verify-last.json`. Exit 3 when a listed file is missing or changed. Extra files are reported and do not by themselves set exit 3.
+
+### `ia export-script --shell bash|pwsh`
+
+Prints a reviewable script. Does not run it. The default shell is bash. Pass `--shell pwsh` for PowerShell.
+
+### `ia serve [--host 127.0.0.1] [--port 7788] [--token secret]`
+
+Local web UI and the JSON API in `APP_FACTS.md`. Non-loopback hosts require a token.
+
+### `ia mcp`
+
+MCP stdio. Content-Length framed JSON-RPC. Tools:
+
+| Tool | Effect | Confirm |
+| --- | --- | --- |
+| `ia_scan` | scan, writes inventory.json | no |
+| `ia_inventory` | read inventory | no |
+| `ia_plan` | write plan.json | no |
+| `ia_fit` | read-only | no |
+| `ia_queue_add` | queue only | no |
+| `ia_queue_start` | download | `confirm: true` required, otherwise an error and no download |
+| `ia_queue_status` | read queue | no |
+| `ia_verify` | re-hash | no |
+
+`ia_queue_start` also accepts `dry_run: true` together with `confirm: true`.
+
+## JSON shapes
+
+Catalog item, inventory entry, plan, and armory config are documented by the files themselves and by `packages/core/src/types.ts`. The schemas are `ia.catalog/1`, `ia.inventory/1`, `ia.plan/1`, `ia.armory/1`, `ia.queue/1`, `ia.catalog.local/1`, `ia.verify/1`.

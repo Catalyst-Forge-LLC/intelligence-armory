@@ -1,0 +1,10 @@
+node_modules/
+dist/
+build/
+.svelte-kit/
+*.tsbuildinfo
+*.partial
+.DS_Store
+coverage/
+*.log
+.ia-dev/

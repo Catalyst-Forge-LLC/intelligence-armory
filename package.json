@@ -1,0 +1,22 @@
+{
+  "name": "intelligence-armory",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Local, offline-first archive for open-weights models and the runtimes that run them.",
+  "license": "MIT",
+  "engines": {
+    "node": ">=20"
+  },
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "build": "npm run build -w @ia/core && npm run build -w @ia/cli && npm run build -w @ia/web",
+    "typecheck": "npm run typecheck -w @ia/core && npm run typecheck -w @ia/cli && npm run typecheck -w @ia/web",
+    "test": "npm run test -w @ia/core",
+    "test:cli": "npm run test -w @ia/cli",
+    "ia": "node packages/cli/dist/main.js"
+  }
+}

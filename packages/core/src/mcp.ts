@@ -1,0 +1,202 @@
+import path from "node:path";
+import { loadArmory, readLocal, readQueue } from "./armory.js";
+import { mergeCatalog, readCatalog } from "./catalog.js";
+import { writeJson } from "./jsonfile.js";
+import { findItem, fitReport, makePlan } from "./plan.js";
+import { addCatalogJob, addFromPlan, dryRun, queueStatus, startQueue } from "./queue.js";
+import { filterInventory, scan } from "./scan.js";
+import type { InventoryFile, MastersMode, PresetId, SortMode } from "./types.js";
+import { parseBytes } from "./units.js";
+import { verifyArmory } from "./verify.js";
+
+export const MCP_TOOLS = [
+  {
+    name: "ia_scan",
+    description: "Scan configured roots into inventory.json. Read-only with respect to model files.",
+    inputSchema: { type: "object", properties: {}, additionalProperties: false },
+  },
+  {
+    name: "ia_inventory",
+    description: "Read the last inventory. Optional flag substring and unreadable filter.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        flag: { type: "string" },
+        unreadable: { type: "boolean" },
+      },
+    },
+  },
+  {
+    name: "ia_plan",
+    description: "Write plan.json for a hardware preset, disk budget, and masters mode.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        preset: { type: "string", enum: ["12gb", "24gb", "64gb", "128gb", "unlimited"] },
+        budget: { type: "string", description: "For example 5tb" },
+        masters: { type: "string", enum: ["keep", "drop"] },
+        sort: { type: "string", enum: ["default", "largest", "smallest"] },
+      },
+    },
+  },
+  {
+    name: "ia_fit",
+    description: "List held and catalog items that run in the given gigabytes of memory.",
+    inputSchema: { type: "object", properties: { gb: { type: "number" } }, required: ["gb"] },
+  },
+  {
+    name: "ia_queue_add",
+    description: "Queue a catalog id or the current plan. Does not download.",
+    inputSchema: {
+      type: "object",
+      properties: { id: { type: "string" }, from_plan: { type: "boolean" } },
+    },
+  },
+  {
+    name: "ia_queue_start",
+    description: "Download queued jobs into the armory root. Requires confirm: true. Refuses otherwise.",
+    inputSchema: {
+      type: "object",
+      properties: { confirm: { type: "boolean" }, dry_run: { type: "boolean" } },
+      required: ["confirm"],
+    },
+  },
+  {
+    name: "ia_queue_status",
+    description: "Read queue.json. Does not download.",
+    inputSchema: { type: "object", properties: {} },
+  },
+  {
+    name: "ia_verify",
+    description: "Re-hash the armory against manifests/SHA256SUMS.",
+    inputSchema: { type: "object", properties: {} },
+  },
+] as const;
+
+export interface McpCallResult {
+  content: Array<{ type: "text"; text: string }>;
+  isError?: boolean;
+}
+
+export async function callMcpTool(root: string, name: string, args: Record<string, unknown>): Promise<McpCallResult> {
+  try {
+    const value = await dispatchTool(root, name, args);
+    return { content: [{ type: "text", text: JSON.stringify(value, null, 2) }] };
+  } catch (error) {
+    return {
+      isError: true,
+      content: [{ type: "text", text: error instanceof Error ? error.message : String(error) }],
+    };
+  }
+}
+
+async function dispatchTool(root: string, name: string, args: Record<string, unknown>): Promise<unknown> {
+  if (name === "ia_queue_start" && args.confirm !== true) {
+    throw new Error("ia_queue_start downloads files and requires confirm: true. Refusing to start.");
+  }
+  const config = await loadArmory(root);
+  const catalog = mergeCatalog(await readCatalog(path.join(root, "catalog.json")), await readLocal(root));
+  if (name === "ia_scan") {
+    const inventory = await scan({ roots: config.roots.scan });
+    await writeJson(path.join(root, "inventory.json"), inventory);
+    return inventory;
+  }
+  if (name === "ia_inventory") {
+    const { readFile } = await import("node:fs/promises");
+    const inventory = JSON.parse(await readFile(path.join(root, "inventory.json"), "utf8")) as InventoryFile;
+    return filterInventory(inventory, { flag: args.flag ? String(args.flag) : undefined, unreadable: args.unreadable === true });
+  }
+  if (name === "ia_plan") {
+    const preset = (args.preset ? String(args.preset) : config.hardware.preset) as PresetId;
+    const masters = (args.masters ? String(args.masters) : config.masters) as MastersMode;
+    const sort = (args.sort ? String(args.sort) : config.sort) as SortMode;
+    const budgetBytes = args.budget != null ? parseBytes(String(args.budget)) : config.budget.bytes;
+    let held = 0;
+    try {
+      const inventory = JSON.parse(await (await import("node:fs/promises")).readFile(path.join(root, "inventory.json"), "utf8")) as InventoryFile;
+      held = inventory.totals.unique_bytes;
+    } catch {
+      held = 0;
+    }
+    const plan = makePlan(catalog, { preset, masters, sort, budgetBytes, targetRoot: root, alreadyHeldBytes: held });
+    await writeJson(path.join(root, "plan.json"), plan);
+    return plan;
+  }
+  if (name === "ia_fit") {
+    const gb = Number(args.gb);
+    if (!Number.isFinite(gb)) throw new Error("gb is required");
+    let inventory: InventoryFile | null = null;
+    try {
+      inventory = JSON.parse(await (await import("node:fs/promises")).readFile(path.join(root, "inventory.json"), "utf8")) as InventoryFile;
+    } catch {
+      inventory = null;
+    }
+    return fitReport(catalog, inventory, gb);
+  }
+  if (name === "ia_queue_add") {
+    const queue = await readQueue(root);
+    if (args.from_plan === true) {
+      const plan = JSON.parse(await (await import("node:fs/promises")).readFile(path.join(root, "plan.json"), "utf8")) as { selected: Array<{ id: string }> };
+      addFromPlan(queue, root, catalog, plan.selected.map((item) => item.id));
+    } else if (args.id) {
+      const item = findItem(catalog, String(args.id));
+      if (!item) throw new Error(`Unknown catalog id ${args.id}`);
+      addCatalogJob(queue, root, item);
+    } else {
+      throw new Error("pass id or from_plan: true");
+    }
+    await writeJson(path.join(root, "queue.json"), queue);
+    return queueStatus(queue);
+  }
+  if (name === "ia_queue_start") {
+    const queue = await readQueue(root);
+    const token = Boolean(process.env.HF_TOKEN || process.env.HUGGING_FACE_HUB_TOKEN);
+    if (args.dry_run === true) {
+      return dryRun(root, queue, { freeBytes: null, reserveBytes: config.budget.reserve_bytes, hfToken: token });
+    }
+    const result = await startQueue({ root, queue, reserveBytes: config.budget.reserve_bytes, hfToken: token });
+    await writeJson(path.join(root, "queue.json"), queue);
+    return result;
+  }
+  if (name === "ia_queue_status") return queueStatus(await readQueue(root));
+  if (name === "ia_verify") return verifyArmory(root);
+  throw new Error(`Unknown MCP tool ${name}`);
+}
+
+export interface JsonRpc {
+  jsonrpc?: string;
+  id?: number | string | null;
+  method?: string;
+  params?: Record<string, unknown>;
+  result?: unknown;
+  error?: unknown;
+}
+
+/** Handle one MCP JSON-RPC message. Notifications return null. */
+export async function handleMcpMessage(root: string, message: JsonRpc): Promise<JsonRpc | null> {
+  const id = message.id ?? null;
+  if (message.method === "notifications/initialized" || message.method === "notifications/cancelled") return null;
+  if (message.method === "initialize") {
+    return {
+      jsonrpc: "2.0",
+      id,
+      result: {
+        protocolVersion: "2024-11-05",
+        capabilities: { tools: {} },
+        serverInfo: { name: "ia", version: "1.0.0" },
+      },
+    };
+  }
+  if (message.method === "tools/list") {
+    return { jsonrpc: "2.0", id, result: { tools: MCP_TOOLS } };
+  }
+  if (message.method === "tools/call") {
+    const params = message.params ?? {};
+    const name = String(params.name ?? "");
+    const args = (params.arguments as Record<string, unknown> | undefined) ?? {};
+    const result = await callMcpTool(root, name, args);
+    return { jsonrpc: "2.0", id, result };
+  }
+  if (message.method === "ping") return { jsonrpc: "2.0", id, result: {} };
+  return { jsonrpc: "2.0", id, error: { code: -32601, message: `Method not found: ${message.method}` } };
+}
