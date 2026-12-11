@@ -1,0 +1,6929 @@
+{
+  "schema": "ia.catalog/1",
+  "version": "2026-12-11",
+  "title": "December 2026 open-weights catalog",
+  "items": [
+    {
+      "id": "hf:Qwen/Qwen4-35B-A3B",
+      "name": "Qwen4-35B-A3B (BF16 master)",
+      "family": "qwen4-35b-a3b",
+      "kind": "model",
+      "category": "general-llm",
+      "tier": "T1",
+      "recommended": true,
+      "held": 0,
+      "source": {
+        "type": "hf",
+        "repo": "Qwen/Qwen4-35B-A3B",
+        "revision": "main",
+        "include": [],
+        "exclude": [],
+        "gated": false
+      },
+      "format": "safetensors",
+      "quant": "BF16",
+      "role": "master",
+      "bytes": 113700000000,
+      "bytes_estimated": false,
+      "params": {
+        "total_b": 35.0,
+        "active_b": 3.0,
+        "moe": true
+      },
+      "memory_gb": {
+        "min": 113.7,
+        "comfortable": 136.44
+      },
+      "runtimes": [
+        "transformers",
+        "vllm"
+      ],
+      "license": {
+        "id": "apache-2.0",
+        "review": false
+      },
+      "presets": [
+        "12gb",
+        "24gb",
+        "64gb",
+        "128gb",
+        "unlimited"
+      ],
+      "alternatives": [
+        "hf:unsloth/Qwen4-35B-A3B-GGUF",
+        "ollama:qwen4:35b-a3b-q4_K_M",
+        "hf:unsloth/Qwen4-35B-A3B-MLX-4bit",
+        "hf:RadixArk/Qwen4-35B-A3B-NVFP4",
+        "hf:Qwen/Qwen4-35B-A3B-FP8",
+        "hf:unsloth/Qwen4-35B-A3B-GGUF:Q8_0",
+        "hf:unsloth/Qwen4-35B-A3B-GGUF:UD-IQ4_XS"
+      ],
+      "notes": "Apache-2.0 original weights, 35B MoE with 3B active. Every quant and fine-tune below derives from this.",
+      "cloud_proxy": false,
+      "ollama_cloud_proxy": false,
+      "checked": "2026-12-11",
+      "survey_id": "Qwen/Qwen4-35B-A3B"
+    },
+    {
+      "id": "hf:unsloth/Qwen4-35B-A3B-GGUF",
+      "name": "Qwen4-35B-A3B GGUF UD-Q4_K_XL + mmproj + MTP",
+      "family": "qwen4-35b-a3b",
+      "kind": "model",
+      "category": "general-llm",
+      "tier": "T1",
+      "recommended": true,
+      "held": 0,
+      "source": {
+        "type": "hf",
+        "repo": "unsloth/Qwen4-35B-A3B-GGUF",
+        "revision": "main",
+        "include": [
+          "UD-Q4_K_XL/*",
+          "mmproj-F16.gguf",
+          "MTP/mtp-Qwen4-35B-A3B-Q8_0.gguf"
+        ],
+        "exclude": [],
+        "gated": false
+      },
+      "format": "gguf",
+      "quant": "UD-Q4_K_XL",
+      "role": "run-copy",
+      "bytes": 39100000000,
+      "bytes_estimated": false,
+      "params": {
+        "total_b": 35.0,
+        "active_b": 3.0,
+        "moe": true
+      },
+      "memory_gb": {
+        "min": 39.1,
+        "comfortable": 46.92
+      },
+      "runtimes": [
+        "llama.cpp",
+        "ollama",
+        "lm-studio"
+      ],
+      "license": {
+        "id": "unknown",
+        "review": false
+      },
+      "presets": [
+        "64gb",
+        "128gb",
+        "unlimited"
+      ],
+      "alternatives": [
+        "hf:Qwen/Qwen4-35B-A3B",
+        "ollama:qwen4:35b-a3b-q4_K_M",
+        "hf:unsloth/Qwen4-35B-A3B-MLX-4bit",
+        "hf:RadixArk/Qwen4-35B-A3B-NVFP4",
+        "hf:Qwen/Qwen4-35B-A3B-FP8",
+        "hf:unsloth/Qwen4-35B-A3B-GGUF:Q8_0",
+        "hf:unsloth/Qwen4-35B-A3B-GGUF:UD-IQ4_XS"
+      ],
+      "notes": "Runnable now in llama.cpp. On 12 GB VRAM expect expert offload to system RAM (--n-cpu-moe).",
+      "cloud_proxy": false,
+      "ollama_cloud_proxy": false,
+      "checked": "2026-12-11",
+      "survey_id": "unsloth/Qwen4-35B-A3B-GGUF"
+    },
+    {
+      "id": "ollama:qwen4:35b-a3b-q4_K_M",
+      "name": "Qwen4 35B-A3B q4_K_M (Ollama)",
+      "family": "qwen4-35b-a3b",
+      "kind": "model",
+      "category": "general-llm",
+      "tier": "T1",
+      "recommended": true,
+      "held": 0,
+      "source": {
+        "type": "ollama",
+        "tag": "qwen4:35b-a3b-q4_K_M",
+        "gated": false
+      },
+      "format": "gguf",
+      "quant": "Q4_K_M",
+      "role": "run-copy",
+      "bytes": 37000000000,
+      "bytes_estimated": false,
+      "params": {
+        "total_b": 435.0,
+        "active_b": 3.0,
+        "moe": true
+      },
+      "memory_gb": {
+        "min": 37.0,
+        "comfortable": 44.4
+      },
+      "runtimes": [
+        "llama.cpp",
+        "ollama",
+        "lm-studio"
+      ],
+      "license": {
+        "id": "unknown",
+        "review": false
+      },
+      "presets": [
+        "64gb",
+        "128gb",
+        "unlimited"
+      ],
+      "alternatives": [
+        "hf:Qwen/Qwen4-35B-A3B",
+        "hf:unsloth/Qwen4-35B-A3B-GGUF",
+        "hf:unsloth/Qwen4-35B-A3B-MLX-4bit",
+        "hf:RadixArk/Qwen4-35B-A3B-NVFP4",
+        "hf:Qwen/Qwen4-35B-A3B-FP8",
+        "hf:unsloth/Qwen4-35B-A3B-GGUF:Q8_0",
+        "hf:unsloth/Qwen4-35B-A3B-GGUF:UD-IQ4_XS"
+      ],
+      "notes": "Easiest way to run it. Skip if you import the unsloth GGUF into Ollama with a Modelfile instead (saves 37 GB).",
+      "cloud_proxy": false,
+      "ollama_cloud_proxy": false,
+      "checked": "2026-12-11",
+      "survey_id": "qwen4:35b-a3b-q4_K_M"
+    },
+    {
+      "id": "hf:unsloth/Qwen4-35B-A3B-MLX-4bit",
+      "name": "Qwen4-35B-A3B MLX 4-bit",
+      "family": "qwen4-35b-a3b",
+      "kind": "model",
+      "category": "general-llm",
+      "tier": "T1",
+      "recommended": true,
+      "held": 0,
+      "source": {
+        "type": "hf",
+        "repo": "unsloth/Qwen4-35B-A3B-MLX-4bit",
+        "revision": "main",
+        "include": [],
+        "exclude": [],
+        "gated": false
+      },
+      "format": "mlx",
+      "quant": null,
+      "role": "run-copy",
+      "bytes": 35500000000,
+      "bytes_estimated": false,
+      "params": {
+        "total_b": 35.0,
+        "active_b": 3.0,
+        "moe": true
+      },
+      "memory_gb": {
+        "min": 35.5,
+        "comfortable": 42.6
+      },
+      "runtimes": [
+        "mlx-lm"
+      ],
+      "license": {
+        "id": "unknown",
+        "review": false
+      },
+      "presets": [
+        "64gb",
+        "128gb",
+        "unlimited"
+      ],
+      "alternatives": [
+        "hf:Qwen/Qwen4-35B-A3B",
+        "hf:unsloth/Qwen4-35B-A3B-GGUF",
+        "ollama:qwen4:35b-a3b-q4_K_M",
+        "hf:RadixArk/Qwen4-35B-A3B-NVFP4",
+        "hf:Qwen/Qwen4-35B-A3B-FP8",
+        "hf:unsloth/Qwen4-35B-A3B-GGUF:Q8_0",
+        "hf:unsloth/Qwen4-35B-A3B-GGUF:UD-IQ4_XS"
+      ],
+      "notes": "For the MacBook Pro via mlx-lm. Needs a Mac with enough unified memory (post claims 24 GB).",
+      "cloud_proxy": false,
+      "ollama_cloud_proxy": false,
+      "checked": "2026-12-11",
+      "survey_id": "unsloth/Qwen4-35B-A3B-MLX-4bit"
+    },
+    {
+      "id": "hf:RadixArk/Qwen4-35B-A3B-NVFP4",
+      "name": "Qwen4-35B-A3B NVFP4 (TensorFold phone build)",
+      "family": "qwen4-35b-a3b",
+      "kind": "model",
+      "category": "general-llm",
+      "tier": "T1",
+      "recommended": true,
+      "held": 0,
+      "source": {
+        "type": "hf",
+        "repo": "RadixArk/Qwen4-35B-A3B-NVFP4",
+        "revision": "main",
+        "include": [],
+        "exclude": [],
+        "gated": false
+      },
+      "format": "nvfp4",
+      "quant": "NVFP4",
+      "role": "run-copy",
+      "bytes": 46900000000,
+      "bytes_estimated": false,
+      "params": {
+        "total_b": 35.0,
+        "active_b": 3.0,
+        "moe": true
+      },
+      "memory_gb": {
+        "min": 46.9,
+        "comfortable": 56.28
+      },
+      "runtimes": [
+        "tensorrt-llm"
+      ],
+      "license": {
+        "id": "unknown",
+        "review": false
+      },
+      "presets": [
+        "64gb",
+        "128gb",
+        "unlimited"
+      ],
+      "alternatives": [
+        "hf:Qwen/Qwen4-35B-A3B",
+        "hf:unsloth/Qwen4-35B-A3B-GGUF",
+        "ollama:qwen4:35b-a3b-q4_K_M",
+        "hf:unsloth/Qwen4-35B-A3B-MLX-4bit",
+        "hf:Qwen/Qwen4-35B-A3B-FP8",
+        "hf:unsloth/Qwen4-35B-A3B-GGUF:Q8_0",
+        "hf:unsloth/Qwen4-35B-A3B-GGUF:UD-IQ4_XS"
+      ],
+      "notes": "The exact weights TensorFold Android downloads (47 GB). Keep it so the app works offline from your copy.",
+      "cloud_proxy": false,
+      "ollama_cloud_proxy": false,
+      "checked": "2026-12-11",
+      "survey_id": "RadixArk/Qwen4-35B-A3B-NVFP4"
+    },
+    {
+      "id": "hf:Qwen/Qwen4-35B-A3B-FP8",
+      "name": "Qwen4-35B-A3B FP8",
+      "family": "qwen4-35b-a3b",
+      "kind": "model",
+      "category": "general-llm",
+      "tier": "T1",
+      "recommended": false,
+      "held": 0,
+      "source": {
+        "type": "hf",
+        "repo": "Qwen/Qwen4-35B-A3B-FP8",
+        "revision": "main",
+        "include": [],
+        "exclude": [],
+        "gated": false
+      },
+      "format": "safetensors",
+      "quant": "FP8",
+      "role": "master",
+      "bytes": 60200000000,
+      "bytes_estimated": false,
+      "params": {
+        "total_b": 35.0,
+        "active_b": 3.0,
+        "moe": true
+      },
+      "memory_gb": {
+        "min": 60.2,
+        "comfortable": 72.24
+      },
+      "runtimes": [
+        "transformers",
+        "vllm"
+      ],
+      "license": {
+        "id": "unknown",
+        "review": false
+      },
+      "presets": [
+        "unlimited"
+      ],
+      "alternatives": [
+        "hf:Qwen/Qwen4-35B-A3B",
+        "hf:unsloth/Qwen4-35B-A3B-GGUF",
+        "ollama:qwen4:35b-a3b-q4_K_M",
+        "hf:unsloth/Qwen4-35B-A3B-MLX-4bit",
+        "hf:RadixArk/Qwen4-35B-A3B-NVFP4",
+        "hf:unsloth/Qwen4-35B-A3B-GGUF:Q8_0",
+        "hf:unsloth/Qwen4-35B-A3B-GGUF:UD-IQ4_XS"
+      ],
+      "notes": "Official FP8, meant for vLLM/SGLang-class GPUs.",
+      "cloud_proxy": false,
+      "ollama_cloud_proxy": false,
+      "checked": "2026-12-11",
+      "survey_id": "Qwen/Qwen4-35B-A3B-FP8"
+    },
+    {
+      "id": "hf:unsloth/Qwen4-35B-A3B-GGUF:Q8_0",
+      "name": "Qwen4-35B-A3B GGUF Q8_0",
+      "family": "qwen4-35b-a3b",
+      "kind": "model",
+      "category": "general-llm",
+      "tier": "T1",
+      "recommended": false,
+      "held": 0,
+      "source": {
+        "type": "hf",
+        "repo": "unsloth/Qwen4-35B-A3B-GGUF",
+        "revision": "main",
+        "include": [
+          "Q8_0/*"
+        ],
+        "exclude": [],
+        "gated": false
+      },
+      "format": "gguf",
+      "quant": "Q8_0",
+      "role": "run-copy",
+      "bytes": 60000000000,
+      "bytes_estimated": false,
+      "params": {
+        "total_b": 35.0,
+        "active_b": 3.0,
+        "moe": true
+      },
+      "memory_gb": {
+        "min": 60.0,
+        "comfortable": 72.0
+      },
+      "runtimes": [
+        "llama.cpp",
+        "ollama",
+        "lm-studio"
+      ],
+      "license": {
+        "id": "unknown",
+        "review": false
+      },
+      "presets": [
+        "unlimited"
+      ],
+      "alternatives": [
+        "hf:Qwen/Qwen4-35B-A3B",
+        "hf:unsloth/Qwen4-35B-A3B-GGUF",
+        "ollama:qwen4:35b-a3b-q4_K_M",
+        "hf:unsloth/Qwen4-35B-A3B-MLX-4bit",
+        "hf:RadixArk/Qwen4-35B-A3B-NVFP4",
+        "hf:Qwen/Qwen4-35B-A3B-FP8",
+        "hf:unsloth/Qwen4-35B-A3B-GGUF:UD-IQ4_XS"
+      ],
+      "notes": "Near-lossless quant if you want one runnable copy above Q4.",
+      "cloud_proxy": false,
+      "ollama_cloud_proxy": false,
+      "checked": "2026-12-11",
+      "survey_id": "unsloth/Qwen4-35B-A3B-GGUF#Q8"
+    },
+    {
+      "id": "hf:Qwen/Qwen3.8-27B",
+      "name": "Qwen3.8-27B (BF16 master)",
+      "family": "qwen3.8-27b",
+      "kind": "model",
+      "category": "general-llm",
+      "tier": "T1",
+      "recommended": true,
+      "held": 0,
+      "source": {
+        "type": "hf",
+        "repo": "Qwen/Qwen3.8-27B",
+        "revision": "main",
+        "include": [],
+        "exclude": [],
+        "gated": false
+      },
+      "format": "safetensors",
+      "quant": "BF16",
+      "role": "master",
+      "bytes": 55600000000,
+      "bytes_estimated": false,
+      "params": {
+        "total_b": 27.0,
+        "active_b": 27.0,
+        "moe": false
+      },
+      "memory_gb": {
+        "min": 55.6,
+        "comfortable": 66.72
+      },
+      "runtimes": [
+        "transformers",
+        "vllm"
+      ],
+      "license": {
+        "id": "apache-2.0",
+        "review": false
+      },
+      "presets": [
+        "12gb",
+        "24gb",
+        "64gb",
+        "128gb",
+        "unlimited"
+      ],
+      "alternatives": [
+        "hf:unsloth/Qwen3.8-27B-GGUF"
+      ],
+      "notes": "Dense 27B, Apache-2.0. The MTP head Offrail grafts on comes from this model.",
+      "cloud_proxy": false,
+      "ollama_cloud_proxy": false,
+      "checked": "2026-12-11",
+      "survey_id": "Qwen/Qwen3.8-27B"
+    },
+    {
+      "id": "hf:unsloth/Qwen3.8-27B-GGUF",
+      "name": "Qwen3.8-27B GGUF UD-Q4_K_XL + mmproj",
+      "family": "qwen3.8-27b",
+      "kind": "model",
+      "category": "general-llm",
+      "tier": "T1",
+      "recommended": true,
+      "held": 0,
+      "source": {
+        "type": "hf",
+        "repo": "unsloth/Qwen3.8-27B-GGUF",
+        "revision": "main",
+        "include": [
+          "Qwen3.8-27B-UD-Q4_K_XL.gguf",
+          "mmproj-F16.gguf"
+        ],
+        "exclude": [],
+        "gated": false
+      },
+      "format": "gguf",
+      "quant": "UD-Q4_K_XL",
+      "role": "run-copy",
+      "bytes": 18600000000,
+      "bytes_estimated": false,
+      "params": {
+        "total_b": 27.0,
+        "active_b": 27.0,
+        "moe": false
+      },
+      "memory_gb": {
+        "min": 18.6,
+        "comfortable": 22.32
+      },
+      "runtimes": [
+        "llama.cpp",
+        "ollama",
+        "lm-studio"
+      ],
+      "license": {
+        "id": "unknown",
+        "review": false
+      },
+      "presets": [
+        "24gb",
+        "64gb",
+        "128gb",
+        "unlimited"
+      ],
+      "alternatives": [
+        "hf:Qwen/Qwen3.8-27B"
+      ],
+      "notes": "Fits 12 GB VRAM only with partial CPU offload; runs fully on the MacBook if it has the RAM.",
+      "cloud_proxy": false,
+      "ollama_cloud_proxy": false,
+      "checked": "2026-12-11",
+      "survey_id": "unsloth/Qwen3.8-27B-GGUF"
+    },
+    {
+      "id": "hf:thinkingmachines/Inkling-2-Mini",
+      "name": "Inkling-2-Mini (26B-A5B)",
+      "family": "inkling-2-mini",
+      "kind": "model",
+      "category": "general-llm",
+      "tier": "T1",
+      "recommended": true,
+      "held": 0,
+      "source": {
+        "type": "hf",
+        "repo": "thinkingmachines/Inkling-2-Mini",
+        "revision": "main",
+        "include": [],
+        "exclude": [],
+        "gated": false
+      },
+      "format": "safetensors",
+      "quant": null,
+      "role": "run-copy",
+      "bytes": 20200000000,
+      "bytes_estimated": false,
+      "params": {
+        "total_b": 26.0,
+        "active_b": 5.0,
+        "moe": true
+      },
+      "memory_gb": {
+        "min": 20.2,
+        "comfortable": 24.24
+      },
+      "runtimes": [
+        "transformers",
+        "vllm"
+      ],
+      "license": {
+        "id": "apache-2.0",
+        "review": false
+      },
+      "presets": [
+        "24gb",
+        "64gb",
+        "128gb",
+        "unlimited"
+      ],
+      "alternatives": [
+        "hf:unsloth/Inkling-2-Mini-GGUF"
+      ],
+      "notes": "Apache-2.0. The model post 2 says Qwen4 beats; 4.2k likes, so worth owning.",
+      "cloud_proxy": false,
+      "ollama_cloud_proxy": false,
+      "checked": "2026-12-11",
+      "survey_id": "thinkingmachines/Inkling-2-Mini"
+    },
+    {
+      "id": "hf:unsloth/Inkling-2-Mini-GGUF",
+      "name": "Inkling-2-Mini GGUF UD-Q4_K_XL + mmproj",
+      "family": "inkling-2-mini",
+      "kind": "model",
+      "category": "general-llm",
+      "tier": "T1",
+      "recommended": true,
+      "held": 0,
+      "source": {
+        "type": "hf",
+        "repo": "unsloth/Inkling-2-Mini-GGUF",
+        "revision": "main",
+        "include": [
+          "Inkling-2-Mini-UD-Q4_K_XL.gguf",
+          "mmproj-F16.gguf"
+        ],
+        "exclude": [],
+        "gated": false
+      },
+      "format": "gguf",
+      "quant": "UD-Q4_K_XL",
+      "role": "run-copy",
+      "bytes": 18200000000,
+      "bytes_estimated": false,
+      "params": {
+        "total_b": null,
+        "active_b": null,
+        "moe": false
+      },
+      "memory_gb": {
+        "min": 18.2,
+        "comfortable": 21.84
+      },
+      "runtimes": [
+        "llama.cpp",
+        "ollama",
+        "lm-studio"
+      ],
+      "license": {
+        "id": "unknown",
+        "review": false
+      },
+      "presets": [
+        "24gb",
+        "64gb",
+        "128gb",
+        "unlimited"
+      ],
+      "alternatives": [
+        "hf:thinkingmachines/Inkling-2-Mini"
+      ],
+      "notes": "Runnable copy. Ollama has inkling-2-mini (19 GB) if you prefer ollama pull.",
+      "cloud_proxy": false,
+      "ollama_cloud_proxy": false,
+      "checked": "2026-12-11",
+      "survey_id": "unsloth/Inkling-2-Mini-GGUF"
+    },
+    {
+      "id": "hf:google/gemma-4-12B-it",
+      "name": "Gemma 4 12B-it (BF16 master)",
+      "family": "gemma-4-12b-it",
+      "kind": "model",
+      "category": "general-llm",
+      "tier": "T1",
+      "recommended": true,
+      "held": 1,
+      "source": {
+        "type": "hf",
+        "repo": "google/gemma-4-12B-it",
+        "revision": "main",
+        "include": [],
+        "exclude": [],
+        "gated": false
+      },
+      "format": "safetensors",
+      "quant": "BF16",
+      "role": "master",
+      "bytes": 24000000000,
+      "bytes_estimated": false,
+      "params": {
+        "total_b": 12.0,
+        "active_b": 12.0,
+        "moe": false
+      },
+      "memory_gb": {
+        "min": 24.0,
+        "comfortable": 28.8
+      },
+      "runtimes": [
+        "transformers",
+        "vllm"
+      ],
+      "license": {
+        "id": "gemma",
+        "review": false
+      },
+      "presets": [
+        "12gb",
+        "24gb",
+        "64gb",
+        "128gb",
+        "unlimited"
+      ],
+      "alternatives": [],
+      "notes": "You have Q4_K_M and UD-Q4/Q5 GGUFs; this adds the unquantized master for re-quantizing.",
+      "cloud_proxy": false,
+      "ollama_cloud_proxy": false,
+      "checked": "2026-12-11",
+      "survey_id": "google/gemma-4-12B-it"
+    },
+    {
+      "id": "hf:google/gemma-4-26B-A4B-it",
+      "name": "Gemma 4 26B-A4B-it (BF16 master)",
+      "family": "gemma-4-26b-a4b-it",
+      "kind": "model",
+      "category": "general-llm",
+      "tier": "T1",
+      "recommended": true,
+      "held": 1,
+      "source": {
+        "type": "hf",
+        "repo": "google/gemma-4-26B-A4B-it",
+        "revision": "main",
+        "include": [],
+        "exclude": [],
+        "gated": false
+      },
+      "format": "safetensors",
+      "quant": "BF16",
+      "role": "master",
+      "bytes": 51600000000,
+      "bytes_estimated": false,
+      "params": {
+        "total_b": 426.0,
+        "active_b": 4.0,
+        "moe": true
+      },
+      "memory_gb": {
+        "min": 51.6,
+        "comfortable": 61.92
+      },
+      "runtimes": [
+        "transformers",
+        "vllm"
+      ],
+      "license": {
+        "id": "gemma",
+        "review": false
+      },
+      "presets": [
+        "12gb",
+        "24gb",
+        "64gb",
+        "128gb",
+        "unlimited"
+      ],
+      "alternatives": [],
+      "notes": "You only have GGUF quants (UD-Q4_K_XL, plus Lastbook Q4_K_M). This is the master.",
+      "cloud_proxy": false,
+      "ollama_cloud_proxy": false,
+      "checked": "2026-12-11",
+      "survey_id": "google/gemma-4-26B-A4B-it"
+    },
+    {
+      "id": "hf:google/gemma-4-31B-it",
+      "name": "Gemma 4 31B-it (BF16 master)",
+      "family": "gemma-4-31b-it",
+      "kind": "model",
+      "category": "general-llm",
+      "tier": "T1",
+      "recommended": true,
+      "held": 0,
+      "source": {
+        "type": "hf",
+        "repo": "google/gemma-4-31B-it",
+        "revision": "main",
+        "include": [],
+        "exclude": [],
+        "gated": false
+      },
+      "format": "safetensors",
+      "quant": "BF16",
+      "role": "master",
+      "bytes": 62600000000,
+      "bytes_estimated": false,
+      "params": {
+        "total_b": 31.0,
+        "active_b": 31.0,
+        "moe": false
+      },
+      "memory_gb": {
+        "min": 62.6,
+        "comfortable": 75.12
+      },
+      "runtimes": [
+        "transformers",
+        "vllm"
+      ],
+      "license": {
+        "id": "gemma",
+        "review": false
+      },
+      "presets": [
+        "12gb",
+        "24gb",
+        "64gb",
+        "128gb",
+        "unlimited"
+      ],
+      "alternatives": [
+        "hf:unsloth/gemma-4-31B-it-GGUF"
+      ],
+      "notes": "Largest dense Gemma 4. Not in your inventory.",
+      "cloud_proxy": false,
+      "ollama_cloud_proxy": false,
+      "checked": "2026-12-11",
+      "survey_id": "google/gemma-4-31B-it"
+    },
+    {
+      "id": "hf:unsloth/gemma-4-31B-it-GGUF",
+      "name": "Gemma 4 31B-it GGUF UD-Q4_K_XL + mmproj",
+      "family": "gemma-4-31b-it",
+      "kind": "model",
+      "category": "general-llm",
+      "tier": "T1",
+      "recommended": true,
+      "held": 0,
+      "source": {
+        "type": "hf",
+        "repo": "unsloth/gemma-4-31B-it-GGUF",
+        "revision": "main",
+        "include": [
+          "gemma-4-31B-it-UD-Q4_K_XL.gguf",
+          "mmproj-BF16.gguf"
+        ],
+        "exclude": [],
+        "gated": false
+      },
+      "format": "gguf",
+      "quant": "UD-Q4_K_XL",
+      "role": "run-copy",
+      "bytes": 20000000000,
+      "bytes_estimated": false,
+      "params": {
+        "total_b": 31.0,
+        "active_b": 31.0,
+        "moe": false
+      },
+      "memory_gb": {
+        "min": 20.0,
+        "comfortable": 24.0
+      },
+      "runtimes": [
+        "llama.cpp",
+        "ollama",
+        "lm-studio"
+      ],
+      "license": {
+        "id": "gemma",
+        "review": false
+      },
+      "presets": [
+        "24gb",
+        "64gb",
+        "128gb",
+        "unlimited"
+      ],
+      "alternatives": [
+        "hf:google/gemma-4-31B-it"
+      ],
+      "notes": "Runnable copy of the 31B.",
+      "cloud_proxy": false,
+      "ollama_cloud_proxy": false,
+      "checked": "2026-12-11",
+      "survey_id": "unsloth/gemma-4-31B-it-GGUF"
+    },
+    {
+      "id": "hf:google/gemma-4-E4B-it",
+      "name": "Gemma 4 E4B-it (BF16 master)",
+      "family": "gemma-4-e4b-it",
+      "kind": "model",
+      "category": "compact",
+      "tier": "T1",
+      "recommended": true,
+      "held": 1,
+      "source": {
+        "type": "hf",
+        "repo": "google/gemma-4-E4B-it",
+        "revision": "main",
+        "include": [],
+        "exclude": [],
+        "gated": false
+      },
+      "format": "safetensors",
+      "quant": "BF16",
+      "role": "master",
+      "bytes": 16000000000,
+      "bytes_estimated": false,
+      "params": {
+        "total_b": 4.0,
+        "active_b": 4.0,
+        "moe": false
+      },
+      "memory_gb": {
+        "min": 16.0,
+        "comfortable": 19.2
+      },
+      "runtimes": [
+        "transformers",
+        "vllm"
+      ],
+      "license": {
+        "id": "gemma",
+        "review": false
+      },
+      "presets": [
+        "12gb",
+        "24gb",
+        "64gb",
+        "128gb",
+        "unlimited"
+      ],
+      "alternatives": [],
+      "notes": "You have gemma4:e4b (Ollama Q4_K_M). Master weights only.",
+      "cloud_proxy": false,
+      "ollama_cloud_proxy": false,
+      "checked": "2026-12-11",
+      "survey_id": "google/gemma-4-E4B-it"
+    },
+    {
+      "id": "hf:openai/gpt-oss-120b",
+      "name": "gpt-oss-120b (MXFP4 safetensors only)",
+      "family": "gpt-oss-120b",
+      "kind": "model",
+      "category": "general-llm",
+      "tier": "T1",
+      "recommended": true,
+      "held": 0,
+      "source": {
+        "type": "hf",
+        "repo": "openai/gpt-oss-120b",
+        "revision": "main",
+        "include": [],
+        "exclude": [
+          "original/*",
+          "metal/*"
+        ],
+        "gated": false
+      },
+      "format": "safetensors",
+      "quant": "MXFP4",
+      "role": "run-copy",
+      "bytes": 65200000000,
+      "bytes_estimated": false,
+      "params": {
+        "total_b": 120.0,
+        "active_b": 120.0,
+        "moe": false
+      },
+      "memory_gb": {
+        "min": 65.2,
+        "comfortable": 78.24
+      },
+      "runtimes": [
+        "transformers",
+        "vllm"
+      ],
+      "license": {
+        "id": "apache-2.0",
+        "review": false
+      },
+      "presets": [
+        "128gb",
+        "unlimited"
+      ],
+      "alternatives": [
+        "ollama:gpt-oss:120b"
+      ],
+      "notes": "Apache-2.0. The repo is 196 GB because of original/ and metal/ duplicates; this skips them.",
+      "cloud_proxy": false,
+      "ollama_cloud_proxy": false,
+      "checked": "2026-12-11",
+      "survey_id": "openai/gpt-oss-120b"
+    },
+    {
+      "id": "hf:openai/gpt-oss-20b",
+      "name": "gpt-oss-20b (MXFP4 safetensors only)",
+      "family": "gpt-oss-20b",
+      "kind": "model",
+      "category": "compact",
+      "tier": "T1",
+      "recommended": true,
+      "held": 0,
+      "source": {
+        "type": "hf",
+        "repo": "openai/gpt-oss-20b",
+        "revision": "main",
+        "include": [],
+        "exclude": [
+          "original/*",
+          "metal/*"
+        ],
+        "gated": false
+      },
+      "format": "safetensors",
+      "quant": "MXFP4",
+      "role": "run-copy",
+      "bytes": 13800000000,
+      "bytes_estimated": false,
+      "params": {
+        "total_b": 20.0,
+        "active_b": 20.0,
+        "moe": false
+      },
+      "memory_gb": {
+        "min": 13.8,
+        "comfortable": 16.56
+      },
+      "runtimes": [
+        "transformers",
+        "vllm"
+      ],
+      "license": {
+        "id": "unknown",
+        "review": false
+      },
+      "presets": [
+        "24gb",
+        "64gb",
+        "128gb",
+        "unlimited"
+      ],
+      "alternatives": [
+        "ollama:gpt-oss:20b"
+      ],
+      "notes": "14 GB, so it needs a little CPU offload on a 12 GB card. Ollama gpt-oss:20b is the same weights.",
+      "cloud_proxy": false,
+      "ollama_cloud_proxy": false,
+      "checked": "2026-12-11",
+      "survey_id": "openai/gpt-oss-20b"
+    },
+    {
+      "id": "ollama:gpt-oss:20b",
+      "name": "gpt-oss:20b (Ollama)",
+      "family": "gpt-oss-20b",
+      "kind": "model",
+      "category": "compact",
+      "tier": "T1",
+      "recommended": true,
+      "held": 0,
+      "source": {
+        "type": "ollama",
+        "tag": "gpt-oss:20b",
+        "gated": false
+      },
+      "format": "gguf",
+      "quant": null,
+      "role": "run-copy",
+      "bytes": 14000000000,
+      "bytes_estimated": false,
+      "params": {
+        "total_b": 20.0,
+        "active_b": 20.0,
+        "moe": false
+      },
+      "memory_gb": {
+        "min": 14.0,
+        "comfortable": 16.8
+      },
+      "runtimes": [
+        "llama.cpp",
+        "ollama",
+        "lm-studio"
+      ],
+      "license": {
+        "id": "unknown",
+        "review": false
+      },
+      "presets": [
+        "24gb",
+        "64gb",
+        "128gb",
+        "unlimited"
+      ],
+      "alternatives": [
+        "hf:openai/gpt-oss-20b"
+      ],
+      "notes": "Run copy for Ollama.",
+      "cloud_proxy": false,
+      "ollama_cloud_proxy": false,
+      "checked": "2026-12-11",
+      "survey_id": "gpt-oss:20b"
+    },
+    {
+      "id": "ollama:gpt-oss:120b",
+      "name": "gpt-oss:120b (Ollama)",
+      "family": "gpt-oss-120b",
+      "kind": "model",
+      "category": "general-llm",
+      "tier": "T1",
+      "recommended": false,
+      "held": 0,
+      "source": {
+        "type": "ollama",
+        "tag": "gpt-oss:120b",
+        "gated": false
+      },
+      "format": "gguf",
+      "quant": null,
+      "role": "run-copy",
+      "bytes": 65000000000,
+      "bytes_estimated": false,
+      "params": {
+        "total_b": 120.0,
+        "active_b": 120.0,
+        "moe": false
+      },
+      "memory_gb": {
+        "min": 65.0,
+        "comfortable": 78.0
+      },
+      "runtimes": [
+        "llama.cpp",
+        "ollama",
+        "lm-studio"
+      ],
+      "license": {
+        "id": "unknown",
+        "review": false
+      },
+      "presets": [
+        "unlimited"
+      ],
+      "alternatives": [
+        "hf:openai/gpt-oss-120b"
+      ],
+      "notes": "Optional; HF master above is the same weights.",
+      "cloud_proxy": false,
+      "ollama_cloud_proxy": false,
+      "checked": "2026-12-11",
+      "survey_id": "gpt-oss:120b"
+    },
+    {
+      "id": "hf:unsloth/Qwen3-Coder-Next-GGUF",
+      "name": "Qwen3-Coder-Next GGUF UD-Q4_K_XL",
+      "family": "qwen3-coder-next",
+      "kind": "model",
+      "category": "coding",
+      "tier": "T1",
+      "recommended": true,
+      "held": 0,
+      "source": {
+        "type": "hf",
+        "repo": "unsloth/Qwen3-Coder-Next-GGUF",
+        "revision": "main",
+        "include": [
+          "Qwen3-Coder-Next-UD-Q4_K_XL.gguf"
+        ],
+        "exclude": [],
+        "gated": false
+      },
+      "format": "gguf",
+      "quant": "UD-Q4_K_XL",
+      "role": "run-copy",
+      "bytes": 49600000000,
+      "bytes_estimated": false,
+      "params": {
+        "total_b": null,
+        "active_b": null,
+        "moe": false
+      },
+      "memory_gb": {
+        "min": 49.6,
+        "comfortable": 59.52
+      },
+      "runtimes": [
+        "llama.cpp",
+        "ollama",
+        "lm-studio"
+      ],
+      "license": {
+        "id": "unknown",
+        "review": false
+      },
+      "presets": [
+        "64gb",
+        "128gb",
+        "unlimited"
+      ],
+      "alternatives": [
+        "hf:Qwen/Qwen3-Coder-Next"
+      ],
+      "notes": "Also on Ollama as qwen3-coder-next (52 GB). Original BF16 is 159 GB and is listed under Tier 2 as optional.",
+      "cloud_proxy": false,
+      "ollama_cloud_proxy": false,
+      "checked": "2026-12-11",
+      "survey_id": "unsloth/Qwen3-Coder-Next-GGUF"
+    },
+    {
+      "id": "hf:unsloth/flint-v1.1-GGUF",
+      "name": "flint-v1.1 GGUF UD-Q4_K_XL",
+      "family": "flint-v1.1",
+      "kind": "model",
+      "category": "coding",
+      "tier": "T1",
+      "recommended": true,
+      "held": 0,
+      "source": {
+        "type": "hf",
+        "repo": "unsloth/flint-v1.1-GGUF",
+        "revision": "main",
+        "include": [
+          "flint-v1.1-UD-Q4_K_XL.gguf"
+        ],
+        "exclude": [],
+        "gated": false
+      },
+      "format": "gguf",
+      "quant": "UD-Q4_K_XL",
+      "role": "run-copy",
+      "bytes": 25100000000,
+      "bytes_estimated": false,
+      "params": {
+        "total_b": null,
+        "active_b": null,
+        "moe": false
+      },
+      "memory_gb": {
+        "min": 25.1,
+        "comfortable": 30.12
+      },
+      "runtimes": [
+        "llama.cpp",
+        "ollama",
+        "lm-studio"
+      ],
+      "license": {
+        "id": "apache-2.0",
+        "review": false
+      },
+      "presets": [
+        "64gb",
+        "128gb",
+        "unlimited"
+      ],
+      "alternatives": [],
+      "notes": "Newest on Ollama (flint-1.1, 40B-A2B coding-agent MoE, 256K). Apache-2.0; small enough for your GPU with offload.",
+      "cloud_proxy": false,
+      "ollama_cloud_proxy": false,
+      "checked": "2026-12-11",
+      "survey_id": "unsloth/flint-v1.1-GGUF"
+    },
+    {
+      "id": "ollama:devstral-small-2:24b",
+      "name": "Devstral Small 2 24B (Ollama)",
+      "family": "devstral-small-2-24b",
+      "kind": "model",
+      "category": "coding",
+      "tier": "T1",
+      "recommended": true,
+      "held": 0,
+      "source": {
+        "type": "ollama",
+        "tag": "devstral-small-2:24b",
+        "gated": false
+      },
+      "format": "gguf",
+      "quant": null,
+      "role": "run-copy",
+      "bytes": 15000000000,
+      "bytes_estimated": false,
+      "params": {
+        "total_b": 24.0,
+        "active_b": 24.0,
+        "moe": false
+      },
+      "memory_gb": {
+        "min": 15.0,
+        "comfortable": 18.0
+      },
+      "runtimes": [
+        "llama.cpp",
+        "ollama",
+        "lm-studio"
+      ],
+      "license": {
+        "id": "apache-2.0",
+        "review": false
+      },
+      "presets": [
+        "24gb",
+        "64gb",
+        "128gb",
+        "unlimited"
+      ],
+      "alternatives": [],
+      "notes": "Mistral coding agent model, Apache-2.0. Fits 12 GB with some offload.",
+      "cloud_proxy": false,
+      "ollama_cloud_proxy": false,
+      "checked": "2026-12-11",
+      "survey_id": "devstral-small-2"
+    },
+    {
+      "id": "ollama:bonsai-2:27b",
+      "name": "Bonsai 2 27B ternary (Ollama)",
+      "family": "bonsai-2-27b",
+      "kind": "model",
+      "category": "compact",
+      "tier": "T1",
+      "recommended": true,
+      "held": 0,
+      "source": {
+        "type": "ollama",
+        "tag": "bonsai-2:27b",
+        "gated": false
+      },
+      "format": "gguf",
+      "quant": null,
+      "role": "run-copy",
+      "bytes": 8300000000,
+      "bytes_estimated": false,
+      "params": {
+        "total_b": 27.0,
+        "active_b": 27.0,
+        "moe": false
+      },
+      "memory_gb": {
+        "min": 8.3,
+        "comfortable": 9.96
+      },
+      "runtimes": [
+        "llama.cpp",
+        "ollama",
+        "lm-studio"
+      ],
+      "license": {
+        "id": "unknown",
+        "review": false
+      },
+      "presets": [
+        "12gb",
+        "24gb",
+        "64gb",
+        "128gb",
+        "unlimited"
+      ],
+      "alternatives": [],
+      "notes": "The base post 4 compares against. 8.3 GB so it fits a 12 GB card. Ollama build may differ from the PrismML fork build.",
+      "cloud_proxy": false,
+      "ollama_cloud_proxy": false,
+      "checked": "2026-12-11",
+      "survey_id": "bonsai-2:27b"
+    },
+    {
+      "id": "hf:sudoingX/Offrail-27B-Uncensored",
+      "name": "Offrail-27B-Uncensored (8G + 12G files)",
+      "family": "offrail-27b-uncensored",
+      "kind": "model",
+      "category": "uncensored",
+      "tier": "T1",
+      "recommended": true,
+      "held": 0,
+      "source": {
+        "type": "hf",
+        "repo": "sudoingX/Offrail-27B-Uncensored",
+        "revision": "main",
+        "include": [],
+        "exclude": [],
+        "gated": false
+      },
+      "format": "safetensors",
+      "quant": null,
+      "role": "run-copy",
+      "bytes": 13300000000,
+      "bytes_estimated": false,
+      "params": {
+        "total_b": 27.0,
+        "active_b": 27.0,
+        "moe": false
+      },
+      "memory_gb": {
+        "min": 13.3,
+        "comfortable": 15.96
+      },
+      "runtimes": [
+        "transformers",
+        "vllm"
+      ],
+      "license": {
+        "id": "unknown",
+        "review": false
+      },
+      "presets": [
+        "24gb",
+        "64gb",
+        "128gb",
+        "unlimited"
+      ],
+      "alternatives": [],
+      "notes": "Post 4. 7.0 GB file for 12 GB cards. Needs the PrismML llama.cpp fork (Runtime tier).",
+      "cloud_proxy": false,
+      "ollama_cloud_proxy": false,
+      "checked": "2026-12-11",
+      "survey_id": "sudoingX/Offrail-27B-Uncensored"
+    },
+    {
+      "id": "hf:openbmb/MiniCPM5-15B-A2.5B-GGUF",
+      "name": "MiniCPM5-15B-A2.5B GGUF Q4_K_M + Q8_0",
+      "family": "minicpm5-15b-a2.5b",
+      "kind": "model",
+      "category": "compact",
+      "tier": "T1",
+      "recommended": true,
+      "held": 0,
+      "source": {
+        "type": "hf",
+        "repo": "openbmb/MiniCPM5-15B-A2.5B-GGUF",
+        "revision": "main",
+        "include": [
+          "*Q4_K_M.gguf",
+          "*Q8_0.gguf"
+        ],
+        "exclude": [],
+        "gated": false
+      },
+      "format": "gguf",
+      "quant": "Q4_K_M",
+      "role": "run-copy",
+      "bytes": 25100000000,
+      "bytes_estimated": false,
+      "params": {
+        "total_b": 15.0,
+        "active_b": 2.5,
+        "moe": true
+      },
+      "memory_gb": {
+        "min": 25.1,
+        "comfortable": 30.12
+      },
+      "runtimes": [
+        "llama.cpp",
+        "ollama",
+        "lm-studio"
+      ],
+      "license": {
+        "id": "apache-2.0",
+        "review": false
+      },
+      "presets": [
+        "64gb",
+        "128gb",
+        "unlimited"
+      ],
+      "alternatives": [],
+      "notes": "Tiny active parameter count, so quick on a 12 GB GPU. Apache-2.0.",
+      "cloud_proxy": false,
+      "ollama_cloud_proxy": false,
+      "checked": "2026-12-11",
+      "survey_id": "openbmb/MiniCPM5-15B-A2.5B-GGUF"
+    },
+    {
+      "id": "hf:Nanbeige/Nanbeige4.3-3B",
+      "name": "Nanbeige4.3-3B (BF16)",
+      "family": "nanbeige4.3-3b",
+      "kind": "model",
+      "category": "compact",
+      "tier": "T1",
+      "recommended": true,
+      "held": 0,
+      "source": {
+        "type": "hf",
+        "repo": "Nanbeige/Nanbeige4.3-3B",
+        "revision": "main",
+        "include": [],
+        "exclude": [],
+        "gated": false
+      },
+      "format": "safetensors",
+      "quant": "BF16",
+      "role": "master",
+      "bytes": 8400000000,
+      "bytes_estimated": false,
+      "params": {
+        "total_b": 3.0,
+        "active_b": 3.0,
+        "moe": false
+      },
+      "memory_gb": {
+        "min": 8.4,
+        "comfortable": 10.08
+      },
+      "runtimes": [
+        "transformers",
+        "vllm"
+      ],
+      "license": {
+        "id": "apache-2.0",
+        "review": false
+      },
+      "presets": [
+        "12gb",
+        "24gb",
+        "64gb",
+        "128gb",
+        "unlimited"
+      ],
+      "alternatives": [],
+      "notes": "Trending 3B, Apache-2.0. Good phone/laptop model.",
+      "cloud_proxy": false,
+      "ollama_cloud_proxy": false,
+      "checked": "2026-12-11",
+      "survey_id": "Nanbeige/Nanbeige4.3-3B"
+    },
+    {
+      "id": "ollama:granite4.2:8b",
+      "name": "Granite 4.2 8B (Ollama)",
+      "family": "granite4.2-8b",
+      "kind": "model",
+      "category": "compact",
+      "tier": "T1",
+      "recommended": true,
+      "held": 1,
+      "source": {
+        "type": "ollama",
+        "tag": "granite4.2:8b",
+        "gated": false
+      },
+      "format": "gguf",
+      "quant": null,
+      "role": "run-copy",
+      "bytes": 5300000000,
+      "bytes_estimated": false,
+      "params": {
+        "total_b": 8.0,
+        "active_b": 8.0,
+        "moe": false
+      },
+      "memory_gb": {
+        "min": 5.3,
+        "comfortable": 6.36
+      },
+      "runtimes": [
+        "llama.cpp",
+        "ollama",
+        "lm-studio"
+      ],
+      "license": {
+        "id": "unknown",
+        "review": false
+      },
+      "presets": [
+        "12gb",
+        "24gb",
+        "64gb",
+        "128gb",
+        "unlimited"
+      ],
+      "alternatives": [],
+      "notes": "You have ibm/granite4.1:8b; 4.2 is the update.",
+      "cloud_proxy": false,
+      "ollama_cloud_proxy": false,
+      "checked": "2026-12-11",
+      "survey_id": "granite4.2:8b"
+    },
+    {
+      "id": "ollama:mimo-v2.6:9b",
+      "name": "MiMo V2.6 9B (Ollama)",
+      "family": "mimo-v2.6-9b",
+      "kind": "model",
+      "category": "compact",
+      "tier": "T1",
+      "recommended": true,
+      "held": 0,
+      "source": {
+        "type": "ollama",
+        "tag": "mimo-v2.6:9b",
+        "gated": false
+      },
+      "format": "gguf",
+      "quant": null,
+      "role": "run-copy",
+      "bytes": 6600000000,
+      "bytes_estimated": false,
+      "params": {
+        "total_b": 9.0,
+        "active_b": 9.0,
+        "moe": false
+      },
+      "memory_gb": {
+        "min": 6.6,
+        "comfortable": 7.92
+      },
+      "runtimes": [
+        "llama.cpp",
+        "ollama",
+        "lm-studio"
+      ],
+      "license": {
+        "id": "unknown",
+        "review": false
+      },
+      "presets": [
+        "12gb",
+        "24gb",
+        "64gb",
+        "128gb",
+        "unlimited"
+      ],
+      "alternatives": [],
+      "notes": "Xiaomi MiMo-V2.6 distill on Qwen 9B. 700+ likes on HF.",
+      "cloud_proxy": false,
+      "ollama_cloud_proxy": false,
+      "checked": "2026-12-11",
+      "survey_id": "mimo-v2.6:9b"
+    },
+    {
+      "id": "ollama:qwen3-vl:8b",
+      "name": "Qwen3-VL 8B (Ollama)",
+      "family": "qwen3-vl-8b",
+      "kind": "model",
+      "category": "vision-ocr",
+      "tier": "T1",
+      "recommended": true,
+      "held": 0,
+      "source": {
+        "type": "ollama",
+        "tag": "qwen3-vl:8b",
+        "gated": false
+      },
+      "format": "gguf",
+      "quant": null,
+      "role": "run-copy",
+      "bytes": 6200000000,
+      "bytes_estimated": false,
+      "params": {
+        "total_b": 8.0,
+        "active_b": 8.0,
+        "moe": false
+      },
+      "memory_gb": {
+        "min": 6.2,
+        "comfortable": 7.44
+      },
+      "runtimes": [
+        "llama.cpp",
+        "ollama",
+        "lm-studio"
+      ],
+      "license": {
+        "id": "unknown",
+        "review": false
+      },
+      "presets": [
+        "12gb",
+        "24gb",
+        "64gb",
+        "128gb",
+        "unlimited"
+      ],
+      "alternatives": [],
+      "notes": "General vision-language model that fits 12 GB. You currently have only moondream plus gemma vision.",
+      "cloud_proxy": false,
+      "ollama_cloud_proxy": false,
+      "checked": "2026-12-11",
+      "survey_id": "qwen3-vl:8b"
+    },
+    {
+      "id": "hf:baidu/Unlimited-OCR-2",
+      "name": "Unlimited-OCR-2",
+      "family": "unlimited-ocr-2",
+      "kind": "model",
+      "category": "vision-ocr",
+      "tier": "T1",
+      "recommended": true,
+      "held": 0,
+      "source": {
+        "type": "hf",
+        "repo": "baidu/Unlimited-OCR-2",
+        "revision": "main",
+        "include": [],
+        "exclude": [],
+        "gated": false
+      },
+      "format": "safetensors",
+      "quant": null,
+      "role": "run-copy",
+      "bytes": 6900000000,
+      "bytes_estimated": false,
+      "params": {
+        "total_b": null,
+        "active_b": null,
+        "moe": false
+      },
+      "memory_gb": {
+        "min": 6.9,
+        "comfortable": 8.28
+      },
+      "runtimes": [
+        "transformers",
+        "vllm"
+      ],
+      "license": {
+        "id": "unknown",
+        "review": false
+      },
+      "presets": [
+        "12gb",
+        "24gb",
+        "64gb",
+        "128gb",
+        "unlimited"
+      ],
+      "alternatives": [],
+      "notes": "MIT. OCR model with 4.3M downloads on its predecessor.",
+      "cloud_proxy": false,
+      "ollama_cloud_proxy": false,
+      "checked": "2026-12-11",
+      "survey_id": "baidu/Unlimited-OCR-2"
+    },
+    {
+      "id": "hf:zai-org/GLM-OCR",
+      "name": "GLM-OCR",
+      "family": "glm-ocr",
+      "kind": "model",
+      "category": "vision-ocr",
+      "tier": "T1",
+      "recommended": true,
+      "held": 0,
+      "source": {
+        "type": "hf",
+        "repo": "zai-org/GLM-OCR",
+        "revision": "main",
+        "include": [],
+        "exclude": [],
+        "gated": false
+      },
+      "format": "safetensors",
+      "quant": null,
+      "role": "run-copy",
+      "bytes": 2700000000,
+      "bytes_estimated": false,
+      "params": {
+        "total_b": null,
+        "active_b": null,
+        "moe": false
+      },
+      "memory_gb": {
+        "min": 2.7,
+        "comfortable": 3.24
+      },
+      "runtimes": [
+        "transformers",
+        "vllm"
+      ],
+      "license": {
+        "id": "unknown",
+        "review": false
+      },
+      "presets": [
+        "12gb",
+        "24gb",
+        "64gb",
+        "128gb",
+        "unlimited"
+      ],
+      "alternatives": [],
+      "notes": "MIT, 2.4M downloads. Also on Ollama as glm-ocr (2.7 GB).",
+      "cloud_proxy": false,
+      "ollama_cloud_proxy": false,
+      "checked": "2026-12-11",
+      "survey_id": "zai-org/GLM-OCR"
+    },
+    {
+      "id": "hf:ibm-granite/granite-docling-v2-2b",
+      "name": "granite-docling-v2-2b",
+      "family": "granite-docling-v2-2b",
+      "kind": "model",
+      "category": "vision-ocr",
+      "tier": "T1",
+      "recommended": true,
+      "held": 0,
+      "source": {
+        "type": "hf",
+        "repo": "ibm-granite/granite-docling-v2-2b",
+        "revision": "main",
+        "include": [],
+        "exclude": [],
+        "gated": false
+      },
+      "format": "safetensors",
+      "quant": null,
+      "role": "run-copy",
+      "bytes": 5400000000,
+      "bytes_estimated": false,
+      "params": {
+        "total_b": 2.0,
+        "active_b": 2.0,
+        "moe": false
+      },
+      "memory_gb": {
+        "min": 5.4,
+        "comfortable": 6.48
+      },
+      "runtimes": [
+        "transformers",
+        "vllm"
+      ],
+      "license": {
+        "id": "apache-2.0",
+        "review": false
+      },
+      "presets": [
+        "12gb",
+        "24gb",
+        "64gb",
+        "128gb",
+        "unlimited"
+      ],
+      "alternatives": [],
+      "notes": "Document conversion. Apache-2.0.",
+      "cloud_proxy": false,
+      "ollama_cloud_proxy": false,
+      "checked": "2026-12-11",
+      "survey_id": "ibm-granite/granite-docling-v2-2b"
+    },
+    {
+      "id": "hf:PaddlePaddle/PaddleOCR-VL-1.8",
+      "name": "PaddleOCR-VL-1.8",
+      "family": "paddleocr-vl-1.8",
+      "kind": "model",
+      "category": "vision-ocr",
+      "tier": "T1",
+      "recommended": true,
+      "held": 0,
+      "source": {
+        "type": "hf",
+        "repo": "PaddlePaddle/PaddleOCR-VL-1.8",
+        "revision": "main",
+        "include": [],
+        "exclude": [],
+        "gated": false
+      },
+      "format": "safetensors",
+      "quant": null,
+      "role": "run-copy",
+      "bytes": 1900000000,
+      "bytes_estimated": false,
+      "params": {
+        "total_b": null,
+        "active_b": null,
+        "moe": false
+      },
+      "memory_gb": {
+        "min": 1.9,
+        "comfortable": 2.28
+      },
+      "runtimes": [
+        "transformers",
+        "vllm"
+      ],
+      "license": {
+        "id": "apache-2.0",
+        "review": false
+      },
+      "presets": [
+        "12gb",
+        "24gb",
+        "64gb",
+        "128gb",
+        "unlimited"
+      ],
+      "alternatives": [],
+      "notes": "Small OCR VLM, Apache-2.0.",
+      "cloud_proxy": false,
+      "ollama_cloud_proxy": false,
+      "checked": "2026-12-11",
+      "survey_id": "PaddlePaddle/PaddleOCR-VL-1.8"
+    },
+    {
+      "id": "hf:google/embeddinggemma-2",
+      "name": "EmbeddingGemma 2",
+      "family": "embeddinggemma-2",
+      "kind": "model",
+      "category": "embeddings",
+      "tier": "T1",
+      "recommended": true,
+      "held": 0,
+      "source": {
+        "type": "hf",
+        "repo": "google/embeddinggemma-2",
+        "revision": "main",
+        "include": [],
+        "exclude": [],
+        "gated": false
+      },
+      "format": "safetensors",
+      "quant": null,
+      "role": "run-copy",
+      "bytes": 1500000000,
+      "bytes_estimated": false,
+      "params": {
+        "total_b": null,
+        "active_b": null,
+        "moe": false
+      },
+      "memory_gb": {
+        "min": 1.5,
+        "comfortable": 1.8
+      },
+      "runtimes": [
+        "transformers",
+        "vllm"
+      ],
+      "license": {
+        "id": "gemma",
+        "review": false
+      },
+      "presets": [
+        "12gb",
+        "24gb",
+        "64gb",
+        "128gb",
+        "unlimited"
+      ],
+      "alternatives": [],
+      "notes": "Successor to embeddinggemma-300m. On Ollama as embeddinggemma-2:740m (1.3 GB).",
+      "cloud_proxy": false,
+      "ollama_cloud_proxy": false,
+      "checked": "2026-12-11",
+      "survey_id": "google/embeddinggemma-2"
+    },
+    {
+      "id": "hf:Qwen/Qwen3-Embedding-8B",
+      "name": "Qwen3-Embedding-8B",
+      "family": "qwen3-embedding-8b",
+      "kind": "model",
+      "category": "embeddings",
+      "tier": "T1",
+      "recommended": true,
+      "held": 1,
+      "source": {
+        "type": "hf",
+        "repo": "Qwen/Qwen3-Embedding-8B",
+        "revision": "main",
+        "include": [],
+        "exclude": [],
+        "gated": false
+      },
+      "format": "safetensors",
+      "quant": null,
+      "role": "run-copy",
+      "bytes": 15200000000,
+      "bytes_estimated": false,
+      "params": {
+        "total_b": 8.0,
+        "active_b": 8.0,
+        "moe": false
+      },
+      "memory_gb": {
+        "min": 15.2,
+        "comfortable": 18.24
+      },
+      "runtimes": [
+        "transformers",
+        "vllm"
+      ],
+      "license": {
+        "id": "unknown",
+        "review": false
+      },
+      "presets": [
+        "24gb",
+        "64gb",
+        "128gb",
+        "unlimited"
+      ],
+      "alternatives": [],
+      "notes": "You have the 0.6B only. The 8B is the quality tier.",
+      "cloud_proxy": false,
+      "ollama_cloud_proxy": false,
+      "checked": "2026-12-11",
+      "survey_id": "Qwen/Qwen3-Embedding-8B"
+    },
+    {
+      "id": "hf:Qwen/Qwen3-Reranker-8B",
+      "name": "Qwen3-Reranker-8B",
+      "family": "qwen3-reranker-8b",
+      "kind": "model",
+      "category": "embeddings",
+      "tier": "T1",
+      "recommended": true,
+      "held": 1,
+      "source": {
+        "type": "hf",
+        "repo": "Qwen/Qwen3-Reranker-8B",
+        "revision": "main",
+        "include": [],
+        "exclude": [],
+        "gated": false
+      },
+      "format": "safetensors",
+      "quant": null,
+      "role": "run-copy",
+      "bytes": 16400000000,
+      "bytes_estimated": false,
+      "params": {
+        "total_b": 8.0,
+        "active_b": 8.0,
+        "moe": false
+      },
+      "memory_gb": {
+        "min": 16.4,
+        "comfortable": 19.68
+      },
+      "runtimes": [
+        "transformers",
+        "vllm"
+      ],
+      "license": {
+        "id": "unknown",
+        "review": false
+      },
+      "presets": [
+        "24gb",
+        "64gb",
+        "128gb",
+        "unlimited"
+      ],
+      "alternatives": [],
+      "notes": "You have the 0.6B only.",
+      "cloud_proxy": false,
+      "ollama_cloud_proxy": false,
+      "checked": "2026-12-11",
+      "survey_id": "Qwen/Qwen3-Reranker-8B"
+    },
+    {
+      "id": "hf:Qwen/Qwen3-VL-Embedding-8B",
+      "name": "Qwen3-VL-Embedding-8B",
+      "family": "qwen3-vl-embedding-8b",
+      "kind": "model",
+      "category": "embeddings",
+      "tier": "T1",
+      "recommended": true,
+      "held": 0,
+      "source": {
+        "type": "hf",
+        "repo": "Qwen/Qwen3-VL-Embedding-8B",
+        "revision": "main",
+        "include": [],
+        "exclude": [],
+        "gated": false
+      },
+      "format": "safetensors",
+      "quant": null,
+      "role": "run-copy",
+      "bytes": 16300000000,
+      "bytes_estimated": false,
+      "params": {
+        "total_b": 8.0,
+        "active_b": 8.0,
+        "moe": false
+      },
+      "memory_gb": {
+        "min": 16.3,
+        "comfortable": 19.56
+      },
+      "runtimes": [
+        "transformers",
+        "vllm"
+      ],
+      "license": {
+        "id": "unknown",
+        "review": false
+      },
+      "presets": [
+        "24gb",
+        "64gb",
+        "128gb",
+        "unlimited"
+      ],
+      "alternatives": [],
+      "notes": "Multimodal embeddings (text + images). Useful for ArchiveTuna/MediaTuna-style search.",
+      "cloud_proxy": false,
+      "ollama_cloud_proxy": false,
+      "checked": "2026-12-11",
+      "survey_id": "Qwen/Qwen3-VL-Embedding-8B"
+    },
+    {
+      "id": "hf:Qwen/Qwen3-VL-Embedding-2B",
+      "name": "Qwen3-VL-Embedding-2B",
+      "family": "qwen3-vl-embedding-2b",
+      "kind": "model",
+      "category": "embeddings",
+      "tier": "T1",
+      "recommended": true,
+      "held": 0,
+      "source": {
+        "type": "hf",
+        "repo": "Qwen/Qwen3-VL-Embedding-2B",
+        "revision": "main",
+        "include": [],
+        "exclude": [],
+        "gated": false
+      },
+      "format": "safetensors",
+      "quant": null,
+      "role": "run-copy",
+      "bytes": 4300000000,
+      "bytes_estimated": false,
+      "params": {
+        "total_b": 2.0,
+        "active_b": 2.0,
+        "moe": false
+      },
+      "memory_gb": {
+        "min": 4.3,
+        "comfortable": 5.16
+      },
+      "runtimes": [
+        "transformers",
+        "vllm"
+      ],
+      "license": {
+        "id": "unknown",
+        "review": false
+      },
+      "presets": [
+        "12gb",
+        "24gb",
+        "64gb",
+        "128gb",
+        "unlimited"
+      ],
+      "alternatives": [],
+      "notes": "Smaller multimodal embedder for local use.",
+      "cloud_proxy": false,
+      "ollama_cloud_proxy": false,
+      "checked": "2026-12-11",
+      "survey_id": "Qwen/Qwen3-VL-Embedding-2B"
+    },
+    {
+      "id": "hf:Qwen/Qwen3-VL-Reranker-2B",
+      "name": "Qwen3-VL-Reranker-2B",
+      "family": "qwen3-vl-reranker-2b",
+      "kind": "model",
+      "category": "embeddings",
+      "tier": "T1",
+      "recommended": true,
+      "held": 0,
+      "source": {
+        "type": "hf",
+        "repo": "Qwen/Qwen3-VL-Reranker-2B",
+        "revision": "main",
+        "include": [],
+        "exclude": [],
+        "gated": false
+      },
+      "format": "safetensors",
+      "quant": null,
+      "role": "run-copy",
+      "bytes": 4300000000,
+      "bytes_estimated": false,
+      "params": {
+        "total_b": 2.0,
+        "active_b": 2.0,
+        "moe": false
+      },
+      "memory_gb": {
+        "min": 4.3,
+        "comfortable": 5.16
+      },
+      "runtimes": [
+        "transformers",
+        "vllm"
+      ],
+      "license": {
+        "id": "unknown",
+        "review": false
+      },
+      "presets": [
+        "12gb",
+        "24gb",
+        "64gb",
+        "128gb",
+        "unlimited"
+      ],
+      "alternatives": [],
+      "notes": "Multimodal reranker.",
+      "cloud_proxy": false,
+      "ollama_cloud_proxy": false,
+      "checked": "2026-12-11",
+      "survey_id": "Qwen/Qwen3-VL-Reranker-2B"
+    },
+    {
+      "id": "hf:BAAI/bge-m3",
+      "name": "bge-m3",
+      "family": "bge-m3",
+      "kind": "model",
+      "category": "embeddings",
+      "tier": "T1",
+      "recommended": true,
+      "held": 0,
+      "source": {
+        "type": "hf",
+        "repo": "BAAI/bge-m3",
+        "revision": "main",
+        "include": [],
+        "exclude": [],
+        "gated": false
+      },
+      "format": "safetensors",
+      "quant": null,
+      "role": "run-copy",
+      "bytes": 4600000000,
+      "bytes_estimated": false,
+      "params": {
+        "total_b": null,
+        "active_b": null,
+        "moe": false
+      },
+      "memory_gb": {
+        "min": 4.6,
+        "comfortable": 5.52
+      },
+      "runtimes": [
+        "transformers",
+        "vllm"
+      ],
+      "license": {
+        "id": "unknown",
+        "review": false
+      },
+      "presets": [
+        "12gb",
+        "24gb",
+        "64gb",
+        "128gb",
+        "unlimited"
+      ],
+      "alternatives": [],
+      "notes": "MIT, 37.8M downloads, the multilingual default.",
+      "cloud_proxy": false,
+      "ollama_cloud_proxy": false,
+      "checked": "2026-12-11",
+      "survey_id": "BAAI/bge-m3"
+    },
+    {
+      "id": "hf:nvidia/Nemotron-3.5-Embed-1B-BF16",
+      "name": "Nemotron-3.5-Embed-1B + Rerank-1B (BF16)",
+      "family": "nemotron-3.5-embed-1b",
+      "kind": "model",
+      "category": "embeddings",
+      "tier": "T1",
+      "recommended": true,
+      "held": 0,
+      "source": {
+        "type": "hf",
+        "repo": "nvidia/Nemotron-3.5-Embed-1B-BF16",
+        "revision": "main",
+        "include": [],
+        "exclude": [],
+        "gated": false,
+        "also": [
+          {
+            "repo": "nvidia/Nemotron-3.5-Rerank-1B-BF16",
+            "revision": "main",
+            "include": [],
+            "exclude": []
+          }
+        ]
+      },
+      "format": "safetensors",
+      "quant": "BF16",
+      "role": "master",
+      "bytes": 6200000000,
+      "bytes_estimated": false,
+      "params": {
+        "total_b": 1.0,
+        "active_b": 1.0,
+        "moe": false
+      },
+      "memory_gb": {
+        "min": 6.2,
+        "comfortable": 7.44
+      },
+      "runtimes": [
+        "transformers",
+        "vllm"
+      ],
+      "license": {
+        "id": "nvidia-open",
+        "review": false
+      },
+      "presets": [
+        "12gb",
+        "24gb",
+        "64gb",
+        "128gb",
+        "unlimited"
+      ],
+      "alternatives": [],
+      "notes": "NVIDIA open-model license. Visual-document retrieval pair; 8B versions are 16.8 GB each.",
+      "cloud_proxy": false,
+      "ollama_cloud_proxy": false,
+      "checked": "2026-12-11",
+      "survey_id": "nvidia/Nemotron-3.5-Embed-1B-BF16"
+    },
+    {
+      "id": "hf:mistralai/Mistral-Multimodal-Embed-1B",
+      "name": "Mistral-Multimodal-Embed-1B",
+      "family": "mistral-multimodal-embed-1b",
+      "kind": "model",
+      "category": "embeddings",
+      "tier": "T1",
+      "recommended": true,
+      "held": 0,
+      "source": {
+        "type": "hf",
+        "repo": "mistralai/Mistral-Multimodal-Embed-1B",
+        "revision": "main",
+        "include": [],
+        "exclude": [],
+        "gated": false
+      },
+      "format": "safetensors",
+      "quant": null,
+      "role": "run-copy",
+      "bytes": 2500000000,
+      "bytes_estimated": false,
+      "params": {
+        "total_b": 1.0,
+        "active_b": 1.0,
+        "moe": false
+      },
+      "memory_gb": {
+        "min": 2.5,
+        "comfortable": 3.0
+      },
+      "runtimes": [
+        "transformers",
+        "vllm"
+      ],
+      "license": {
+        "id": "apache-2.0",
+        "review": false
+      },
+      "presets": [
+        "12gb",
+        "24gb",
+        "64gb",
+        "128gb",
+        "unlimited"
+      ],
+      "alternatives": [],
+      "notes": "Apache-2.0.",
+      "cloud_proxy": false,
+      "ollama_cloud_proxy": false,
+      "checked": "2026-12-11",
+      "survey_id": "mistralai/Mistral-Multimodal-Embed-1B"
+    },
+    {
+      "id": "note:have:Qwen3-Embedding-0.6B",
+      "name": "Qwen3-Embedding-0.6B, Qwen3-Reranker-0.6B",
+      "family": "have:qwen3-embedding-0.6b",
+      "kind": "note",
+      "category": "embeddings",
+      "tier": "T1",
+      "recommended": false,
+      "held": 2,
+      "source": {
+        "type": "inventory-note",
+        "gated": false
+      },
+      "format": "mixed",
+      "quant": null,
+      "role": "note",
+      "bytes": 2400000000,
+      "bytes_estimated": false,
+      "params": {
+        "total_b": 0.6,
+        "active_b": 0.6,
+        "moe": false
+      },
+      "memory_gb": {
+        "min": 2.4,
+        "comfortable": 2.88
+      },
+      "runtimes": [],
+      "license": {
+        "id": "unknown",
+        "review": false
+      },
+      "presets": [],
+      "alternatives": [],
+      "notes": "In your HF cache (BF16) and as Ollama qwen3-embedding:0.6b.",
+      "cloud_proxy": false,
+      "ollama_cloud_proxy": false,
+      "checked": "2026-12-11",
+      "survey_id": "have:Qwen3-Embedding-0.6B"
+    },
+    {
+      "id": "note:have:gemma4-12b",
+      "name": "Gemma 4 12B Q4_K_M, UD-Q4/Q5 GGUF",
+      "family": "have:gemma4-12b",
+      "kind": "note",
+      "category": "general-llm",
+      "tier": "T1",
+      "recommended": false,
+      "held": 2,
+      "source": {
+        "type": "inventory-note",
+        "gated": false
+      },
+      "format": "mixed",
+      "quant": null,
+      "role": "note",
+      "bytes": 32900000000,
+      "bytes_estimated": false,
+      "params": {
+        "total_b": 12.0,
+        "active_b": 12.0,
+        "moe": false
+      },
+      "memory_gb": {
+        "min": 32.9,
+        "comfortable": 39.48
+      },
+      "runtimes": [],
+      "license": {
+        "id": "unknown",
+        "review": false
+      },
+      "presets": [],
+      "alternatives": [],
+      "notes": "gemma4:12b in C:\\Models plus unsloth GGUFs in the HF cache.",
+      "cloud_proxy": false,
+      "ollama_cloud_proxy": false,
+      "checked": "2026-12-11",
+      "survey_id": "have:gemma4-12b"
+    },
+    {
+      "id": "note:have:qwen3.5",
+      "name": "qwen3.5:9b and gemma4:e4b, gemma3n:e4b",
+      "family": "have:qwen3.5",
+      "kind": "note",
+      "category": "compact",
+      "tier": "T1",
+      "recommended": false,
+      "held": 2,
+      "source": {
+        "type": "inventory-note",
+        "gated": false
+      },
+      "format": "mixed",
+      "quant": null,
+      "role": "note",
+      "bytes": 23700000000,
+      "bytes_estimated": false,
+      "params": {
+        "total_b": 9.0,
+        "active_b": 9.0,
+        "moe": false
+      },
+      "memory_gb": {
+        "min": 23.7,
+        "comfortable": 28.44
+      },
+      "runtimes": [],
+      "license": {
+        "id": "unknown",
+        "review": false
+      },
+      "presets": [],
+      "alternatives": [],
+      "notes": "Already in C:\\Models.",
+      "cloud_proxy": false,
+      "ollama_cloud_proxy": false,
+      "checked": "2026-12-11",
+      "survey_id": "have:qwen3.5"
+    },
+    {
+      "id": "note:have:whisper",
+      "name": "Whisper large-v3 / turbo (3 formats), Parakeet 0.6B, Kokoro-82M",
+      "family": "have:whisper",
+      "kind": "note",
+      "category": "speech",
+      "tier": "T1",
+      "recommended": false,
+      "held": 2,
+      "source": {
+        "type": "inventory-note",
+        "gated": false
+      },
+      "format": "mixed",
+      "quant": null,
+      "role": "note",
+      "bytes": 12200000000,
+      "bytes_estimated": false,
+      "params": {
+        "total_b": 0.6,
+        "active_b": 0.6,
+        "moe": false
+      },
+      "memory_gb": {
+        "min": 12.2,
+        "comfortable": 14.64
+      },
+      "runtimes": [],
+      "license": {
+        "id": "unknown",
+        "review": false
+      },
+      "presets": [],
+      "alternatives": [],
+      "notes": "openai-whisper .pt, faster-whisper CT2, NeMo/GGUF Parakeet, Kokoro all present.",
+      "cloud_proxy": false,
+      "ollama_cloud_proxy": false,
+      "checked": "2026-12-11",
+      "survey_id": "have:whisper"
+    },
+    {
+      "id": "hf:moonshotai/Kimi-K3.1-Pro",
+      "name": "Kimi-K3.1-Pro",
+      "family": "kimi-k3.1-pro",
+      "kind": "model",
+      "category": "frontier-llm",
+      "tier": "T2",
+      "recommended": true,
+      "held": 0,
+      "source": {
+        "type": "hf",
+        "repo": "moonshotai/Kimi-K3.1-Pro",
+        "revision": "main",
+        "include": [],
+        "exclude": [],
+        "gated": false
+      },
+      "format": "safetensors",
+      "quant": null,
+      "role": "run-copy",
+      "bytes": 1561400000000,
+      "bytes_estimated": false,
+      "params": {
+        "total_b": null,
+        "active_b": null,
+        "moe": false
+      },
+      "memory_gb": {
+        "min": 1561.4,
+        "comfortable": 1873.68,
+        "smallest_gb": 1500.0
+      },
+      "runtimes": [
+        "transformers",
+        "vllm"
+      ],
+      "license": {
+        "id": "other",
+        "review": true
+      },
+      "presets": [
+        "unlimited"
+      ],
+      "alternatives": [],
+      "notes": "Newest Kimi flagship (image-text-to-text). License is listed as other, read the card. The unsloth Q4_K_XL GGUF of K3 is still 1.5 TB, so quantizing saves almost nothing.",
+      "cloud_proxy": false,
+      "ollama_cloud_proxy": false,
+      "checked": "2026-12-11",
+      "survey_id": "moonshotai/Kimi-K3.1-Pro"
+    },
+    {
+      "id": "hf:moonshotai/Kimi-K3",
+      "name": "Kimi-K3",
+      "family": "kimi-k3",
+      "kind": "model",
+      "category": "frontier-llm",
+      "tier": "T2",
+      "recommended": false,
+      "held": 0,
+      "source": {
+        "type": "hf",
+        "repo": "moonshotai/Kimi-K3",
+        "revision": "main",
+        "include": [],
+        "exclude": [],
+        "gated": false
+      },
+      "format": "safetensors",
+      "quant": null,
+      "role": "run-copy",
+      "bytes": 1561000000000,
+      "bytes_estimated": false,
+      "params": {
+        "total_b": null,
+        "active_b": null,
+        "moe": false
+      },
+      "memory_gb": {
+        "min": 1561.0,
+        "comfortable": 1873.2
+      },
+      "runtimes": [
+        "transformers",
+        "vllm"
+      ],
+      "license": {
+        "id": "unknown",
+        "review": false
+      },
+      "presets": [
+        "unlimited"
+      ],
+      "alternatives": [],
+      "notes": "Previous flagship, the most-liked Kimi (11.9k). Skip if you take K3.1-Pro; both only with budget to spare.",
+      "cloud_proxy": false,
+      "ollama_cloud_proxy": false,
+      "checked": "2026-12-11",
+      "survey_id": "moonshotai/Kimi-K3"
+    },
+    {
+      "id": "hf:moonshotai/Kimi-K2.7-Code",
+      "name": "Kimi-K2.7-Code",
+      "family": "kimi-k2.7-code",
+      "kind": "model",
+      "category": "coding",
+      "tier": "T2",
+      "recommended": false,
+      "held": 0,
+      "source": {
+        "type": "hf",
+        "repo": "moonshotai/Kimi-K2.7-Code",
+        "revision": "main",
+        "include": [],
+        "exclude": [],
+        "gated": false
+      },
+      "format": "safetensors",
+      "quant": null,
+      "role": "run-copy",
+      "bytes": 595200000000,
+      "bytes_estimated": false,
+      "params": {
+        "total_b": null,
+        "active_b": null,
+        "moe": false
+      },
+      "memory_gb": {
+        "min": 595.2,
+        "comfortable": 714.24
+      },
+      "runtimes": [
+        "transformers",
+        "vllm"
+      ],
+      "license": {
+        "id": "unknown",
+        "review": false
+      },
+      "presets": [
+        "unlimited"
+      ],
+      "alternatives": [],
+      "notes": "Coding-specialized Kimi. 595 GB.",
+      "cloud_proxy": false,
+      "ollama_cloud_proxy": false,
+      "checked": "2026-12-11",
+      "survey_id": "moonshotai/Kimi-K2.7-Code"
+    },
+    {
+      "id": "hf:deepseek-ai/DeepSeek-V4-Pro-0813",
+      "name": "DeepSeek-V4-Pro-0813",
+      "family": "deepseek-v4-pro-0813",
+      "kind": "model",
+      "category": "frontier-llm",
+      "tier": "T2",
+      "recommended": true,
+      "held": 0,
+      "source": {
+        "type": "hf",
+        "repo": "deepseek-ai/DeepSeek-V4-Pro-0813",
+        "revision": "main",
+        "include": [],
+        "exclude": [],
+        "gated": false
+      },
+      "format": "safetensors",
+      "quant": null,
+      "role": "run-copy",
+      "bytes": 892800000000,
+      "bytes_estimated": false,
+      "params": {
+        "total_b": null,
+        "active_b": null,
+        "moe": false
+      },
+      "memory_gb": {
+        "min": 892.8,
+        "comfortable": 1071.36
+      },
+      "runtimes": [
+        "transformers",
+        "vllm"
+      ],
+      "license": {
+        "id": "unknown",
+        "review": false
+      },
+      "presets": [
+        "unlimited"
+      ],
+      "alternatives": [],
+      "notes": "MIT. Latest Pro snapshot. Ollama only offers it as a cloud proxy, so HF is the only way to hold the weights.",
+      "cloud_proxy": false,
+      "ollama_cloud_proxy": true,
+      "checked": "2026-12-11",
+      "survey_id": "deepseek-ai/DeepSeek-V4-Pro-0813"
+    },
+    {
+      "id": "hf:deepseek-ai/DeepSeek-V4.1-Flash-1017",
+      "name": "DeepSeek-V4.1-Flash-1017",
+      "family": "deepseek-v4.1-flash-1017",
+      "kind": "model",
+      "category": "frontier-llm",
+      "tier": "T2",
+      "recommended": true,
+      "held": 0,
+      "source": {
+        "type": "hf",
+        "repo": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+        "revision": "main",
+        "include": [],
+        "exclude": [],
+        "gated": false
+      },
+      "format": "safetensors",
+      "quant": null,
+      "role": "run-copy",
+      "bytes": 510300000000,
+      "bytes_estimated": false,
+      "params": {
+        "total_b": null,
+        "active_b": null,
+        "moe": false
+      },
+      "memory_gb": {
+        "min": 510.3,
+        "comfortable": 612.36,
+        "smallest_gb": 335.0
+      },
+      "runtimes": [
+        "transformers",
+        "vllm"
+      ],
+      "license": {
+        "id": "unknown",
+        "review": false
+      },
+      "presets": [
+        "unlimited"
+      ],
+      "alternatives": [],
+      "notes": "MIT. Latest Flash. Unsloth UD-Q2_K_XL (335 GB) is the smallest GGUF that is realistic to run.",
+      "cloud_proxy": false,
+      "ollama_cloud_proxy": false,
+      "checked": "2026-12-11",
+      "survey_id": "deepseek-ai/DeepSeek-V4.1-Flash-1017"
+    },
+    {
+      "id": "hf:zai-org/GLM-5.3",
+      "name": "GLM-5.3",
+      "family": "glm-5.3",
+      "kind": "model",
+      "category": "frontier-llm",
+      "tier": "T2",
+      "recommended": false,
+      "held": 0,
+      "source": {
+        "type": "hf",
+        "repo": "zai-org/GLM-5.3",
+        "revision": "main",
+        "include": [],
+        "exclude": [],
+        "gated": false
+      },
+      "format": "safetensors",
+      "quant": null,
+      "role": "run-copy",
+      "bytes": 755700000000,
+      "bytes_estimated": false,
+      "params": {
+        "total_b": null,
+        "active_b": null,
+        "moe": false
+      },
+      "memory_gb": {
+        "min": 755.7,
+        "comfortable": 906.84,
+        "smallest_gb": 467.0
+      },
+      "runtimes": [
+        "transformers",
+        "vllm"
+      ],
+      "license": {
+        "id": "unknown",
+        "review": false
+      },
+      "presets": [
+        "unlimited"
+      ],
+      "alternatives": [],
+      "notes": "Text flagship from Z.ai. UD-Q4_K_XL GGUF is 467 GB if you want a runnable copy instead.",
+      "cloud_proxy": false,
+      "ollama_cloud_proxy": false,
+      "checked": "2026-12-11",
+      "survey_id": "zai-org/GLM-5.3"
+    },
+    {
+      "id": "hf:zai-org/GLM-5.3-Flash",
+      "name": "GLM-5.3-Flash",
+      "family": "glm-5.3-flash",
+      "kind": "model",
+      "category": "frontier-llm",
+      "tier": "T2",
+      "recommended": false,
+      "held": 0,
+      "source": {
+        "type": "hf",
+        "repo": "zai-org/GLM-5.3-Flash",
+        "revision": "main",
+        "include": [],
+        "exclude": [],
+        "gated": false
+      },
+      "format": "safetensors",
+      "quant": null,
+      "role": "run-copy",
+      "bytes": 328400000000,
+      "bytes_estimated": false,
+      "params": {
+        "total_b": null,
+        "active_b": null,
+        "moe": false
+      },
+      "memory_gb": {
+        "min": 328.4,
+        "comfortable": 394.08,
+        "smallest_gb": 157.0
+      },
+      "runtimes": [
+        "transformers",
+        "vllm"
+      ],
+      "license": {
+        "id": "unknown",
+        "review": false
+      },
+      "presets": [
+        "unlimited"
+      ],
+      "alternatives": [],
+      "notes": "MIT. 5.2M downloads, the one people actually run. UD-IQ4_XS GGUF is 157 GB.",
+      "cloud_proxy": false,
+      "ollama_cloud_proxy": false,
+      "checked": "2026-12-11",
+      "survey_id": "zai-org/GLM-5.3-Flash"
+    },
+    {
+      "id": "hf:MiniMaxAI/MiniMax-M3",
+      "name": "MiniMax-M3",
+      "family": "minimax-m3",
+      "kind": "model",
+      "category": "frontier-llm",
+      "tier": "T2",
+      "recommended": false,
+      "held": 0,
+      "source": {
+        "type": "hf",
+        "repo": "MiniMaxAI/MiniMax-M3",
+        "revision": "main",
+        "include": [],
+        "exclude": [],
+        "gated": false
+      },
+      "format": "safetensors",
+      "quant": null,
+      "role": "run-copy",
+      "bytes": 854200000000,
+      "bytes_estimated": false,
+      "params": {
+        "total_b": null,
+        "active_b": null,
+        "moe": false
+      },
+      "memory_gb": {
+        "min": 854.2,
+        "comfortable": 1025.04,
+        "smallest_gb": 266.0
+      },
+      "runtimes": [
+        "transformers",
+        "vllm"
+      ],
+      "license": {
+        "id": "unknown",
+        "review": false
+      },
+      "presets": [
+        "unlimited"
+      ],
+      "alternatives": [],
+      "notes": "Agentic/coding flagship. UD-Q4_K_XL GGUF is 266 GB, a much cheaper runnable copy.",
+      "cloud_proxy": false,
+      "ollama_cloud_proxy": false,
+      "checked": "2026-12-11",
+      "survey_id": "MiniMaxAI/MiniMax-M3"
+    },
+    {
+      "id": "hf:MiniMaxAI/MiniMax-M3.1-Flash",
+      "name": "MiniMax-M3.1-Flash",
+      "family": "minimax-m3.1-flash",
+      "kind": "model",
+      "category": "frontier-llm",
+      "tier": "T2",
+      "recommended": false,
+      "held": 0,
+      "source": {
+        "type": "hf",
+        "repo": "MiniMaxAI/MiniMax-M3.1-Flash",
+        "revision": "main",
+        "include": [],
+        "exclude": [],
+        "gated": false
+      },
+      "format": "safetensors",
+      "quant": null,
+      "role": "run-copy",
+      "bytes": 252400000000,
+      "bytes_estimated": false,
+      "params": {
+        "total_b": null,
+        "active_b": null,
+        "moe": false
+      },
+      "memory_gb": {
+        "min": 252.4,
+        "comfortable": 302.88,
+        "smallest_gb": 249.0
+      },
+      "runtimes": [
+        "transformers",
+        "vllm"
+      ],
+      "license": {
+        "id": "unknown",
+        "review": false
+      },
+      "presets": [
+        "unlimited"
+      ],
+      "alternatives": [],
+      "notes": "Newest MiniMax text model, 976K context on Ollama cloud. UD-Q4_K_XL GGUF 249 GB.",
+      "cloud_proxy": false,
+      "ollama_cloud_proxy": true,
+      "checked": "2026-12-11",
+      "survey_id": "MiniMaxAI/MiniMax-M3.1-Flash"
+    },
+    {
+      "id": "hf:Qwen/Qwen3.8-Flash-Next-FP8",
+      "name": "Qwen3.8-Flash-Next 125B-A6B (FP8)",
+      "family": "qwen3.8-flash-next",
+      "kind": "model",
+      "category": "frontier-llm",
+      "tier": "T2",
+      "recommended": true,
+      "held": 0,
+      "source": {
+        "type": "hf",
+        "repo": "Qwen/Qwen3.8-Flash-Next-FP8",
+        "revision": "main",
+        "include": [],
+        "exclude": [],
+        "gated": false
+      },
+      "format": "safetensors",
+      "quant": "FP8",
+      "role": "master",
+      "bytes": 185600000000,
+      "bytes_estimated": false,
+      "params": {
+        "total_b": 125.0,
+        "active_b": 6.0,
+        "moe": true
+      },
+      "memory_gb": {
+        "min": 185.6,
+        "comfortable": 222.72,
+        "smallest_gb": 120.0
+      },
+      "runtimes": [
+        "transformers",
+        "vllm"
+      ],
+      "license": {
+        "id": "unknown",
+        "review": false
+      },
+      "presets": [
+        "128gb",
+        "unlimited"
+      ],
+      "alternatives": [
+        "hf:unsloth/Qwen3.8-Flash-Next-GGUF"
+      ],
+      "notes": "Qwen midsize MoE. Official FP8; BF16 is 360 GB. Ollama q4_K_M is 120 GB.",
+      "cloud_proxy": false,
+      "ollama_cloud_proxy": false,
+      "checked": "2026-12-11",
+      "survey_id": "Qwen/Qwen3.8-Flash-Next-FP8"
+    },
+    {
+      "id": "hf:unsloth/Qwen3.8-Flash-Next-GGUF",
+      "name": "Qwen3.8-Flash-Next GGUF UD-Q4_K_XL",
+      "family": "qwen3.8-flash-next",
+      "kind": "model",
+      "category": "frontier-llm",
+      "tier": "T2",
+      "recommended": false,
+      "held": 0,
+      "source": {
+        "type": "hf",
+        "repo": "unsloth/Qwen3.8-Flash-Next-GGUF",
+        "revision": "main",
+        "include": [
+          "UD-Q4_K_XL/*",
+          "mmproj-F16.gguf"
+        ],
+        "exclude": [],
+        "gated": false
+      },
+      "format": "gguf",
+      "quant": "UD-Q4_K_XL",
+      "role": "run-copy",
+      "bytes": 112200000000,
+      "bytes_estimated": false,
+      "params": {
+        "total_b": null,
+        "active_b": null,
+        "moe": false
+      },
+      "memory_gb": {
+        "min": 112.2,
+        "comfortable": 134.64
+      },
+      "runtimes": [
+        "llama.cpp",
+        "ollama",
+        "lm-studio"
+      ],
+      "license": {
+        "id": "unknown",
+        "review": false
+      },
+      "presets": [
+        "unlimited"
+      ],
+      "alternatives": [
+        "hf:Qwen/Qwen3.8-Flash-Next-FP8"
+      ],
+      "notes": "Runnable copy for a 128 GB machine. Check your Mac and PC RAM first.",
+      "cloud_proxy": false,
+      "ollama_cloud_proxy": false,
+      "checked": "2026-12-11",
+      "survey_id": "unsloth/Qwen3.8-Flash-Next-GGUF"
+    },
+    {
+      "id": "hf:Qwen/Qwen3.8-2.4T-A95B-FP8",
+      "name": "Qwen3.8-2.4T-A95B (FP8)",
+      "family": "qwen3.8-2.4t-a95b",
+      "kind": "model",
+      "category": "frontier-llm",
+      "tier": "T2",
+      "recommended": false,
+      "held": 0,
+      "source": {
+        "type": "hf",
+        "repo": "Qwen/Qwen3.8-2.4T-A95B-FP8",
+        "revision": "main",
+        "include": [],
+        "exclude": [],
+        "gated": false
+      },
+      "format": "safetensors",
+      "quant": "FP8",
+      "role": "master",
+      "bytes": 2496200000000,
+      "bytes_estimated": false,
+      "params": {
+        "total_b": 2400.0,
+        "active_b": 95.0,
+        "moe": true
+      },
+      "memory_gb": {
+        "min": 2496.2,
+        "comfortable": 2995.44
+      },
+      "runtimes": [
+        "transformers",
+        "vllm"
+      ],
+      "license": {
+        "id": "unknown",
+        "review": false
+      },
+      "presets": [
+        "unlimited"
+      ],
+      "alternatives": [],
+      "notes": "Qwen flagship, 224 files. Half your budget; BF16 is 4.9 TB and not worth it. Only if you cut Tier 2 elsewhere.",
+      "cloud_proxy": false,
+      "ollama_cloud_proxy": false,
+      "checked": "2026-12-11",
+      "survey_id": "Qwen/Qwen3.8-2.4T-A95B-FP8"
+    },
+    {
+      "id": "hf:mistralai/Mistral-Large-4-1T-A52B",
+      "name": "Mistral-Large-4 1T-A52B",
+      "family": "mistral-large-4-1t-a52b",
+      "kind": "model",
+      "category": "frontier-llm",
+      "tier": "T2",
+      "recommended": false,
+      "held": 0,
+      "source": {
+        "type": "hf",
+        "repo": "mistralai/Mistral-Large-4-1T-A52B",
+        "revision": "main",
+        "include": [],
+        "exclude": [],
+        "gated": false
+      },
+      "format": "safetensors",
+      "quant": null,
+      "role": "run-copy",
+      "bytes": 1060600000000,
+      "bytes_estimated": false,
+      "params": {
+        "total_b": 41000.0,
+        "active_b": 52.0,
+        "moe": true
+      },
+      "memory_gb": {
+        "min": 1060.6,
+        "comfortable": 1272.72
+      },
+      "runtimes": [
+        "transformers",
+        "vllm"
+      ],
+      "license": {
+        "id": "other",
+        "review": true
+      },
+      "presets": [
+        "unlimited"
+      ],
+      "alternatives": [],
+      "notes": "1.06 TB. License is listed as other; read it before relying on it.",
+      "cloud_proxy": false,
+      "ollama_cloud_proxy": false,
+      "checked": "2026-12-11",
+      "survey_id": "mistralai/Mistral-Large-4-1T-A52B"
+    },
+    {
+      "id": "hf:mistralai/Mistral-Medium-3.5-128B",
+      "name": "Mistral-Medium-3.5 128B",
+      "family": "mistral-medium-3.5-128b",
+      "kind": "model",
+      "category": "frontier-llm",
+      "tier": "T2",
+      "recommended": false,
+      "held": 0,
+      "source": {
+        "type": "hf",
+        "repo": "mistralai/Mistral-Medium-3.5-128B",
+        "revision": "main",
+        "include": [],
+        "exclude": [],
+        "gated": false
+      },
+      "format": "safetensors",
+      "quant": null,
+      "role": "run-copy",
+      "bytes": 267200000000,
+      "bytes_estimated": false,
+      "params": {
+        "total_b": 128.0,
+        "active_b": 128.0,
+        "moe": false
+      },
+      "memory_gb": {
+        "min": 267.2,
+        "comfortable": 320.64,
+        "smallest_gb": 80.0
+      },
+      "runtimes": [
+        "transformers",
+        "vllm"
+      ],
+      "license": {
+        "id": "unknown",
+        "review": false
+      },
+      "presets": [
+        "unlimited"
+      ],
+      "alternatives": [],
+      "notes": "128B dense. Ollama q4_K_M is 80 GB.",
+      "cloud_proxy": false,
+      "ollama_cloud_proxy": false,
+      "checked": "2026-12-11",
+      "survey_id": "mistralai/Mistral-Medium-3.5-128B"
+    },
+    {
+      "id": "hf:thinkingmachines/Inkling-2-Small",
+      "name": "Inkling-2-Small",
+      "family": "inkling-2-small",
+      "kind": "model",
+      "category": "frontier-llm",
+      "tier": "T2",
+      "recommended": false,
+      "held": 0,
+      "source": {
+        "type": "hf",
+        "repo": "thinkingmachines/Inkling-2-Small",
+        "revision": "main",
+        "include": [],
+        "exclude": [],
+        "gated": false
+      },
+      "format": "safetensors",
+      "quant": null,
+      "role": "run-copy",
+      "bytes": 393500000000,
+      "bytes_estimated": false,
+      "params": {
+        "total_b": null,
+        "active_b": null,
+        "moe": false
+      },
+      "memory_gb": {
+        "min": 393.5,
+        "comfortable": 472.2
+      },
+      "runtimes": [
+        "transformers",
+        "vllm"
+      ],
+      "license": {
+        "id": "apache-2.0",
+        "review": false
+      },
+      "presets": [
+        "unlimited"
+      ],
+      "alternatives": [],
+      "notes": "Apache-2.0. Bigger sibling of Inkling-2-Mini. Ollama has it as cloud only.",
+      "cloud_proxy": false,
+      "ollama_cloud_proxy": true,
+      "checked": "2026-12-11",
+      "survey_id": "thinkingmachines/Inkling-2-Small"
+    },
+    {
+      "id": "hf:thinkingmachines/Inkling",
+      "name": "Inkling (full)",
+      "family": "inkling",
+      "kind": "model",
+      "category": "frontier-llm",
+      "tier": "T2",
+      "recommended": false,
+      "held": 0,
+      "source": {
+        "type": "hf",
+        "repo": "thinkingmachines/Inkling",
+        "revision": "main",
+        "include": [],
+        "exclude": [],
+        "gated": false
+      },
+      "format": "safetensors",
+      "quant": null,
+      "role": "run-copy",
+      "bytes": 1904800000000,
+      "bytes_estimated": false,
+      "params": {
+        "total_b": null,
+        "active_b": null,
+        "moe": false
+      },
+      "memory_gb": {
+        "min": 1904.8,
+        "comfortable": 2285.76
+      },
+      "runtimes": [
+        "transformers",
+        "vllm"
+      ],
+      "license": {
+        "id": "apache-2.0",
+        "review": false
+      },
+      "presets": [
+        "unlimited"
+      ],
+      "alternatives": [],
+      "notes": "Apache-2.0, 1.9 TB. Largest repo in the plan apart from the Qwen 2.4T.",
+      "cloud_proxy": false,
+      "ollama_cloud_proxy": false,
+      "checked": "2026-12-11",
+      "survey_id": "thinkingmachines/Inkling"
+    },
+    {
+      "id": "hf:XiaomiMiMo/MiMo-V2.6-Pro-RL",
+      "name": "MiMo-V2.6-Pro-RL",
+      "family": "mimo-v2.6-pro-rl",
+      "kind": "model",
+      "category": "frontier-llm",
+      "tier": "T2",
+      "recommended": false,
+      "held": 0,
+      "source": {
+        "type": "hf",
+        "repo": "XiaomiMiMo/MiMo-V2.6-Pro-RL",
+        "revision": "main",
+        "include": [],
+        "exclude": [],
+        "gated": false
+      },
+      "format": "safetensors",
+      "quant": null,
+      "role": "run-copy",
+      "bytes": 573500000000,
+      "bytes_estimated": false,
+      "params": {
+        "total_b": null,
+        "active_b": null,
+        "moe": false
+      },
+      "memory_gb": {
+        "min": 573.5,
+        "comfortable": 688.2
+      },
+      "runtimes": [
+        "transformers",
+        "vllm"
+      ],
+      "license": {
+        "id": "unknown",
+        "review": false
+      },
+      "presets": [
+        "unlimited"
+      ],
+      "alternatives": [],
+      "notes": "MIT.",
+      "cloud_proxy": false,
+      "ollama_cloud_proxy": false,
+      "checked": "2026-12-11",
+      "survey_id": "XiaomiMiMo/MiMo-V2.6-Pro-RL"
+    },
+    {
+      "id": "hf:XiaomiMiMo/MiMo-V2.6-Flash-RL",
+      "name": "MiMo-V2.6-Flash-RL",
+      "family": "mimo-v2.6-flash-rl",
+      "kind": "model",
+      "category": "frontier-llm",
+      "tier": "T2",
+      "recommended": false,
+      "held": 0,
+      "source": {
+        "type": "hf",
+        "repo": "XiaomiMiMo/MiMo-V2.6-Flash-RL",
+        "revision": "main",
+        "include": [],
+        "exclude": [],
+        "gated": false
+      },
+      "format": "safetensors",
+      "quant": null,
+      "role": "run-copy",
+      "bytes": 177800000000,
+      "bytes_estimated": false,
+      "params": {
+        "total_b": null,
+        "active_b": null,
+        "moe": false
+      },
+      "memory_gb": {
+        "min": 177.8,
+        "comfortable": 213.36
+      },
+      "runtimes": [
+        "transformers",
+        "vllm"
+      ],
+      "license": {
+        "id": "unknown",
+        "review": false
+      },
+      "presets": [
+        "unlimited"
+      ],
+      "alternatives": [],
+      "notes": "MIT, 178 GB.",
+      "cloud_proxy": false,
+      "ollama_cloud_proxy": false,
+      "checked": "2026-12-11",
+      "survey_id": "XiaomiMiMo/MiMo-V2.6-Flash-RL"
+    },
+    {
+      "id": "hf:stepfun-ai/Step-5-Preview",
+      "name": "Step-5-Preview",
+      "family": "step-5-preview",
+      "kind": "model",
+      "category": "frontier-llm",
+      "tier": "T2",
+      "recommended": false,
+      "held": 0,
+      "source": {
+        "type": "hf",
+        "repo": "stepfun-ai/Step-5-Preview",
+        "revision": "main",
+        "include": [],
+        "exclude": [],
+        "gated": false
+      },
+      "format": "safetensors",
+      "quant": null,
+      "role": "run-copy",
+      "bytes": 650300000000,
+      "bytes_estimated": false,
+      "params": {
+        "total_b": null,
+        "active_b": null,
+        "moe": false
+      },
+      "memory_gb": {
+        "min": 650.3,
+        "comfortable": 780.36
+      },
+      "runtimes": [
+        "transformers",
+        "vllm"
+      ],
+      "license": {
+        "id": "unknown",
+        "review": false
+      },
+      "presets": [
+        "unlimited"
+      ],
+      "alternatives": [],
+      "notes": "Preview release.",
+      "cloud_proxy": false,
+      "ollama_cloud_proxy": false,
+      "checked": "2026-12-11",
+      "survey_id": "stepfun-ai/Step-5-Preview"
+    },
+    {
+      "id": "hf:Qwen/Qwen3-Coder-Next",
+      "name": "Qwen3-Coder-Next (BF16 master)",
+      "family": "qwen3-coder-next",
+      "kind": "model",
+      "category": "coding",
+      "tier": "T2",
+      "recommended": false,
+      "held": 0,
+      "source": {
+        "type": "hf",
+        "repo": "Qwen/Qwen3-Coder-Next",
+        "revision": "main",
+        "include": [],
+        "exclude": [],
+        "gated": false
+      },
+      "format": "safetensors",
+      "quant": "BF16",
+      "role": "master",
+      "bytes": 159400000000,
+      "bytes_estimated": false,
+      "params": {
+        "total_b": null,
+        "active_b": null,
+        "moe": false
+      },
+      "memory_gb": {
+        "min": 159.4,
+        "comfortable": 191.28
+      },
+      "runtimes": [
+        "transformers",
+        "vllm"
+      ],
+      "license": {
+        "id": "unknown",
+        "review": false
+      },
+      "presets": [
+        "unlimited"
+      ],
+      "alternatives": [
+        "hf:unsloth/Qwen3-Coder-Next-GGUF"
+      ],
+      "notes": "Master for the GGUF in Tier 1.",
+      "cloud_proxy": false,
+      "ollama_cloud_proxy": false,
+      "checked": "2026-12-11",
+      "survey_id": "Qwen/Qwen3-Coder-Next"
+    },
+    {
+      "id": "ollama:nemotron-3.5-super:120b-a12b-nvfp4",
+      "name": "Nemotron 3.5 Super 120B-A12B (Ollama NVFP4)",
+      "family": "nemotron-3.5-super-120b-a12b",
+      "kind": "model",
+      "category": "frontier-llm",
+      "tier": "T2",
+      "recommended": false,
+      "held": 0,
+      "source": {
+        "type": "ollama",
+        "tag": "nemotron-3.5-super:120b-a12b-nvfp4",
+        "gated": false
+      },
+      "format": "nvfp4",
+      "quant": "NVFP4",
+      "role": "run-copy",
+      "bytes": 80000000000,
+      "bytes_estimated": false,
+      "params": {
+        "total_b": 120.0,
+        "active_b": 12.0,
+        "moe": true
+      },
+      "memory_gb": {
+        "min": 80.0,
+        "comfortable": 96.0
+      },
+      "runtimes": [
+        "tensorrt-llm"
+      ],
+      "license": {
+        "id": "unknown",
+        "review": false
+      },
+      "presets": [
+        "unlimited"
+      ],
+      "alternatives": [],
+      "notes": "NVIDIA. Q4_K_M is 90 GB, BF16 249 GB.",
+      "cloud_proxy": false,
+      "ollama_cloud_proxy": false,
+      "checked": "2026-12-11",
+      "survey_id": "nemotron-3.5-super:120b-a12b-nvfp4"
+    },
+    {
+      "id": "hf:Qwen/Qwen-Image-2.1",
+      "name": "Qwen-Image-2.1",
+      "family": "qwen-image-2.1",
+      "kind": "model",
+      "category": "image-gen",
+      "tier": "T3",
+      "recommended": true,
+      "held": 0,
+      "source": {
+        "type": "hf",
+        "repo": "Qwen/Qwen-Image-2.1",
+        "revision": "main",
+        "include": [],
+        "exclude": [],
+        "gated": false
+      },
+      "format": "safetensors",
+      "quant": null,
+      "role": "run-copy",
+      "bytes": 33100000000,
+      "bytes_estimated": false,
+      "params": {
+        "total_b": null,
+        "active_b": null,
+        "moe": false
+      },
+      "memory_gb": {
+        "min": 33.1,
+        "comfortable": 39.72
+      },
+      "runtimes": [
+        "comfyui"
+      ],
+      "license": {
+        "id": "unknown",
+        "review": false
+      },
+      "presets": [
+        "64gb",
+        "128gb",
+        "unlimited"
+      ],
+      "alternatives": [],
+      "notes": "Current Qwen image model. Turbo variant is 32.5 GB.",
+      "cloud_proxy": false,
+      "ollama_cloud_proxy": false,
+      "checked": "2026-12-11",
+      "survey_id": "Qwen/Qwen-Image-2.1"
+    },
+    {
+      "id": "hf:Qwen/Qwen-Image-2.1-Turbo",
+      "name": "Qwen-Image-2.1-Turbo",
+      "family": "qwen-image-2.1-turbo",
+      "kind": "model",
+      "category": "image-gen",
+      "tier": "T3",
+      "recommended": false,
+      "held": 0,
+      "source": {
+        "type": "hf",
+        "repo": "Qwen/Qwen-Image-2.1-Turbo",
+        "revision": "main",
+        "include": [],
+        "exclude": [],
+        "gated": false
+      },
+      "format": "safetensors",
+      "quant": null,
+      "role": "run-copy",
+      "bytes": 32500000000,
+      "bytes_estimated": false,
+      "params": {
+        "total_b": null,
+        "active_b": null,
+        "moe": false
+      },
+      "memory_gb": {
+        "min": 32.5,
+        "comfortable": 39.0
+      },
+      "runtimes": [
+        "comfyui"
+      ],
+      "license": {
+        "id": "unknown",
+        "review": false
+      },
+      "presets": [
+        "unlimited"
+      ],
+      "alternatives": [],
+      "notes": "Distilled fast variant.",
+      "cloud_proxy": false,
+      "ollama_cloud_proxy": false,
+      "checked": "2026-12-11",
+      "survey_id": "Qwen/Qwen-Image-2.1-Turbo"
+    },
+    {
+      "id": "hf:Qwen/Qwen-Image-Edit-2511",
+      "name": "Qwen-Image-Edit-2511",
+      "family": "qwen-image-edit-2511",
+      "kind": "model",
+      "category": "image-gen",
+      "tier": "T3",
+      "recommended": true,
+      "held": 0,
+      "source": {
+        "type": "hf",
+        "repo": "Qwen/Qwen-Image-Edit-2511",
+        "revision": "main",
+        "include": [],
+        "exclude": [],
+        "gated": false
+      },
+      "format": "safetensors",
+      "quant": null,
+      "role": "run-copy",
+      "bytes": 57700000000,
+      "bytes_estimated": false,
+      "params": {
+        "total_b": null,
+        "active_b": null,
+        "moe": false
+      },
+      "memory_gb": {
+        "min": 57.7,
+        "comfortable": 69.24
+      },
+      "runtimes": [
+        "comfyui"
+      ],
+      "license": {
+        "id": "apache-2.0",
+        "review": false
+      },
+      "presets": [
+        "128gb",
+        "unlimited"
+      ],
+      "alternatives": [],
+      "notes": "Apache-2.0 editor.",
+      "cloud_proxy": false,
+      "ollama_cloud_proxy": false,
+      "checked": "2026-12-11",
+      "survey_id": "Qwen/Qwen-Image-Edit-2511"
+    },
+    {
+      "id": "hf:black-forest-labs/flux-3-image-klein",
+      "name": "FLUX.3 image klein",
+      "family": "flux-3-image-klein",
+      "kind": "model",
+      "category": "image-gen",
+      "tier": "T3",
+      "recommended": true,
+      "held": 0,
+      "source": {
+        "type": "hf",
+        "repo": "black-forest-labs/flux-3-image-klein",
+        "revision": "main",
+        "include": [],
+        "exclude": [],
+        "gated": true
+      },
+      "format": "safetensors",
+      "quant": null,
+      "role": "run-copy",
+      "bytes": 43300000000,
+      "bytes_estimated": false,
+      "params": {
+        "total_b": null,
+        "active_b": null,
+        "moe": false
+      },
+      "memory_gb": {
+        "min": 43.3,
+        "comfortable": 51.96
+      },
+      "runtimes": [
+        "comfyui"
+      ],
+      "license": {
+        "id": "unknown",
+        "review": false
+      },
+      "presets": [
+        "64gb",
+        "128gb",
+        "unlimited"
+      ],
+      "alternatives": [],
+      "notes": "Gated: accept the license on HF first. ComfyUI packaged version is 93.7 GB.",
+      "cloud_proxy": false,
+      "ollama_cloud_proxy": false,
+      "checked": "2026-12-11",
+      "survey_id": "black-forest-labs/flux-3-image-klein"
+    },
+    {
+      "id": "hf:black-forest-labs/FLUX.2-dev",
+      "name": "FLUX.2-dev",
+      "family": "flux.2-dev",
+      "kind": "model",
+      "category": "image-gen",
+      "tier": "T3",
+      "recommended": false,
+      "held": 0,
+      "source": {
+        "type": "hf",
+        "repo": "black-forest-labs/FLUX.2-dev",
+        "revision": "main",
+        "include": [],
+        "exclude": [],
+        "gated": true
+      },
+      "format": "safetensors",
+      "quant": null,
+      "role": "run-copy",
+      "bytes": 177600000000,
+      "bytes_estimated": false,
+      "params": {
+        "total_b": null,
+        "active_b": null,
+        "moe": false
+      },
+      "memory_gb": {
+        "min": 177.6,
+        "comfortable": 213.12
+      },
+      "runtimes": [
+        "comfyui"
+      ],
+      "license": {
+        "id": "unknown",
+        "review": false
+      },
+      "presets": [
+        "unlimited"
+      ],
+      "alternatives": [],
+      "notes": "Gated. 177.6 GB BF16.",
+      "cloud_proxy": false,
+      "ollama_cloud_proxy": false,
+      "checked": "2026-12-11",
+      "survey_id": "black-forest-labs/FLUX.2-dev"
+    },
+    {
+      "id": "hf:Tongyi-MAI/Z-Image-Turbo",
+      "name": "Z-Image-Turbo",
+      "family": "z-image-turbo",
+      "kind": "model",
+      "category": "image-gen",
+      "tier": "T3",
+      "recommended": true,
+      "held": 0,
+      "source": {
+        "type": "hf",
+        "repo": "Tongyi-MAI/Z-Image-Turbo",
+        "revision": "main",
+        "include": [],
+        "exclude": [],
+        "gated": false
+      },
+      "format": "safetensors",
+      "quant": null,
+      "role": "run-copy",
+      "bytes": 32900000000,
+      "bytes_estimated": false,
+      "params": {
+        "total_b": null,
+        "active_b": null,
+        "moe": false
+      },
+      "memory_gb": {
+        "min": 32.9,
+        "comfortable": 39.48
+      },
+      "runtimes": [
+        "comfyui"
+      ],
+      "license": {
+        "id": "apache-2.0",
+        "review": false
+      },
+      "presets": [
+        "64gb",
+        "128gb",
+        "unlimited"
+      ],
+      "alternatives": [],
+      "notes": "Apache-2.0, 856k downloads.",
+      "cloud_proxy": false,
+      "ollama_cloud_proxy": false,
+      "checked": "2026-12-11",
+      "survey_id": "Tongyi-MAI/Z-Image-Turbo"
+    },
+    {
+      "id": "hf:HiDream-ai/HiDream-O1-Image",
+      "name": "HiDream-O1-Image",
+      "family": "hidream-o1-image",
+      "kind": "model",
+      "category": "image-gen",
+      "tier": "T3",
+      "recommended": false,
+      "held": 0,
+      "source": {
+        "type": "hf",
+        "repo": "HiDream-ai/HiDream-O1-Image",
+        "revision": "main",
+        "include": [],
+        "exclude": [],
+        "gated": false
+      },
+      "format": "safetensors",
+      "quant": null,
+      "role": "run-copy",
+      "bytes": 35200000000,
+      "bytes_estimated": false,
+      "params": {
+        "total_b": null,
+        "active_b": null,
+        "moe": false
+      },
+      "memory_gb": {
+        "min": 35.2,
+        "comfortable": 42.24
+      },
+      "runtimes": [
+        "comfyui"
+      ],
+      "license": {
+        "id": "unknown",
+        "review": false
+      },
+      "presets": [
+        "unlimited"
+      ],
+      "alternatives": [],
+      "notes": "MIT.",
+      "cloud_proxy": false,
+      "ollama_cloud_proxy": false,
+      "checked": "2026-12-11",
+      "survey_id": "HiDream-ai/HiDream-O1-Image"
+    },
+    {
+      "id": "hf:krea/Krea-2-Turbo",
+      "name": "Krea-2-Turbo",
+      "family": "krea-2-turbo",
+      "kind": "model",
+      "category": "image-gen",
+      "tier": "T3",
+      "recommended": false,
+      "held": 0,
+      "source": {
+        "type": "hf",
+        "repo": "krea/Krea-2-Turbo",
+        "revision": "main",
+        "include": [],
+        "exclude": [],
+        "gated": true
+      },
+      "format": "safetensors",
+      "quant": null,
+      "role": "run-copy",
+      "bytes": 62000000000,
+      "bytes_estimated": false,
+      "params": {
+        "total_b": null,
+        "active_b": null,
+        "moe": false
+      },
+      "memory_gb": {
+        "min": 62.0,
+        "comfortable": 74.4
+      },
+      "runtimes": [
+        "comfyui"
+      ],
+      "license": {
+        "id": "unknown",
+        "review": false
+      },
+      "presets": [
+        "unlimited"
+      ],
+      "alternatives": [],
+      "notes": "Gated.",
+      "cloud_proxy": false,
+      "ollama_cloud_proxy": false,
+      "checked": "2026-12-11",
+      "survey_id": "krea/Krea-2-Turbo"
+    },
+    {
+      "id": "hf:ideogram-ai/Ideogram-4.6-dev",
+      "name": "Ideogram-4.6-dev",
+      "family": "ideogram-4.6-dev",
+      "kind": "model",
+      "category": "image-gen",
+      "tier": "T3",
+      "recommended": false,
+      "held": 0,
+      "source": {
+        "type": "hf",
+        "repo": "ideogram-ai/Ideogram-4.6-dev",
+        "revision": "main",
+        "include": [],
+        "exclude": [],
+        "gated": true
+      },
+      "format": "safetensors",
+      "quant": null,
+      "role": "run-copy",
+      "bytes": 38000000000,
+      "bytes_estimated": false,
+      "params": {
+        "total_b": null,
+        "active_b": null,
+        "moe": false
+      },
+      "memory_gb": {
+        "min": 38.0,
+        "comfortable": 45.6
+      },
+      "runtimes": [
+        "comfyui"
+      ],
+      "license": {
+        "id": "unknown",
+        "review": false
+      },
+      "presets": [
+        "unlimited"
+      ],
+      "alternatives": [],
+      "notes": "Gated. Trending this week.",
+      "cloud_proxy": false,
+      "ollama_cloud_proxy": false,
+      "checked": "2026-12-11",
+      "survey_id": "ideogram-ai/Ideogram-4.6-dev"
+    },
+    {
+      "id": "hf:MiniMaxAI/MiniMax-H3-Image",
+      "name": "MiniMax-H3-Image",
+      "family": "minimax-h3-image",
+      "kind": "model",
+      "category": "image-gen",
+      "tier": "T3",
+      "recommended": false,
+      "held": 0,
+      "source": {
+        "type": "hf",
+        "repo": "MiniMaxAI/MiniMax-H3-Image",
+        "revision": "main",
+        "include": [],
+        "exclude": [],
+        "gated": false
+      },
+      "format": "safetensors",
+      "quant": null,
+      "role": "run-copy",
+      "bytes": 204000000000,
+      "bytes_estimated": false,
+      "params": {
+        "total_b": null,
+        "active_b": null,
+        "moe": false
+      },
+      "memory_gb": {
+        "min": 204.0,
+        "comfortable": 244.8
+      },
+      "runtimes": [
+        "comfyui"
+      ],
+      "license": {
+        "id": "unknown",
+        "review": false
+      },
+      "presets": [
+        "unlimited"
+      ],
+      "alternatives": [],
+      "notes": "Comfy-Org packaged version is 154.9 GB with 6.9M downloads, which is what ComfyUI loads.",
+      "cloud_proxy": false,
+      "ollama_cloud_proxy": false,
+      "checked": "2026-12-11",
+      "survey_id": "MiniMaxAI/MiniMax-H3-Image"
+    },
+    {
+      "id": "hf:Lightricks/LTX-2.5",
+      "name": "LTX-2.5",
+      "family": "ltx-2.5",
+      "kind": "model",
+      "category": "video-gen",
+      "tier": "T3",
+      "recommended": true,
+      "held": 0,
+      "source": {
+        "type": "hf",
+        "repo": "Lightricks/LTX-2.5",
+        "revision": "main",
+        "include": [],
+        "exclude": [],
+        "gated": true
+      },
+      "format": "safetensors",
+      "quant": null,
+      "role": "run-copy",
+      "bytes": 200900000000,
+      "bytes_estimated": false,
+      "params": {
+        "total_b": null,
+        "active_b": null,
+        "moe": false
+      },
+      "memory_gb": {
+        "min": 200.9,
+        "comfortable": 241.08
+      },
+      "runtimes": [
+        "comfyui"
+      ],
+      "license": {
+        "id": "unknown",
+        "review": false
+      },
+      "presets": [
+        "128gb",
+        "unlimited"
+      ],
+      "alternatives": [],
+      "notes": "Gated. 3.1M downloads. Image-to-video.",
+      "cloud_proxy": false,
+      "ollama_cloud_proxy": false,
+      "checked": "2026-12-11",
+      "survey_id": "Lightricks/LTX-2.5"
+    },
+    {
+      "id": "hf:Wan-AI/Wan2.2-T2V-A14B",
+      "name": "Wan2.2 T2V-A14B",
+      "family": "wan2.2-t2v-a14b",
+      "kind": "model",
+      "category": "video-gen",
+      "tier": "T3",
+      "recommended": false,
+      "held": 0,
+      "source": {
+        "type": "hf",
+        "repo": "Wan-AI/Wan2.2-T2V-A14B",
+        "revision": "main",
+        "include": [],
+        "exclude": [],
+        "gated": false
+      },
+      "format": "safetensors",
+      "quant": null,
+      "role": "run-copy",
+      "bytes": 126200000000,
+      "bytes_estimated": false,
+      "params": {
+        "total_b": 14.0,
+        "active_b": 14.0,
+        "moe": false
+      },
+      "memory_gb": {
+        "min": 126.2,
+        "comfortable": 151.44
+      },
+      "runtimes": [
+        "comfyui"
+      ],
+      "license": {
+        "id": "apache-2.0",
+        "review": false
+      },
+      "presets": [
+        "unlimited"
+      ],
+      "alternatives": [],
+      "notes": "Apache-2.0.",
+      "cloud_proxy": false,
+      "ollama_cloud_proxy": false,
+      "checked": "2026-12-11",
+      "survey_id": "Wan-AI/Wan2.2-T2V-A14B"
+    },
+    {
+      "id": "hf:Wan-AI/Wan2.2-I2V-A14B",
+      "name": "Wan2.2 I2V-A14B",
+      "family": "wan2.2-i2v-a14b",
+      "kind": "model",
+      "category": "video-gen",
+      "tier": "T3",
+      "recommended": false,
+      "held": 0,
+      "source": {
+        "type": "hf",
+        "repo": "Wan-AI/Wan2.2-I2V-A14B",
+        "revision": "main",
+        "include": [],
+        "exclude": [],
+        "gated": false
+      },
+      "format": "safetensors",
+      "quant": null,
+      "role": "run-copy",
+      "bytes": 126200000000,
+      "bytes_estimated": false,
+      "params": {
+        "total_b": 14.0,
+        "active_b": 14.0,
+        "moe": false
+      },
+      "memory_gb": {
+        "min": 126.2,
+        "comfortable": 151.44
+      },
+      "runtimes": [
+        "comfyui"
+      ],
+      "license": {
+        "id": "apache-2.0",
+        "review": false
+      },
+      "presets": [
+        "unlimited"
+      ],
+      "alternatives": [],
+      "notes": "Apache-2.0.",
+      "cloud_proxy": false,
+      "ollama_cloud_proxy": false,
+      "checked": "2026-12-11",
+      "survey_id": "Wan-AI/Wan2.2-I2V-A14B"
+    },
+    {
+      "id": "hf:Wan-AI/Wan2.2-TI2V-5B",
+      "name": "Wan2.2 TI2V-5B",
+      "family": "wan2.2-ti2v-5b",
+      "kind": "model",
+      "category": "video-gen",
+      "tier": "T3",
+      "recommended": true,
+      "held": 0,
+      "source": {
+        "type": "hf",
+        "repo": "Wan-AI/Wan2.2-TI2V-5B",
+        "revision": "main",
+        "include": [],
+        "exclude": [],
+        "gated": false
+      },
+      "format": "safetensors",
+      "quant": null,
+      "role": "run-copy",
+      "bytes": 34200000000,
+      "bytes_estimated": false,
+      "params": {
+        "total_b": 5.0,
+        "active_b": 5.0,
+        "moe": false
+      },
+      "memory_gb": {
+        "min": 34.2,
+        "comfortable": 41.04
+      },
+      "runtimes": [
+        "comfyui"
+      ],
+      "license": {
+        "id": "unknown",
+        "review": false
+      },
+      "presets": [
+        "64gb",
+        "128gb",
+        "unlimited"
+      ],
+      "alternatives": [],
+      "notes": "Smallest Wan2.2 (5B).",
+      "cloud_proxy": false,
+      "ollama_cloud_proxy": false,
+      "checked": "2026-12-11",
+      "survey_id": "Wan-AI/Wan2.2-TI2V-5B"
+    },
+    {
+      "id": "hf:MiniMaxAI/MiniMax-H3",
+      "name": "MiniMax-H3 (video)",
+      "family": "minimax-h3",
+      "kind": "model",
+      "category": "video-gen",
+      "tier": "T3",
+      "recommended": false,
+      "held": 0,
+      "source": {
+        "type": "hf",
+        "repo": "MiniMaxAI/MiniMax-H3",
+        "revision": "main",
+        "include": [],
+        "exclude": [],
+        "gated": false
+      },
+      "format": "safetensors",
+      "quant": null,
+      "role": "run-copy",
+      "bytes": 498500000000,
+      "bytes_estimated": false,
+      "params": {
+        "total_b": null,
+        "active_b": null,
+        "moe": false
+      },
+      "memory_gb": {
+        "min": 498.5,
+        "comfortable": 598.2
+      },
+      "runtimes": [
+        "comfyui"
+      ],
+      "license": {
+        "id": "unknown",
+        "review": false
+      },
+      "presets": [
+        "unlimited"
+      ],
+      "alternatives": [],
+      "notes": "5.5M downloads. Biggest open video model here.",
+      "cloud_proxy": false,
+      "ollama_cloud_proxy": false,
+      "checked": "2026-12-11",
+      "survey_id": "MiniMaxAI/MiniMax-H3"
+    },
+    {
+      "id": "hf:SulphurAI/Sulphur-3",
+      "name": "Sulphur-3",
+      "family": "sulphur-3",
+      "kind": "model",
+      "category": "video-gen",
+      "tier": "T3",
+      "recommended": false,
+      "held": 0,
+      "source": {
+        "type": "hf",
+        "repo": "SulphurAI/Sulphur-3",
+        "revision": "main",
+        "include": [],
+        "exclude": [],
+        "gated": false
+      },
+      "format": "safetensors",
+      "quant": null,
+      "role": "run-copy",
+      "bytes": 276500000000,
+      "bytes_estimated": false,
+      "params": {
+        "total_b": null,
+        "active_b": null,
+        "moe": false
+      },
+      "memory_gb": {
+        "min": 276.5,
+        "comfortable": 331.8
+      },
+      "runtimes": [
+        "comfyui"
+      ],
+      "license": {
+        "id": "unknown",
+        "review": false
+      },
+      "presets": [
+        "unlimited"
+      ],
+      "alternatives": [],
+      "notes": "1.4M downloads.",
+      "cloud_proxy": false,
+      "ollama_cloud_proxy": false,
+      "checked": "2026-12-11",
+      "survey_id": "SulphurAI/Sulphur-3"
+    },
+    {
+      "id": "hf:CohereLabs/cohere-transcribe-2.0",
+      "name": "cohere-transcribe-2.0",
+      "family": "cohere-transcribe-2.0",
+      "kind": "model",
+      "category": "speech",
+      "tier": "T3",
+      "recommended": true,
+      "held": 0,
+      "source": {
+        "type": "hf",
+        "repo": "CohereLabs/cohere-transcribe-2.0",
+        "revision": "main",
+        "include": [],
+        "exclude": [],
+        "gated": false
+      },
+      "format": "safetensors",
+      "quant": null,
+      "role": "run-copy",
+      "bytes": 4300000000,
+      "bytes_estimated": false,
+      "params": {
+        "total_b": null,
+        "active_b": null,
+        "moe": false
+      },
+      "memory_gb": {
+        "min": 4.3,
+        "comfortable": 5.16
+      },
+      "runtimes": [
+        "transformers"
+      ],
+      "license": {
+        "id": "apache-2.0",
+        "review": false
+      },
+      "presets": [
+        "12gb",
+        "24gb",
+        "64gb",
+        "128gb",
+        "unlimited"
+      ],
+      "alternatives": [],
+      "notes": "New this week. Apache-2.0.",
+      "cloud_proxy": false,
+      "ollama_cloud_proxy": false,
+      "checked": "2026-12-11",
+      "survey_id": "CohereLabs/cohere-transcribe-2.0"
+    },
+    {
+      "id": "hf:Qwen/Qwen3-ASR-1.7B-hf",
+      "name": "Qwen3-ASR-1.7B",
+      "family": "qwen3-asr-1.7b-hf",
+      "kind": "model",
+      "category": "speech",
+      "tier": "T3",
+      "recommended": true,
+      "held": 0,
+      "source": {
+        "type": "hf",
+        "repo": "Qwen/Qwen3-ASR-1.7B-hf",
+        "revision": "main",
+        "include": [],
+        "exclude": [],
+        "gated": false
+      },
+      "format": "safetensors",
+      "quant": null,
+      "role": "run-copy",
+      "bytes": 4100000000,
+      "bytes_estimated": false,
+      "params": {
+        "total_b": 1.7,
+        "active_b": 1.7,
+        "moe": false
+      },
+      "memory_gb": {
+        "min": 4.1,
+        "comfortable": 4.92
+      },
+      "runtimes": [
+        "transformers"
+      ],
+      "license": {
+        "id": "apache-2.0",
+        "review": false
+      },
+      "presets": [
+        "12gb",
+        "24gb",
+        "64gb",
+        "128gb",
+        "unlimited"
+      ],
+      "alternatives": [],
+      "notes": "Apache-2.0.",
+      "cloud_proxy": false,
+      "ollama_cloud_proxy": false,
+      "checked": "2026-12-11",
+      "survey_id": "Qwen/Qwen3-ASR-1.7B-hf"
+    },
+    {
+      "id": "hf:nvidia/parakeet-tdt-0.6b-v3",
+      "name": "Parakeet TDT 0.6B v3",
+      "family": "parakeet-tdt-0.6b-v3",
+      "kind": "model",
+      "category": "speech",
+      "tier": "T3",
+      "recommended": true,
+      "held": 0,
+      "source": {
+        "type": "hf",
+        "repo": "nvidia/parakeet-tdt-0.6b-v3",
+        "revision": "main",
+        "include": [],
+        "exclude": [],
+        "gated": false
+      },
+      "format": "safetensors",
+      "quant": null,
+      "role": "run-copy",
+      "bytes": 5700000000,
+      "bytes_estimated": false,
+      "params": {
+        "total_b": 0.6,
+        "active_b": 0.6,
+        "moe": false
+      },
+      "memory_gb": {
+        "min": 5.7,
+        "comfortable": 6.84
+      },
+      "runtimes": [
+        "transformers"
+      ],
+      "license": {
+        "id": "unknown",
+        "review": false
+      },
+      "presets": [
+        "12gb",
+        "24gb",
+        "64gb",
+        "128gb",
+        "unlimited"
+      ],
+      "alternatives": [],
+      "notes": "You have the unified-en variant; v3 is multilingual.",
+      "cloud_proxy": false,
+      "ollama_cloud_proxy": false,
+      "checked": "2026-12-11",
+      "survey_id": "nvidia/parakeet-tdt-0.6b-v3"
+    },
+    {
+      "id": "hf:pyannote/speaker-diarization-community-1",
+      "name": "pyannote speaker-diarization community-1",
+      "family": "speaker-diarization-community-1",
+      "kind": "model",
+      "category": "speech",
+      "tier": "T3",
+      "recommended": true,
+      "held": 0,
+      "source": {
+        "type": "hf",
+        "repo": "pyannote/speaker-diarization-community-1",
+        "revision": "main",
+        "include": [],
+        "exclude": [],
+        "gated": true
+      },
+      "format": "safetensors",
+      "quant": null,
+      "role": "run-copy",
+      "bytes": 100000000,
+      "bytes_estimated": true,
+      "params": {
+        "total_b": null,
+        "active_b": null,
+        "moe": false
+      },
+      "memory_gb": {
+        "min": 0.1,
+        "comfortable": 0.12
+      },
+      "runtimes": [
+        "transformers"
+      ],
+      "license": {
+        "id": "unknown",
+        "review": false
+      },
+      "presets": [
+        "12gb",
+        "24gb",
+        "64gb",
+        "128gb",
+        "unlimited"
+      ],
+      "alternatives": [],
+      "notes": "Gated. Size shown is an estimate; the API listed no file sizes for it.",
+      "cloud_proxy": false,
+      "ollama_cloud_proxy": false,
+      "checked": "2026-12-11",
+      "survey_id": "pyannote/speaker-diarization-community-1"
+    },
+    {
+      "id": "hf:k2-fsa/OmniVoice",
+      "name": "OmniVoice (TTS)",
+      "family": "omnivoice",
+      "kind": "model",
+      "category": "speech",
+      "tier": "T3",
+      "recommended": true,
+      "held": 0,
+      "source": {
+        "type": "hf",
+        "repo": "k2-fsa/OmniVoice",
+        "revision": "main",
+        "include": [],
+        "exclude": [],
+        "gated": false
+      },
+      "format": "safetensors",
+      "quant": null,
+      "role": "run-copy",
+      "bytes": 3300000000,
+      "bytes_estimated": false,
+      "params": {
+        "total_b": null,
+        "active_b": null,
+        "moe": false
+      },
+      "memory_gb": {
+        "min": 3.3,
+        "comfortable": 3.96
+      },
+      "runtimes": [
+        "transformers"
+      ],
+      "license": {
+        "id": "unknown",
+        "review": false
+      },
+      "presets": [
+        "12gb",
+        "24gb",
+        "64gb",
+        "128gb",
+        "unlimited"
+      ],
+      "alternatives": [],
+      "notes": "4.1M downloads.",
+      "cloud_proxy": false,
+      "ollama_cloud_proxy": false,
+      "checked": "2026-12-11",
+      "survey_id": "k2-fsa/OmniVoice"
+    },
+    {
+      "id": "hf:Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoice",
+      "name": "Qwen3-TTS 12Hz 1.7B CustomVoice",
+      "family": "qwen3-tts-12hz-1.7b-customvoice",
+      "kind": "model",
+      "category": "speech",
+      "tier": "T3",
+      "recommended": true,
+      "held": 0,
+      "source": {
+        "type": "hf",
+        "repo": "Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoice",
+        "revision": "main",
+        "include": [],
+        "exclude": [],
+        "gated": false
+      },
+      "format": "safetensors",
+      "quant": null,
+      "role": "run-copy",
+      "bytes": 4500000000,
+      "bytes_estimated": false,
+      "params": {
+        "total_b": 1.7,
+        "active_b": 1.7,
+        "moe": false
+      },
+      "memory_gb": {
+        "min": 4.5,
+        "comfortable": 5.4
+      },
+      "runtimes": [
+        "transformers"
+      ],
+      "license": {
+        "id": "apache-2.0",
+        "review": false
+      },
+      "presets": [
+        "12gb",
+        "24gb",
+        "64gb",
+        "128gb",
+        "unlimited"
+      ],
+      "alternatives": [],
+      "notes": "Apache-2.0.",
+      "cloud_proxy": false,
+      "ollama_cloud_proxy": false,
+      "checked": "2026-12-11",
+      "survey_id": "Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoice"
+    },
+    {
+      "id": "hf:ResembleAI/chatterbox",
+      "name": "Chatterbox (TTS)",
+      "family": "chatterbox",
+      "kind": "model",
+      "category": "speech",
+      "tier": "T3",
+      "recommended": true,
+      "held": 0,
+      "source": {
+        "type": "hf",
+        "repo": "ResembleAI/chatterbox",
+        "revision": "main",
+        "include": [],
+        "exclude": [],
+        "gated": false
+      },
+      "format": "safetensors",
+      "quant": null,
+      "role": "run-copy",
+      "bytes": 13900000000,
+      "bytes_estimated": false,
+      "params": {
+        "total_b": null,
+        "active_b": null,
+        "moe": false
+      },
+      "memory_gb": {
+        "min": 13.9,
+        "comfortable": 16.68
+      },
+      "runtimes": [
+        "transformers"
+      ],
+      "license": {
+        "id": "unknown",
+        "review": false
+      },
+      "presets": [
+        "24gb",
+        "64gb",
+        "128gb",
+        "unlimited"
+      ],
+      "alternatives": [],
+      "notes": "MIT, 3.8M downloads.",
+      "cloud_proxy": false,
+      "ollama_cloud_proxy": false,
+      "checked": "2026-12-11",
+      "survey_id": "ResembleAI/chatterbox"
+    },
+    {
+      "id": "hf:fishaudio/drama-3",
+      "name": "Fish Audio drama-3 (TTS)",
+      "family": "drama-3",
+      "kind": "model",
+      "category": "speech",
+      "tier": "T3",
+      "recommended": false,
+      "held": 0,
+      "source": {
+        "type": "hf",
+        "repo": "fishaudio/drama-3",
+        "revision": "main",
+        "include": [],
+        "exclude": [],
+        "gated": false
+      },
+      "format": "safetensors",
+      "quant": null,
+      "role": "run-copy",
+      "bytes": 41500000000,
+      "bytes_estimated": false,
+      "params": {
+        "total_b": null,
+        "active_b": null,
+        "moe": false
+      },
+      "memory_gb": {
+        "min": 41.5,
+        "comfortable": 49.8
+      },
+      "runtimes": [
+        "transformers"
+      ],
+      "license": {
+        "id": "other",
+        "review": true
+      },
+      "presets": [
+        "unlimited"
+      ],
+      "alternatives": [],
+      "notes": "License is \"other\".",
+      "cloud_proxy": false,
+      "ollama_cloud_proxy": false,
+      "checked": "2026-12-11",
+      "survey_id": "fishaudio/drama-3"
+    },
+    {
+      "id": "hf:inworld/voice-isolator",
+      "name": "inworld voice-isolator",
+      "family": "voice-isolator",
+      "kind": "model",
+      "category": "speech",
+      "tier": "T3",
+      "recommended": true,
+      "held": 0,
+      "source": {
+        "type": "hf",
+        "repo": "inworld/voice-isolator",
+        "revision": "main",
+        "include": [],
+        "exclude": [],
+        "gated": false
+      },
+      "format": "safetensors",
+      "quant": null,
+      "role": "run-copy",
+      "bytes": 500000000,
+      "bytes_estimated": false,
+      "params": {
+        "total_b": null,
+        "active_b": null,
+        "moe": false
+      },
+      "memory_gb": {
+        "min": 0.5,
+        "comfortable": 0.6
+      },
+      "runtimes": [
+        "transformers"
+      ],
+      "license": {
+        "id": "apache-2.0",
+        "review": false
+      },
+      "presets": [
+        "12gb",
+        "24gb",
+        "64gb",
+        "128gb",
+        "unlimited"
+      ],
+      "alternatives": [],
+      "notes": "Apache-2.0, 0.5 GB.",
+      "cloud_proxy": false,
+      "ollama_cloud_proxy": false,
+      "checked": "2026-12-11",
+      "survey_id": "inworld/voice-isolator"
+    },
+    {
+      "id": "hf:nvidia/personaplex-7b-v1",
+      "name": "PersonaPlex 7B (full-duplex voice)",
+      "family": "personaplex-7b-v1",
+      "kind": "model",
+      "category": "speech",
+      "tier": "T3",
+      "recommended": false,
+      "held": 0,
+      "source": {
+        "type": "hf",
+        "repo": "nvidia/personaplex-7b-v1",
+        "revision": "main",
+        "include": [],
+        "exclude": [],
+        "gated": true
+      },
+      "format": "safetensors",
+      "quant": null,
+      "role": "run-copy",
+      "bytes": 17100000000,
+      "bytes_estimated": false,
+      "params": {
+        "total_b": 7.0,
+        "active_b": 7.0,
+        "moe": false
+      },
+      "memory_gb": {
+        "min": 17.1,
+        "comfortable": 20.52
+      },
+      "runtimes": [
+        "transformers"
+      ],
+      "license": {
+        "id": "unknown",
+        "review": false
+      },
+      "presets": [
+        "unlimited"
+      ],
+      "alternatives": [],
+      "notes": "Gated.",
+      "cloud_proxy": false,
+      "ollama_cloud_proxy": false,
+      "checked": "2026-12-11",
+      "survey_id": "nvidia/personaplex-7b-v1"
+    },
+    {
+      "id": "hf:LiquidAI/LFM3-Omni-2B",
+      "name": "LFM3-Omni-2B",
+      "family": "lfm3-omni-2b",
+      "kind": "model",
+      "category": "speech",
+      "tier": "T3",
+      "recommended": true,
+      "held": 0,
+      "source": {
+        "type": "hf",
+        "repo": "LiquidAI/LFM3-Omni-2B",
+        "revision": "main",
+        "include": [],
+        "exclude": [],
+        "gated": false
+      },
+      "format": "safetensors",
+      "quant": null,
+      "role": "run-copy",
+      "bytes": 4500000000,
+      "bytes_estimated": false,
+      "params": {
+        "total_b": 2.0,
+        "active_b": 2.0,
+        "moe": false
+      },
+      "memory_gb": {
+        "min": 4.5,
+        "comfortable": 5.4
+      },
+      "runtimes": [
+        "transformers"
+      ],
+      "license": {
+        "id": "unknown",
+        "review": false
+      },
+      "presets": [
+        "12gb",
+        "24gb",
+        "64gb",
+        "128gb",
+        "unlimited"
+      ],
+      "alternatives": [],
+      "notes": "Small any-to-any model; Ollama lfm3-omni:2b is 2.0 GB.",
+      "cloud_proxy": false,
+      "ollama_cloud_proxy": false,
+      "checked": "2026-12-11",
+      "survey_id": "LiquidAI/LFM3-Omni-2B"
+    },
+    {
+      "id": "hf:ACE-Music/Ace-Step1.5",
+      "name": "ACE-Step 1.5 (music)",
+      "family": "ace-step1.5",
+      "kind": "model",
+      "category": "music",
+      "tier": "T3",
+      "recommended": true,
+      "held": 0,
+      "source": {
+        "type": "hf",
+        "repo": "ACE-Music/Ace-Step1.5",
+        "revision": "main",
+        "include": [],
+        "exclude": [],
+        "gated": false
+      },
+      "format": "safetensors",
+      "quant": null,
+      "role": "run-copy",
+      "bytes": 10100000000,
+      "bytes_estimated": false,
+      "params": {
+        "total_b": null,
+        "active_b": null,
+        "moe": false
+      },
+      "memory_gb": {
+        "min": 10.1,
+        "comfortable": 12.12
+      },
+      "runtimes": [
+        "diffusers"
+      ],
+      "license": {
+        "id": "unknown",
+        "review": false
+      },
+      "presets": [
+        "24gb",
+        "64gb",
+        "128gb",
+        "unlimited"
+      ],
+      "alternatives": [],
+      "notes": "MIT.",
+      "cloud_proxy": false,
+      "ollama_cloud_proxy": false,
+      "checked": "2026-12-11",
+      "survey_id": "ACE-Music/Ace-Step1.5"
+    },
+    {
+      "id": "hf:stabilityai/stable-audio-3-medium",
+      "name": "Stable Audio 3 medium",
+      "family": "stable-audio-3-medium",
+      "kind": "model",
+      "category": "music",
+      "tier": "T3",
+      "recommended": true,
+      "held": 0,
+      "source": {
+        "type": "hf",
+        "repo": "stabilityai/stable-audio-3-medium",
+        "revision": "main",
+        "include": [],
+        "exclude": [],
+        "gated": true
+      },
+      "format": "safetensors",
+      "quant": null,
+      "role": "run-copy",
+      "bytes": 10400000000,
+      "bytes_estimated": false,
+      "params": {
+        "total_b": null,
+        "active_b": null,
+        "moe": false
+      },
+      "memory_gb": {
+        "min": 10.4,
+        "comfortable": 12.48
+      },
+      "runtimes": [
+        "diffusers"
+      ],
+      "license": {
+        "id": "unknown",
+        "review": false
+      },
+      "presets": [
+        "24gb",
+        "64gb",
+        "128gb",
+        "unlimited"
+      ],
+      "alternatives": [],
+      "notes": "Gated.",
+      "cloud_proxy": false,
+      "ollama_cloud_proxy": false,
+      "checked": "2026-12-11",
+      "survey_id": "stabilityai/stable-audio-3-medium"
+    },
+    {
+      "id": "hf:google/magenta-realtime-3",
+      "name": "Magenta RealTime 3",
+      "family": "magenta-realtime-3",
+      "kind": "model",
+      "category": "music",
+      "tier": "T3",
+      "recommended": true,
+      "held": 0,
+      "source": {
+        "type": "hf",
+        "repo": "google/magenta-realtime-3",
+        "revision": "main",
+        "include": [],
+        "exclude": [],
+        "gated": false
+      },
+      "format": "safetensors",
+      "quant": null,
+      "role": "run-copy",
+      "bytes": 13700000000,
+      "bytes_estimated": false,
+      "params": {
+        "total_b": null,
+        "active_b": null,
+        "moe": false
+      },
+      "memory_gb": {
+        "min": 13.7,
+        "comfortable": 16.44
+      },
+      "runtimes": [
+        "diffusers"
+      ],
+      "license": {
+        "id": "unknown",
+        "review": false
+      },
+      "presets": [
+        "24gb",
+        "64gb",
+        "128gb",
+        "unlimited"
+      ],
+      "alternatives": [],
+      "notes": "CC-BY-4.0, updated Dec 7.",
+      "cloud_proxy": false,
+      "ollama_cloud_proxy": false,
+      "checked": "2026-12-11",
+      "survey_id": "google/magenta-realtime-3"
+    },
+    {
+      "id": "hf:MiniMaxAI/MiniMax-Music3",
+      "name": "MiniMax-Music3",
+      "family": "minimax-music3",
+      "kind": "model",
+      "category": "music",
+      "tier": "T3",
+      "recommended": false,
+      "held": 0,
+      "source": {
+        "type": "hf",
+        "repo": "MiniMaxAI/MiniMax-Music3",
+        "revision": "main",
+        "include": [],
+        "exclude": [],
+        "gated": false
+      },
+      "format": "safetensors",
+      "quant": null,
+      "role": "run-copy",
+      "bytes": 57400000000,
+      "bytes_estimated": false,
+      "params": {
+        "total_b": null,
+        "active_b": null,
+        "moe": false
+      },
+      "memory_gb": {
+        "min": 57.4,
+        "comfortable": 68.88
+      },
+      "runtimes": [
+        "diffusers"
+      ],
+      "license": {
+        "id": "unknown",
+        "review": true
+      },
+      "presets": [
+        "unlimited"
+      ],
+      "alternatives": [],
+      "notes": "License not stated in repo metadata.",
+      "cloud_proxy": false,
+      "ollama_cloud_proxy": false,
+      "checked": "2026-12-11",
+      "survey_id": "MiniMaxAI/MiniMax-Music3"
+    },
+    {
+      "id": "hf:facebook/sam3",
+      "name": "SAM 3",
+      "family": "sam3",
+      "kind": "model",
+      "category": "vision-ocr",
+      "tier": "T3",
+      "recommended": true,
+      "held": 0,
+      "source": {
+        "type": "hf",
+        "repo": "facebook/sam3",
+        "revision": "main",
+        "include": [],
+        "exclude": [],
+        "gated": true
+      },
+      "format": "safetensors",
+      "quant": null,
+      "role": "run-copy",
+      "bytes": 6900000000,
+      "bytes_estimated": false,
+      "params": {
+        "total_b": null,
+        "active_b": null,
+        "moe": false
+      },
+      "memory_gb": {
+        "min": 6.9,
+        "comfortable": 8.28
+      },
+      "runtimes": [
+        "transformers",
+        "vllm"
+      ],
+      "license": {
+        "id": "unknown",
+        "review": false
+      },
+      "presets": [
+        "12gb",
+        "24gb",
+        "64gb",
+        "128gb",
+        "unlimited"
+      ],
+      "alternatives": [],
+      "notes": "Gated, manual approval.",
+      "cloud_proxy": false,
+      "ollama_cloud_proxy": false,
+      "checked": "2026-12-11",
+      "survey_id": "facebook/sam3"
+    },
+    {
+      "id": "hf:apple/DepthPro2-H",
+      "name": "Depth Pro 2 (H)",
+      "family": "depthpro2-h",
+      "kind": "model",
+      "category": "vision-ocr",
+      "tier": "T3",
+      "recommended": true,
+      "held": 0,
+      "source": {
+        "type": "hf",
+        "repo": "apple/DepthPro2-H",
+        "revision": "main",
+        "include": [],
+        "exclude": [],
+        "gated": false
+      },
+      "format": "safetensors",
+      "quant": null,
+      "role": "run-copy",
+      "bytes": 3500000000,
+      "bytes_estimated": false,
+      "params": {
+        "total_b": null,
+        "active_b": null,
+        "moe": false
+      },
+      "memory_gb": {
+        "min": 3.5,
+        "comfortable": 4.2
+      },
+      "runtimes": [
+        "transformers",
+        "vllm"
+      ],
+      "license": {
+        "id": "other",
+        "review": true
+      },
+      "presets": [
+        "12gb",
+        "24gb",
+        "64gb",
+        "128gb",
+        "unlimited"
+      ],
+      "alternatives": [],
+      "notes": "License is listed as other.",
+      "cloud_proxy": false,
+      "ollama_cloud_proxy": false,
+      "checked": "2026-12-11",
+      "survey_id": "apple/DepthPro2-H"
+    },
+    {
+      "id": "ollama:molmo3:8b",
+      "name": "Molmo3-8B (Ollama molmo3:8b 7.4 GB)",
+      "family": "molmo3-8b",
+      "kind": "model",
+      "category": "vision-ocr",
+      "tier": "T3",
+      "recommended": false,
+      "held": 0,
+      "source": {
+        "type": "ollama",
+        "tag": "molmo3:8b",
+        "gated": false
+      },
+      "format": "gguf",
+      "quant": null,
+      "role": "run-copy",
+      "bytes": 7400000000,
+      "bytes_estimated": false,
+      "params": {
+        "total_b": 8.0,
+        "active_b": 8.0,
+        "moe": false
+      },
+      "memory_gb": {
+        "min": 7.4,
+        "comfortable": 8.88
+      },
+      "runtimes": [
+        "llama.cpp",
+        "ollama",
+        "lm-studio"
+      ],
+      "license": {
+        "id": "apache-2.0",
+        "review": false
+      },
+      "presets": [
+        "unlimited"
+      ],
+      "alternatives": [],
+      "notes": "Apache-2.0 on HF; Ollama build is the cheap copy.",
+      "cloud_proxy": false,
+      "ollama_cloud_proxy": false,
+      "checked": "2026-12-11",
+      "survey_id": "allenai/Molmo3-8B"
+    },
+    {
+      "id": "hf:microsoft/Sico-GUI-9B",
+      "name": "Sico-GUI-9B (GUI agent)",
+      "family": "sico-gui-9b",
+      "kind": "model",
+      "category": "vision-ocr",
+      "tier": "T3",
+      "recommended": true,
+      "held": 0,
+      "source": {
+        "type": "hf",
+        "repo": "microsoft/Sico-GUI-9B",
+        "revision": "main",
+        "include": [],
+        "exclude": [],
+        "gated": false
+      },
+      "format": "safetensors",
+      "quant": null,
+      "role": "run-copy",
+      "bytes": 18800000000,
+      "bytes_estimated": false,
+      "params": {
+        "total_b": 9.0,
+        "active_b": 9.0,
+        "moe": false
+      },
+      "memory_gb": {
+        "min": 18.8,
+        "comfortable": 22.56
+      },
+      "runtimes": [
+        "transformers",
+        "vllm"
+      ],
+      "license": {
+        "id": "unknown",
+        "review": false
+      },
+      "presets": [
+        "24gb",
+        "64gb",
+        "128gb",
+        "unlimited"
+      ],
+      "alternatives": [],
+      "notes": "Not in the posts. MIT GUI model; could pair with agent-desktop-fleet (post 6).",
+      "cloud_proxy": false,
+      "ollama_cloud_proxy": false,
+      "checked": "2026-12-11",
+      "survey_id": "microsoft/Sico-GUI-9B"
+    },
+    {
+      "id": "hf:SteelmanLabs/Dexter-1-0.8B",
+      "name": "Dexter-1 0.8B (computer-use)",
+      "family": "dexter-1-0.8b",
+      "kind": "model",
+      "category": "vision-ocr",
+      "tier": "T3",
+      "recommended": true,
+      "held": 0,
+      "source": {
+        "type": "hf",
+        "repo": "SteelmanLabs/Dexter-1-0.8B",
+        "revision": "main",
+        "include": [],
+        "exclude": [],
+        "gated": false
+      },
+      "format": "safetensors",
+      "quant": null,
+      "role": "run-copy",
+      "bytes": 4500000000,
+      "bytes_estimated": false,
+      "params": {
+        "total_b": 0.8,
+        "active_b": 0.8,
+        "moe": false
+      },
+      "memory_gb": {
+        "min": 4.5,
+        "comfortable": 5.4
+      },
+      "runtimes": [
+        "transformers",
+        "vllm"
+      ],
+      "license": {
+        "id": "apache-2.0",
+        "review": false
+      },
+      "presets": [
+        "12gb",
+        "24gb",
+        "64gb",
+        "128gb",
+        "unlimited"
+      ],
+      "alternatives": [],
+      "notes": "Not in the posts; superalesha reposted it Dec 10. Apache-2.0 mouse-action model for computer use.",
+      "cloud_proxy": false,
+      "ollama_cloud_proxy": false,
+      "checked": "2026-12-11",
+      "survey_id": "SteelmanLabs/Dexter-1-0.8B"
+    },
+    {
+      "id": "hf:OBLITERATUS/Qwen4-35B-A3B-OBLITERATED",
+      "name": "Qwen4-35B-A3B-OBLITERATED (GGUF Q4_K_M + Q8_0)",
+      "family": "qwen4-35b-a3b-obliterated",
+      "kind": "model",
+      "category": "uncensored",
+      "tier": "T3",
+      "recommended": true,
+      "held": 0,
+      "source": {
+        "type": "hf",
+        "repo": "OBLITERATUS/Qwen4-35B-A3B-OBLITERATED",
+        "revision": "main",
+        "include": [
+          "gguf/*"
+        ],
+        "exclude": [],
+        "gated": false
+      },
+      "format": "gguf",
+      "quant": "Q4_K_M",
+      "role": "run-copy",
+      "bytes": 94600000000,
+      "bytes_estimated": false,
+      "params": {
+        "total_b": 35.0,
+        "active_b": 3.0,
+        "moe": true
+      },
+      "memory_gb": {
+        "min": 94.6,
+        "comfortable": 113.52
+      },
+      "runtimes": [
+        "llama.cpp",
+        "ollama",
+        "lm-studio"
+      ],
+      "license": {
+        "id": "unknown",
+        "review": false
+      },
+      "presets": [
+        "128gb",
+        "unlimited"
+      ],
+      "alternatives": [],
+      "notes": "Post 3. The repo also has 112 GB of safetensors; skip unless you want to re-quantize.",
+      "cloud_proxy": false,
+      "ollama_cloud_proxy": false,
+      "checked": "2026-12-11",
+      "survey_id": "OBLITERATUS/Qwen4-35B-A3B-OBLITERATED"
+    },
+    {
+      "id": "hf:alesha-pro/Qwen4-35B-A3B-GSQ-RCO-Uncensored-GGUF",
+      "name": "Qwen4-35B-A3B GSQ-RCO Uncensored GGUF",
+      "family": "qwen4-35b-a3b-gsq-rco-uncensored",
+      "kind": "model",
+      "category": "uncensored",
+      "tier": "T3",
+      "recommended": false,
+      "held": 0,
+      "source": {
+        "type": "hf",
+        "repo": "alesha-pro/Qwen4-35B-A3B-GSQ-RCO-Uncensored-GGUF",
+        "revision": "main",
+        "include": [],
+        "exclude": [],
+        "gated": false
+      },
+      "format": "gguf",
+      "quant": null,
+      "role": "run-copy",
+      "bytes": 44800000000,
+      "bytes_estimated": false,
+      "params": {
+        "total_b": 35.0,
+        "active_b": 3.0,
+        "moe": true
+      },
+      "memory_gb": {
+        "min": 44.8,
+        "comfortable": 53.76
+      },
+      "runtimes": [
+        "llama.cpp",
+        "ollama",
+        "lm-studio"
+      ],
+      "license": {
+        "id": "unknown",
+        "review": false
+      },
+      "presets": [
+        "unlimited"
+      ],
+      "alternatives": [],
+      "notes": "From the llm.asm author. Not named in the post itself.",
+      "cloud_proxy": false,
+      "ollama_cloud_proxy": false,
+      "checked": "2026-12-11",
+      "survey_id": "alesha-pro/Qwen4-35B-A3B-GSQ-RCO-Uncensored-GGUF"
+    },
+    {
+      "id": "hf:OS-Software/Ternary-Bonsai-2-27B-Uncensored-Heretic-GGUF",
+      "name": "Bonsai-2-27B Uncensored Heretic GGUF",
+      "family": "ternary-bonsai-2-27b-uncensored-heretic",
+      "kind": "model",
+      "category": "uncensored",
+      "tier": "T3",
+      "recommended": true,
+      "held": 0,
+      "source": {
+        "type": "hf",
+        "repo": "OS-Software/Ternary-Bonsai-2-27B-Uncensored-Heretic-GGUF",
+        "revision": "main",
+        "include": [],
+        "exclude": [],
+        "gated": false
+      },
+      "format": "gguf",
+      "quant": null,
+      "role": "run-copy",
+      "bytes": 14700000000,
+      "bytes_estimated": false,
+      "params": {
+        "total_b": 27.0,
+        "active_b": 27.0,
+        "moe": false
+      },
+      "memory_gb": {
+        "min": 14.7,
+        "comfortable": 17.64
+      },
+      "runtimes": [
+        "llama.cpp",
+        "ollama",
+        "lm-studio"
+      ],
+      "license": {
+        "id": "unknown",
+        "review": false
+      },
+      "presets": [
+        "24gb",
+        "64gb",
+        "128gb",
+        "unlimited"
+      ],
+      "alternatives": [],
+      "notes": "Upstream of Offrail (named in its model card). Keep for provenance.",
+      "cloud_proxy": false,
+      "ollama_cloud_proxy": false,
+      "checked": "2026-12-11",
+      "survey_id": "OS-Software/Ternary-Bonsai-2-27B-Uncensored-Heretic-GGUF"
+    },
+    {
+      "id": "hf:prism-ml/Ternary-Bonsai-2-27B-gguf",
+      "name": "Ternary-Bonsai-2-27B (PrismML original)",
+      "family": "ternary-bonsai-2-27b",
+      "kind": "model",
+      "category": "compact",
+      "tier": "T3",
+      "recommended": false,
+      "held": 0,
+      "source": {
+        "type": "hf",
+        "repo": "prism-ml/Ternary-Bonsai-2-27B-gguf",
+        "revision": "main",
+        "include": [],
+        "exclude": [],
+        "gated": false
+      },
+      "format": "safetensors",
+      "quant": null,
+      "role": "run-copy",
+      "bytes": 76100000000,
+      "bytes_estimated": false,
+      "params": {
+        "total_b": 27.0,
+        "active_b": 27.0,
+        "moe": false
+      },
+      "memory_gb": {
+        "min": 76.1,
+        "comfortable": 91.32
+      },
+      "runtimes": [
+        "transformers",
+        "vllm"
+      ],
+      "license": {
+        "id": "unknown",
+        "review": false
+      },
+      "presets": [
+        "unlimited"
+      ],
+      "alternatives": [],
+      "notes": "The un-uncensored base in Offrail\u2019s lineage. All variants, 76 GB.",
+      "cloud_proxy": false,
+      "ollama_cloud_proxy": false,
+      "checked": "2026-12-11",
+      "survey_id": "prism-ml/Ternary-Bonsai-2-27B-gguf"
+    },
+    {
+      "id": "hf:alesha-pro/I-Deleted-Linux-ZeroApp-2B",
+      "name": "I-Deleted-Linux-ZeroApp-2B (llm.asm ISO + weights)",
+      "family": "i-deleted-linux-zeroapp-2b",
+      "kind": "model",
+      "category": "compact",
+      "tier": "T3",
+      "recommended": true,
+      "held": 0,
+      "source": {
+        "type": "hf",
+        "repo": "alesha-pro/I-Deleted-Linux-ZeroApp-2B",
+        "revision": "main",
+        "include": [],
+        "exclude": [],
+        "gated": false
+      },
+      "format": "safetensors",
+      "quant": null,
+      "role": "run-copy",
+      "bytes": 10400000000,
+      "bytes_estimated": false,
+      "params": {
+        "total_b": 2.0,
+        "active_b": 2.0,
+        "moe": false
+      },
+      "memory_gb": {
+        "min": 10.4,
+        "comfortable": 12.48
+      },
+      "runtimes": [
+        "transformers",
+        "vllm"
+      ],
+      "license": {
+        "id": "unknown",
+        "review": false
+      },
+      "presets": [
+        "24gb",
+        "64gb",
+        "128gb",
+        "unlimited"
+      ],
+      "alternatives": [],
+      "notes": "Linked from the llm.asm README: ISO and MiniCPM5-2B weights.",
+      "cloud_proxy": false,
+      "ollama_cloud_proxy": false,
+      "checked": "2026-12-11",
+      "survey_id": "alesha-pro/I-Deleted-Linux-ZeroApp-2B"
+    },
+    {
+      "id": "hf:unsloth/Qwen4-35B-A3B-GGUF:UD-IQ4_XS",
+      "name": "Qwen4-35B-A3B GGUF UD-IQ4_XS (llm.asm input)",
+      "family": "qwen4-35b-a3b",
+      "kind": "model",
+      "category": "general-llm",
+      "tier": "T3",
+      "recommended": true,
+      "held": 0,
+      "source": {
+        "type": "hf",
+        "repo": "unsloth/Qwen4-35B-A3B-GGUF",
+        "revision": "main",
+        "include": [
+          "UD-IQ4_XS/*"
+        ],
+        "exclude": [],
+        "gated": false
+      },
+      "format": "gguf",
+      "quant": "UD-IQ4_XS",
+      "role": "run-copy",
+      "bytes": 32000000000,
+      "bytes_estimated": false,
+      "params": {
+        "total_b": 35.0,
+        "active_b": 3.0,
+        "moe": true
+      },
+      "memory_gb": {
+        "min": 32.0,
+        "comfortable": 38.4
+      },
+      "runtimes": [
+        "llama.cpp",
+        "ollama",
+        "lm-studio"
+      ],
+      "license": {
+        "id": "unknown",
+        "review": false
+      },
+      "presets": [
+        "64gb",
+        "128gb",
+        "unlimited"
+      ],
+      "alternatives": [
+        "hf:Qwen/Qwen4-35B-A3B",
+        "hf:unsloth/Qwen4-35B-A3B-GGUF",
+        "ollama:qwen4:35b-a3b-q4_K_M",
+        "hf:unsloth/Qwen4-35B-A3B-MLX-4bit",
+        "hf:RadixArk/Qwen4-35B-A3B-NVFP4",
+        "hf:Qwen/Qwen4-35B-A3B-FP8",
+        "hf:unsloth/Qwen4-35B-A3B-GGUF:Q8_0"
+      ],
+      "notes": "llm.asm builds its bootable ISO from this file plus the 11 GiB PLE shard, both inside this folder.",
+      "cloud_proxy": false,
+      "ollama_cloud_proxy": false,
+      "checked": "2026-12-11",
+      "survey_id": "unsloth/Qwen4-35B-A3B-GGUF#IQ4XS"
+    },
+    {
+      "id": "hf:unsloth/Qwen3.5-35B-A3B-GGUF",
+      "name": "Qwen3.5-35B-A3B GGUF Q4_K_M (llm.asm pinned model)",
+      "family": "qwen3.5-35b-a3b",
+      "kind": "model",
+      "category": "general-llm",
+      "tier": "T3",
+      "recommended": true,
+      "held": 0,
+      "source": {
+        "type": "hf",
+        "repo": "unsloth/Qwen3.5-35B-A3B-GGUF",
+        "revision": "main",
+        "include": [
+          "Qwen3.5-35B-A3B-Q4_K_M.gguf"
+        ],
+        "exclude": [],
+        "gated": false
+      },
+      "format": "gguf",
+      "quant": "Q4_K_M",
+      "role": "run-copy",
+      "bytes": 22000000000,
+      "bytes_estimated": false,
+      "params": {
+        "total_b": 35.0,
+        "active_b": 3.0,
+        "moe": true
+      },
+      "memory_gb": {
+        "min": 22.0,
+        "comfortable": 26.4
+      },
+      "runtimes": [
+        "llama.cpp",
+        "ollama",
+        "lm-studio"
+      ],
+      "license": {
+        "id": "unknown",
+        "review": false
+      },
+      "presets": [
+        "24gb",
+        "64gb",
+        "128gb",
+        "unlimited"
+      ],
+      "alternatives": [],
+      "notes": "The model llm.asm benchmarks and pins in its README (20.5 GiB). The post says Qwen3.6, the repo says 3.5.",
+      "cloud_proxy": false,
+      "ollama_cloud_proxy": false,
+      "checked": "2026-12-11",
+      "survey_id": "unsloth/Qwen3.5-35B-A3B-GGUF"
+    },
+    {
+      "id": "hf:unsloth/Qwen3.6-35B-A3B-GGUF",
+      "name": "Qwen3.6-35B-A3B GGUF UD-Q4_K_XL",
+      "family": "qwen3.6-35b-a3b",
+      "kind": "model",
+      "category": "general-llm",
+      "tier": "T3",
+      "recommended": true,
+      "held": 0,
+      "source": {
+        "type": "hf",
+        "repo": "unsloth/Qwen3.6-35B-A3B-GGUF",
+        "revision": "main",
+        "include": [
+          "Qwen3.6-35B-A3B-UD-Q4_K_XL.gguf"
+        ],
+        "exclude": [],
+        "gated": false
+      },
+      "format": "gguf",
+      "quant": "UD-Q4_K_XL",
+      "role": "run-copy",
+      "bytes": 22400000000,
+      "bytes_estimated": false,
+      "params": {
+        "total_b": 35.0,
+        "active_b": 3.0,
+        "moe": true
+      },
+      "memory_gb": {
+        "min": 22.4,
+        "comfortable": 26.88
+      },
+      "runtimes": [
+        "llama.cpp",
+        "ollama",
+        "lm-studio"
+      ],
+      "license": {
+        "id": "unknown",
+        "review": false
+      },
+      "presets": [
+        "64gb",
+        "128gb",
+        "unlimited"
+      ],
+      "alternatives": [],
+      "notes": "The model named in post 5. BF16 original (Qwen/Qwen3.6-35B-A3B) is 71.9 GB if you want it.",
+      "cloud_proxy": false,
+      "ollama_cloud_proxy": false,
+      "checked": "2026-12-11",
+      "survey_id": "unsloth/Qwen3.6-35B-A3B-GGUF"
+    },
+    {
+      "id": "git:ggml-org/llama.cpp:bin",
+      "name": "llama.cpp release b13146 binaries",
+      "family": "llama.cpp",
+      "kind": "runtime",
+      "category": "runtime",
+      "tier": "RT",
+      "recommended": true,
+      "held": 0,
+      "source": {
+        "type": "release",
+        "gated": false,
+        "releases": [
+          {
+            "repo": "ggml-org/llama.cpp",
+            "tag": "b13146",
+            "patterns": [
+              "llama-b13146-bin-win-cuda-12.4-x64.zip",
+              "cudart-llama-bin-win-cuda-12.4-x64.zip",
+              "llama-b13146-bin-win-cuda-13.5-x64.zip",
+              "cudart-llama-bin-win-cuda-13.5-x64.zip",
+              "llama-b13146-bin-win-vulkan-x64.zip",
+              "llama-b13146-bin-macos-arm64.tar.gz",
+              "llama-b13146-bin-ubuntu-x64.tar.gz"
+            ],
+            "dest": "llama.cpp"
+          }
+        ]
+      },
+      "format": "binary",
+      "quant": null,
+      "role": "runtime",
+      "bytes": 1510000000,
+      "bytes_estimated": false,
+      "params": {
+        "total_b": null,
+        "active_b": null,
+        "moe": false
+      },
+      "memory_gb": {
+        "min": 1.51,
+        "comfortable": 1.81
+      },
+      "runtimes": [],
+      "license": {
+        "id": "unknown",
+        "review": false
+      },
+      "presets": [
+        "12gb",
+        "24gb",
+        "64gb",
+        "128gb",
+        "unlimited"
+      ],
+      "alternatives": [],
+      "notes": "Win CUDA 12.4 and 13.5 (+cudart), Vulkan, macOS arm64, Ubuntu. Tag is the newest at time of writing; re-check.",
+      "cloud_proxy": false,
+      "ollama_cloud_proxy": false,
+      "checked": "2026-12-11",
+      "survey_id": "ggml-org/llama.cpp#bin"
+    },
+    {
+      "id": "git:ggml-org/llama.cpp:src",
+      "name": "llama.cpp source (full mirror)",
+      "family": "ggml-org__llama.cpp",
+      "kind": "runtime",
+      "category": "runtime",
+      "tier": "RT",
+      "recommended": true,
+      "held": 0,
+      "source": {
+        "type": "git",
+        "gated": false,
+        "git": [
+          {
+            "url": "https://github.com/ggml-org/llama.cpp",
+            "name": "ggml-org__llama.cpp.git"
+          }
+        ]
+      },
+      "format": "git",
+      "quant": null,
+      "role": "runtime",
+      "bytes": 550000000,
+      "bytes_estimated": false,
+      "params": {
+        "total_b": null,
+        "active_b": null,
+        "moe": false
+      },
+      "memory_gb": {
+        "min": 0.55,
+        "comfortable": 0.66
+      },
+      "runtimes": [],
+      "license": {
+        "id": "unknown",
+        "review": false
+      },
+      "presets": [
+        "12gb",
+        "24gb",
+        "64gb",
+        "128gb",
+        "unlimited"
+      ],
+      "alternatives": [],
+      "notes": "MIT. Lets you rebuild for any new model arch later.",
+      "cloud_proxy": false,
+      "ollama_cloud_proxy": false,
+      "checked": "2026-12-11",
+      "survey_id": "ggml-org/llama.cpp#src"
+    },
+    {
+      "id": "git:PrismML-Eng/llama.cpp",
+      "name": "PrismML llama.cpp fork + prism-b12368 binaries",
+      "family": "prismml-eng__llama.cpp",
+      "kind": "runtime",
+      "category": "runtime",
+      "tier": "RT",
+      "recommended": true,
+      "held": 0,
+      "source": {
+        "type": "git",
+        "gated": false,
+        "git": [
+          {
+            "url": "https://github.com/PrismML-Eng/llama.cpp",
+            "name": "PrismML-Eng__llama.cpp.git"
+          }
+        ],
+        "releases": [
+          {
+            "repo": "PrismML-Eng/llama.cpp",
+            "tag": "prism-b12368-cefef7c",
+            "patterns": [
+              "llama-prism-b12368-cefef7c-bin-win-cuda-12.4-x64.zip",
+              "cudart-llama-bin-win-cuda-12.4-x64.zip"
+            ],
+            "dest": "prism-llama"
+          }
+        ]
+      },
+      "format": "git+binary",
+      "quant": null,
+      "role": "runtime",
+      "bytes": 1220000000,
+      "bytes_estimated": false,
+      "params": {
+        "total_b": null,
+        "active_b": null,
+        "moe": false
+      },
+      "memory_gb": {
+        "min": 1.22,
+        "comfortable": 1.46
+      },
+      "runtimes": [],
+      "license": {
+        "id": "unknown",
+        "review": false
+      },
+      "presets": [
+        "12gb",
+        "24gb",
+        "64gb",
+        "128gb",
+        "unlimited"
+      ],
+      "alternatives": [],
+      "notes": "Required for Offrail/Bonsai PTQ1_0 and draft-mtp. Stock llama.cpp may not load them.",
+      "cloud_proxy": false,
+      "ollama_cloud_proxy": false,
+      "checked": "2026-12-11",
+      "survey_id": "PrismML-Eng/llama.cpp"
+    },
+    {
+      "id": "git:ollama/ollama:bin",
+      "name": "Ollama installers (Windows + macOS)",
+      "family": "ollama",
+      "kind": "runtime",
+      "category": "runtime",
+      "tier": "RT",
+      "recommended": true,
+      "held": 0,
+      "source": {
+        "type": "release",
+        "gated": false,
+        "releases": [
+          {
+            "repo": "ollama/ollama",
+            "tag": "v0.40.21",
+            "patterns": [
+              "OllamaSetup.exe",
+              "Ollama.dmg",
+              "sha256sum.txt"
+            ],
+            "dest": "ollama"
+          }
+        ]
+      },
+      "format": "binary",
+      "quant": null,
+      "role": "runtime",
+      "bytes": 2260000000,
+      "bytes_estimated": false,
+      "params": {
+        "total_b": null,
+        "active_b": null,
+        "moe": false
+      },
+      "memory_gb": {
+        "min": 2.26,
+        "comfortable": 2.71
+      },
+      "runtimes": [],
+      "license": {
+        "id": "unknown",
+        "review": false
+      },
+      "presets": [
+        "12gb",
+        "24gb",
+        "64gb",
+        "128gb",
+        "unlimited"
+      ],
+      "alternatives": [],
+      "notes": "You will want your own copy of the installer. v0.40.21 was latest on Dec 4.",
+      "cloud_proxy": false,
+      "ollama_cloud_proxy": false,
+      "checked": "2026-12-11",
+      "survey_id": "ollama/ollama#bin"
+    },
+    {
+      "id": "git:ollama/ollama:src",
+      "name": "Ollama source",
+      "family": "ollama__ollama",
+      "kind": "runtime",
+      "category": "runtime",
+      "tier": "RT",
+      "recommended": true,
+      "held": 0,
+      "source": {
+        "type": "git",
+        "gated": false,
+        "git": [
+          {
+            "url": "https://github.com/ollama/ollama",
+            "name": "ollama__ollama.git"
+          }
+        ]
+      },
+      "format": "git",
+      "quant": null,
+      "role": "runtime",
+      "bytes": 100000000,
+      "bytes_estimated": false,
+      "params": {
+        "total_b": null,
+        "active_b": null,
+        "moe": false
+      },
+      "memory_gb": {
+        "min": 0.1,
+        "comfortable": 0.12
+      },
+      "runtimes": [],
+      "license": {
+        "id": "unknown",
+        "review": false
+      },
+      "presets": [
+        "12gb",
+        "24gb",
+        "64gb",
+        "128gb",
+        "unlimited"
+      ],
+      "alternatives": [],
+      "notes": "MIT.",
+      "cloud_proxy": false,
+      "ollama_cloud_proxy": false,
+      "checked": "2026-12-11",
+      "survey_id": "ollama/ollama#src"
+    },
+    {
+      "id": "git:unslothai/unsloth:app",
+      "name": "Unsloth Desktop installers (Win, macOS, Linux)",
+      "family": "unsloth",
+      "kind": "runtime",
+      "category": "runtime",
+      "tier": "RT",
+      "recommended": true,
+      "held": 0,
+      "source": {
+        "type": "release",
+        "gated": false,
+        "releases": [
+          {
+            "repo": "unslothai/unsloth",
+            "tag": "v0.1.932-beta",
+            "patterns": [
+              "Unsloth-Desktop-Windows.exe",
+              "Unsloth-Desktop-MacOS.dmg",
+              "Unsloth-Desktop-Linux.AppImage"
+            ],
+            "dest": "unsloth"
+          }
+        ]
+      },
+      "format": "binary",
+      "quant": null,
+      "role": "runtime",
+      "bytes": 250000000,
+      "bytes_estimated": false,
+      "params": {
+        "total_b": null,
+        "active_b": null,
+        "moe": false
+      },
+      "memory_gb": {
+        "min": 0.25,
+        "comfortable": 0.3
+      },
+      "runtimes": [],
+      "license": {
+        "id": "unknown",
+        "review": false
+      },
+      "presets": [
+        "12gb",
+        "24gb",
+        "64gb",
+        "128gb",
+        "unlimited"
+      ],
+      "alternatives": [],
+      "notes": "The free Unsloth app post 2 tells you to install. Beta tag as of Dec 10.",
+      "cloud_proxy": false,
+      "ollama_cloud_proxy": false,
+      "checked": "2026-12-11",
+      "survey_id": "unslothai/unsloth#app"
+    },
+    {
+      "id": "git:unslothai/unsloth:src",
+      "name": "Unsloth source",
+      "family": "unslothai__unsloth",
+      "kind": "runtime",
+      "category": "runtime",
+      "tier": "RT",
+      "recommended": true,
+      "held": 0,
+      "source": {
+        "type": "git",
+        "gated": false,
+        "git": [
+          {
+            "url": "https://github.com/unslothai/unsloth",
+            "name": "unslothai__unsloth.git"
+          }
+        ]
+      },
+      "format": "git",
+      "quant": null,
+      "role": "runtime",
+      "bytes": 920000000,
+      "bytes_estimated": false,
+      "params": {
+        "total_b": null,
+        "active_b": null,
+        "moe": false
+      },
+      "memory_gb": {
+        "min": 0.92,
+        "comfortable": 1.1
+      },
+      "runtimes": [],
+      "license": {
+        "id": "apache-2.0",
+        "review": false
+      },
+      "presets": [
+        "12gb",
+        "24gb",
+        "64gb",
+        "128gb",
+        "unlimited"
+      ],
+      "alternatives": [],
+      "notes": "Apache-2.0. 923 MB with history.",
+      "cloud_proxy": false,
+      "ollama_cloud_proxy": false,
+      "checked": "2026-12-11",
+      "survey_id": "unslothai/unsloth#src"
+    },
+    {
+      "id": "git:vllm-project/vllm",
+      "name": "vLLM source + 0.35.0 wheel",
+      "family": "vllm-project__vllm",
+      "kind": "runtime",
+      "category": "runtime",
+      "tier": "RT",
+      "recommended": true,
+      "held": 0,
+      "source": {
+        "type": "git",
+        "gated": false,
+        "git": [
+          {
+            "url": "https://github.com/vllm-project/vllm",
+            "name": "vllm-project__vllm.git"
+          }
+        ]
+      },
+      "format": "git",
+      "quant": null,
+      "role": "runtime",
+      "bytes": 640000000,
+      "bytes_estimated": false,
+      "params": {
+        "total_b": null,
+        "active_b": null,
+        "moe": false
+      },
+      "memory_gb": {
+        "min": 0.64,
+        "comfortable": 0.77
+      },
+      "runtimes": [],
+      "license": {
+        "id": "unknown",
+        "review": false
+      },
+      "presets": [
+        "12gb",
+        "24gb",
+        "64gb",
+        "128gb",
+        "unlimited"
+      ],
+      "alternatives": [],
+      "notes": "Linux/CUDA server. Wheel is manylinux only, so use WSL2 or a Linux box.",
+      "cloud_proxy": false,
+      "ollama_cloud_proxy": false,
+      "checked": "2026-12-11",
+      "survey_id": "vllm-project/vllm"
+    },
+    {
+      "id": "git:sgl-project/sglang",
+      "name": "SGLang source + 1.0.0 wheel",
+      "family": "sgl-project__sglang",
+      "kind": "runtime",
+      "category": "runtime",
+      "tier": "RT",
+      "recommended": false,
+      "held": 0,
+      "source": {
+        "type": "git",
+        "gated": false,
+        "git": [
+          {
+            "url": "https://github.com/sgl-project/sglang",
+            "name": "sgl-project__sglang.git"
+          }
+        ]
+      },
+      "format": "git",
+      "quant": null,
+      "role": "runtime",
+      "bytes": 660000000,
+      "bytes_estimated": false,
+      "params": {
+        "total_b": null,
+        "active_b": null,
+        "moe": false
+      },
+      "memory_gb": {
+        "min": 0.66,
+        "comfortable": 0.79
+      },
+      "runtimes": [],
+      "license": {
+        "id": "unknown",
+        "review": false
+      },
+      "presets": [
+        "unlimited"
+      ],
+      "alternatives": [],
+      "notes": "Alternative serving engine for DeepSeek/Kimi-class MoEs.",
+      "cloud_proxy": false,
+      "ollama_cloud_proxy": false,
+      "checked": "2026-12-11",
+      "survey_id": "sgl-project/sglang"
+    },
+    {
+      "id": "git:Comfy-Org/ComfyUI",
+      "name": "ComfyUI source + Windows portable (NVIDIA)",
+      "family": "comfy-org__comfyui",
+      "kind": "runtime",
+      "category": "runtime",
+      "tier": "RT",
+      "recommended": true,
+      "held": 0,
+      "source": {
+        "type": "git",
+        "gated": false,
+        "git": [
+          {
+            "url": "https://github.com/Comfy-Org/ComfyUI",
+            "name": "Comfy-Org__ComfyUI.git"
+          }
+        ],
+        "releases": [
+          {
+            "repo": "Comfy-Org/ComfyUI",
+            "tag": "v0.48.0",
+            "patterns": [
+              "ComfyUI_windows_portable_nvidia.7z"
+            ],
+            "dest": "comfyui"
+          }
+        ]
+      },
+      "format": "git+binary",
+      "quant": null,
+      "role": "runtime",
+      "bytes": 2160000000,
+      "bytes_estimated": false,
+      "params": {
+        "total_b": null,
+        "active_b": null,
+        "moe": false
+      },
+      "memory_gb": {
+        "min": 2.16,
+        "comfortable": 2.59
+      },
+      "runtimes": [],
+      "license": {
+        "id": "unknown",
+        "review": false
+      },
+      "presets": [
+        "12gb",
+        "24gb",
+        "64gb",
+        "128gb",
+        "unlimited"
+      ],
+      "alternatives": [],
+      "notes": "GPL-3.0. Needed to run the image and video models in Tier 3.",
+      "cloud_proxy": false,
+      "ollama_cloud_proxy": false,
+      "checked": "2026-12-11",
+      "survey_id": "Comfy-Org/ComfyUI"
+    },
+    {
+      "id": "git:leejet/stable-diffusion.cpp",
+      "name": "stable-diffusion.cpp source + Win CUDA 12 + macOS binaries",
+      "family": "leejet__stable-diffusion.cpp",
+      "kind": "runtime",
+      "category": "runtime",
+      "tier": "RT",
+      "recommended": false,
+      "held": 0,
+      "source": {
+        "type": "git",
+        "gated": false,
+        "git": [
+          {
+            "url": "https://github.com/leejet/stable-diffusion.cpp",
+            "name": "leejet__stable-diffusion.cpp.git"
+          }
+        ],
+        "releases": [
+          {
+            "repo": "leejet/stable-diffusion.cpp",
+            "tag": "master-1221-9e2415c",
+            "patterns": [
+              "sd-master-9e2415c-bin-win-cuda12-x64.zip",
+              "cudart-sd-bin-win-cuda12-x64.zip",
+              "sd-master-9e2415c-bin-Darwin-macOS-26.7.3-arm64.zip"
+            ],
+            "dest": "sdcpp"
+          }
+        ]
+      },
+      "format": "git+binary",
+      "quant": null,
+      "role": "runtime",
+      "bytes": 1240000000,
+      "bytes_estimated": false,
+      "params": {
+        "total_b": null,
+        "active_b": null,
+        "moe": false
+      },
+      "memory_gb": {
+        "min": 1.24,
+        "comfortable": 1.49
+      },
+      "runtimes": [],
+      "license": {
+        "id": "unknown",
+        "review": false
+      },
+      "presets": [
+        "unlimited"
+      ],
+      "alternatives": [],
+      "notes": "GGUF image/video inference without Python.",
+      "cloud_proxy": false,
+      "ollama_cloud_proxy": false,
+      "checked": "2026-12-11",
+      "survey_id": "leejet/stable-diffusion.cpp"
+    },
+    {
+      "id": "git:ggml-org/whisper.cpp",
+      "name": "whisper.cpp + faster-whisper sources",
+      "family": "ggml-org__whisper.cpp",
+      "kind": "runtime",
+      "category": "runtime",
+      "tier": "RT",
+      "recommended": true,
+      "held": 0,
+      "source": {
+        "type": "git",
+        "gated": false,
+        "git": [
+          {
+            "url": "https://github.com/ggml-org/whisper.cpp",
+            "name": "ggml-org__whisper.cpp.git"
+          },
+          {
+            "url": "https://github.com/SYSTRAN/faster-whisper",
+            "name": "SYSTRAN__faster-whisper.git"
+          }
+        ]
+      },
+      "format": "git",
+      "quant": null,
+      "role": "runtime",
+      "bytes": 100000000,
+      "bytes_estimated": false,
+      "params": {
+        "total_b": null,
+        "active_b": null,
+        "moe": false
+      },
+      "memory_gb": {
+        "min": 0.1,
+        "comfortable": 0.12
+      },
+      "runtimes": [],
+      "license": {
+        "id": "unknown",
+        "review": false
+      },
+      "presets": [
+        "12gb",
+        "24gb",
+        "64gb",
+        "128gb",
+        "unlimited"
+      ],
+      "alternatives": [],
+      "notes": "Speech runtimes matching the Whisper copies you already hold. faster-whisper size is from the API, 41 MB.",
+      "cloud_proxy": false,
+      "ollama_cloud_proxy": false,
+      "checked": "2026-12-11",
+      "survey_id": "ggml-org/whisper.cpp"
+    },
+    {
+      "id": "git:huggingface/huggingface_hub",
+      "name": "Hugging Face stack sources (hub, transformers, diffusers) + mlx, mlx-lm",
+      "family": "huggingface__huggingface_hub",
+      "kind": "runtime",
+      "category": "runtime",
+      "tier": "RT",
+      "recommended": true,
+      "held": 0,
+      "source": {
+        "type": "git",
+        "gated": false,
+        "git": [
+          {
+            "url": "https://github.com/huggingface/huggingface_hub",
+            "name": "huggingface__huggingface_hub.git"
+          },
+          {
+            "url": "https://github.com/huggingface/transformers",
+            "name": "huggingface__transformers.git"
+          },
+          {
+            "url": "https://github.com/huggingface/diffusers",
+            "name": "huggingface__diffusers.git"
+          },
+          {
+            "url": "https://github.com/ml-explore/mlx",
+            "name": "ml-explore__mlx.git"
+          },
+          {
+            "url": "https://github.com/ml-explore/mlx-lm",
+            "name": "ml-explore__mlx-lm.git"
+          }
+        ]
+      },
+      "format": "git",
+      "quant": null,
+      "role": "runtime",
+      "bytes": 840000000,
+      "bytes_estimated": false,
+      "params": {
+        "total_b": null,
+        "active_b": null,
+        "moe": false
+      },
+      "memory_gb": {
+        "min": 0.84,
+        "comfortable": 1.01
+      },
+      "runtimes": [],
+      "license": {
+        "id": "unknown",
+        "review": false
+      },
+      "presets": [
+        "12gb",
+        "24gb",
+        "64gb",
+        "128gb",
+        "unlimited"
+      ],
+      "alternatives": [],
+      "notes": "Everything needed to load the safetensors above, plus the MacBook path.",
+      "cloud_proxy": false,
+      "ollama_cloud_proxy": false,
+      "checked": "2026-12-11",
+      "survey_id": "hf-stack"
+    },
+    {
+      "id": "git:kvcache-ai/ktransformers",
+      "name": "KTransformers + ExLlamaV3 sources",
+      "family": "kvcache-ai__ktransformers",
+      "kind": "runtime",
+      "category": "runtime",
+      "tier": "RT",
+      "recommended": false,
+      "held": 0,
+      "source": {
+        "type": "git",
+        "gated": false,
+        "git": [
+          {
+            "url": "https://github.com/kvcache-ai/ktransformers",
+            "name": "kvcache-ai__ktransformers.git"
+          },
+          {
+            "url": "https://github.com/turboderp-org/exllamav3",
+            "name": "turboderp-org__exllamav3.git"
+          }
+        ]
+      },
+      "format": "git",
+      "quant": null,
+      "role": "runtime",
+      "bytes": 90000000,
+      "bytes_estimated": false,
+      "params": {
+        "total_b": null,
+        "active_b": null,
+        "moe": false
+      },
+      "memory_gb": {
+        "min": 0.09,
+        "comfortable": 0.11
+      },
+      "runtimes": [],
+      "license": {
+        "id": "unknown",
+        "review": false
+      },
+      "presets": [
+        "unlimited"
+      ],
+      "alternatives": [],
+      "notes": "CPU+GPU hybrid MoE inference (KTransformers) is the realistic way to run the Tier 2 giants on one consumer GPU.",
+      "cloud_proxy": false,
+      "ollama_cloud_proxy": false,
+      "checked": "2026-12-11",
+      "survey_id": "kvcache-ai/ktransformers"
+    },
+    {
+      "id": "git:ThinkOffApp/tensorfold-android",
+      "name": "TensorFold Android app, engine and iPhone app",
+      "family": "thinkoffapp__tensorfold-android",
+      "kind": "repo",
+      "category": "source-repo",
+      "tier": "RT",
+      "recommended": true,
+      "held": 0,
+      "source": {
+        "type": "git",
+        "gated": false,
+        "git": [
+          {
+            "url": "https://github.com/ThinkOffApp/tensorfold-android",
+            "name": "ThinkOffApp__tensorfold-android.git"
+          },
+          {
+            "url": "https://github.com/ThinkOffApp/TensorFold",
+            "name": "ThinkOffApp__TensorFold.git"
+          },
+          {
+            "url": "https://github.com/ashhart/TensorFold",
+            "name": "ashhart__TensorFold.git"
+          },
+          {
+            "url": "https://github.com/ThinkOffApp/tensorfold-iphone",
+            "name": "ThinkOffApp__tensorfold-iphone.git"
+          }
+        ],
+        "releases": [
+          {
+            "repo": "ThinkOffApp/tensorfold-android",
+            "tag": "v0.4.0",
+            "patterns": [
+              "LocalFrontier-0.4.0.apk"
+            ],
+            "dest": "tensorfold"
+          }
+        ]
+      },
+      "format": "git+binary",
+      "quant": null,
+      "role": "repo",
+      "bytes": 300000000,
+      "bytes_estimated": false,
+      "params": {
+        "total_b": null,
+        "active_b": null,
+        "moe": false
+      },
+      "memory_gb": {
+        "min": 0.3,
+        "comfortable": 0.36
+      },
+      "runtimes": [],
+      "license": {
+        "id": "apache-2.0",
+        "review": false
+      },
+      "presets": [
+        "12gb",
+        "24gb",
+        "64gb",
+        "128gb",
+        "unlimited"
+      ],
+      "alternatives": [],
+      "notes": "Post 1. App AGPL-3.0, engine Apache-2.0. The APK is 3 MB; the model comes from the RadixArk NVFP4 repo above.",
+      "cloud_proxy": false,
+      "ollama_cloud_proxy": false,
+      "checked": "2026-12-11",
+      "survey_id": "ThinkOffApp/tensorfold-android"
+    },
+    {
+      "id": "git:alesha-pro/llm.asm",
+      "name": "llm.asm + machine-code-llm-battle",
+      "family": "alesha-pro__llm.asm",
+      "kind": "repo",
+      "category": "source-repo",
+      "tier": "RT",
+      "recommended": true,
+      "held": 0,
+      "source": {
+        "type": "git",
+        "gated": false,
+        "git": [
+          {
+            "url": "https://github.com/alesha-pro/llm.asm",
+            "name": "alesha-pro__llm.asm.git"
+          },
+          {
+            "url": "https://github.com/alesha-pro/machine-code-llm-battle",
+            "name": "alesha-pro__machine-code-llm-battle.git"
+          }
+        ]
+      },
+      "format": "git",
+      "quant": null,
+      "role": "repo",
+      "bytes": 10000000,
+      "bytes_estimated": false,
+      "params": {
+        "total_b": null,
+        "active_b": null,
+        "moe": false
+      },
+      "memory_gb": {
+        "min": 0.01,
+        "comfortable": 0.01
+      },
+      "runtimes": [],
+      "license": {
+        "id": "unknown",
+        "review": false
+      },
+      "presets": [
+        "12gb",
+        "24gb",
+        "64gb",
+        "128gb",
+        "unlimited"
+      ],
+      "alternatives": [],
+      "notes": "Post 5, MIT. Targets Ampere (RTX 30xx / A-series); an Ada SM89 port is documented separately. Check the architecture of your RTX 4000 before expecting it to boot.",
+      "cloud_proxy": false,
+      "ollama_cloud_proxy": false,
+      "checked": "2026-12-11",
+      "survey_id": "alesha-pro/llm.asm"
+    },
+    {
+      "id": "git:CodeGeek04/agent-desktop-fleet",
+      "name": "agent-desktop-fleet (adf) source + v0.1.2 binaries",
+      "family": "codegeek04__agent-desktop-fleet",
+      "kind": "repo",
+      "category": "source-repo",
+      "tier": "RT",
+      "recommended": true,
+      "held": 0,
+      "source": {
+        "type": "git",
+        "gated": false,
+        "git": [
+          {
+            "url": "https://github.com/CodeGeek04/agent-desktop-fleet",
+            "name": "CodeGeek04__agent-desktop-fleet.git"
+          }
+        ],
+        "releases": [
+          {
+            "repo": "CodeGeek04/agent-desktop-fleet",
+            "tag": "v0.1.2",
+            "patterns": [
+              "adf_0.1.2_darwin_arm64.tar.gz",
+              "adf_0.1.2_linux_amd64.tar.gz",
+              "checksums.txt"
+            ],
+            "dest": "adf"
+          }
+        ]
+      },
+      "format": "git+binary",
+      "quant": null,
+      "role": "repo",
+      "bytes": 10000000,
+      "bytes_estimated": false,
+      "params": {
+        "total_b": null,
+        "active_b": null,
+        "moe": false
+      },
+      "memory_gb": {
+        "min": 0.01,
+        "comfortable": 0.01
+      },
+      "runtimes": [],
+      "license": {
+        "id": "apache-2.0",
+        "review": false
+      },
+      "presets": [
+        "12gb",
+        "24gb",
+        "64gb",
+        "128gb",
+        "unlimited"
+      ],
+      "alternatives": [],
+      "notes": "Post 6, Apache-2.0. Runs on Apple Silicon Macs and Linux with KVM, so your MacBook or WSL2/Linux only. Read the installer script before running it.",
+      "cloud_proxy": false,
+      "ollama_cloud_proxy": false,
+      "checked": "2026-12-11",
+      "survey_id": "CodeGeek04/agent-desktop-fleet"
+    },
+    {
+      "id": "git:elder-plinius/OBLITERATUS",
+      "name": "OBLITERATUS (the weight-surgery tool)",
+      "family": "elder-plinius__obliteratus",
+      "kind": "repo",
+      "category": "source-repo",
+      "tier": "RT",
+      "recommended": true,
+      "held": 0,
+      "source": {
+        "type": "git",
+        "gated": false,
+        "git": [
+          {
+            "url": "https://github.com/elder-plinius/OBLITERATUS",
+            "name": "elder-plinius__OBLITERATUS.git"
+          }
+        ]
+      },
+      "format": "git",
+      "quant": null,
+      "role": "repo",
+      "bytes": 60000000,
+      "bytes_estimated": false,
+      "params": {
+        "total_b": null,
+        "active_b": null,
+        "moe": false
+      },
+      "memory_gb": {
+        "min": 0.06,
+        "comfortable": 0.07
+      },
+      "runtimes": [],
+      "license": {
+        "id": "agpl-3.0",
+        "review": false
+      },
+      "presets": [
+        "12gb",
+        "24gb",
+        "64gb",
+        "128gb",
+        "unlimited"
+      ],
+      "alternatives": [],
+      "notes": "Post 3. AGPL-3.0 tool used to build the OBLITERATED models.",
+      "cloud_proxy": false,
+      "ollama_cloud_proxy": false,
+      "checked": "2026-12-11",
+      "survey_id": "elder-plinius/OBLITERATUS"
+    },
+    {
+      "id": "git:sudoingX/local-ai-on-your-gaming-gpu",
+      "name": "local-ai-on-your-gaming-gpu (Offrail installer scripts)",
+      "family": "sudoingx__local-ai-on-your-gaming-gpu",
+      "kind": "repo",
+      "category": "source-repo",
+      "tier": "RT",
+      "recommended": true,
+      "held": 0,
+      "source": {
+        "type": "git",
+        "gated": false,
+        "git": [
+          {
+            "url": "https://github.com/sudoingX/local-ai-on-your-gaming-gpu",
+            "name": "sudoingX__local-ai-on-your-gaming-gpu.git"
+          }
+        ]
+      },
+      "format": "git",
+      "quant": null,
+      "role": "repo",
+      "bytes": 0,
+      "bytes_estimated": false,
+      "params": {
+        "total_b": null,
+        "active_b": null,
+        "moe": false
+      },
+      "memory_gb": {
+        "min": 0.0,
+        "comfortable": 0.0
+      },
+      "runtimes": [],
+      "license": {
+        "id": "unknown",
+        "review": false
+      },
+      "presets": [
+        "12gb",
+        "24gb",
+        "64gb",
+        "128gb",
+        "unlimited"
+      ],
+      "alternatives": [],
+      "notes": "Post 4. The official install is `irm ... | iex`; clone it and read it instead.",
+      "cloud_proxy": false,
+      "ollama_cloud_proxy": false,
+      "checked": "2026-12-11",
+      "survey_id": "sudoingX/local-ai-on-your-gaming-gpu"
+    },
+    {
+      "id": "pip:wheelhouse",
+      "name": "Offline Python wheelhouse (hub, hf-xet, transformers, diffusers)",
+      "family": "python-wheelhouse",
+      "kind": "runtime",
+      "category": "runtime",
+      "tier": "RT",
+      "recommended": true,
+      "held": 0,
+      "source": {
+        "type": "pip",
+        "pip": [
+          "huggingface_hub",
+          "hf-xet",
+          "transformers",
+          "diffusers",
+          "accelerate",
+          "safetensors"
+        ],
+        "gated": false
+      },
+      "format": "wheel",
+      "quant": null,
+      "role": "runtime",
+      "bytes": 30000000,
+      "bytes_estimated": false,
+      "params": {
+        "total_b": null,
+        "active_b": null,
+        "moe": false
+      },
+      "memory_gb": {
+        "min": 0.03,
+        "comfortable": 0.04
+      },
+      "runtimes": [],
+      "license": {
+        "id": "unknown",
+        "review": false
+      },
+      "presets": [
+        "12gb",
+        "24gb",
+        "64gb",
+        "128gb",
+        "unlimited"
+      ],
+      "alternatives": [],
+      "notes": "Counts only the four wheels I measured on PyPI. torch and CUDA wheels pulled in by pip are several GB more and are not included here.",
+      "cloud_proxy": false,
+      "ollama_cloud_proxy": false,
+      "checked": "2026-12-11",
+      "survey_id": "wheelhouse"
+    }
+  ]
+}
