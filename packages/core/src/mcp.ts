@@ -4,7 +4,7 @@ import { loadArmory, readLocal, readQueue } from "./armory.js";
 import { mergeCatalog, readCatalog } from "./catalog.js";
 import { writeJson } from "./jsonfile.js";
 import { findItem, fitReport, makePlan } from "./plan.js";
-import { addCatalogJob, addFromPlan, dryRun, queueStatus, startQueue } from "./queue.js";
+import { addCatalogJob, addFromPlan, dryRun, liveQueue, persistLiveQueue, queueStatus, startQueue } from "./queue.js";
 import { filterInventory, scan } from "./scan.js";
 import type { InventoryFile, MastersMode, PresetId, SortMode } from "./types.js";
 import { parseBytes } from "./units.js";
@@ -135,7 +135,8 @@ async function dispatchTool(root: string, name: string, args: Record<string, unk
     return fitReport(catalog, inventory, gb);
   }
   if (name === "ia_queue_add") {
-    const queue = await readQueue(root);
+    const live = liveQueue(root);
+    const queue = live ?? await readQueue(root);
     if (args.from_plan === true) {
       const plan = await resolveQueuePlan(root);
       addFromPlan(queue, root, catalog, plan.selected.map((item) => item.id));
@@ -146,7 +147,8 @@ async function dispatchTool(root: string, name: string, args: Record<string, unk
     } else {
       throw new Error("pass id or from_plan: true");
     }
-    await writeJson(path.join(root, "queue.json"), queue);
+    if (live) await persistLiveQueue(root);
+    else await writeJson(path.join(root, "queue.json"), queue);
     return queueStatus(queue);
   }
   if (name === "ia_queue_start") {
@@ -155,11 +157,18 @@ async function dispatchTool(root: string, name: string, args: Record<string, unk
     if (args.dry_run === true) {
       return dryRun(root, queue, { freeBytes: null, reserveBytes: config.budget.reserve_bytes, hfToken: token });
     }
-    const result = await startQueue({ root, queue, reserveBytes: config.budget.reserve_bytes, hfToken: token });
-    await writeJson(path.join(root, "queue.json"), queue);
+    const queueFile = path.join(root, "queue.json");
+    const result = await startQueue({
+      root,
+      queue,
+      reserveBytes: config.budget.reserve_bytes,
+      hfToken: token,
+      onUpdate: () => writeJson(queueFile, queue),
+    });
+    await writeJson(queueFile, queue);
     return result;
   }
-  if (name === "ia_queue_status") return queueStatus(await readQueue(root));
+  if (name === "ia_queue_status") return queueStatus(liveQueue(root) ?? await readQueue(root));
   if (name === "ia_verify") return verifyArmory(root);
   throw new Error(`Unknown MCP tool ${name}`);
 }

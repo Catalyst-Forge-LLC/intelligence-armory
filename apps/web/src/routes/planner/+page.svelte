@@ -42,17 +42,31 @@
   let plan = $state<Plan | null>(null);
   let items = $state<Item[]>([]);
   let error = $state("");
+  let status = $state("");
   let budget = $state("5tb");
   let view = $state("all");
   let script = $state("");
+  let saving = $state(false);
+  let applySeq = 0;
+  let scriptSeq = 0;
 
   async function apply(patch: Record<string, string>): Promise<void> {
+    const seq = ++applySeq;
+    saving = true;
     error = "";
+    status = "";
     try {
-      plan = await api<Plan>("/api/plan", { method: "POST", body: JSON.stringify(patch) });
-      if (plan) budget = budgetLabel(plan.budget_bytes);
+      const next = await api<Plan>("/api/plan", { method: "POST", body: JSON.stringify(patch) });
+      if (seq !== applySeq) return;
+      plan = next;
+      budget = budgetLabel(next.budget_bytes);
+      script = "";
+      status = "Plan updated.";
     } catch (err) {
+      if (seq !== applySeq) return;
       error = err instanceof Error ? err.message : String(err);
+    } finally {
+      if (seq === applySeq) saving = false;
     }
   }
 
@@ -96,8 +110,18 @@
   });
 
   async function showScript(next: "bash" | "pwsh"): Promise<void> {
-    const body = await api<{ script: string }>(`/api/script?shell=${next}`);
-    script = body.script;
+    const seq = ++scriptSeq;
+    error = "";
+    status = "";
+    try {
+      const body = await api<{ script: string }>(`/api/script?shell=${next}`);
+      if (seq !== scriptSeq) return;
+      script = body.script;
+      status = next === "pwsh" ? "PowerShell script ready. It was not run." : "bash script ready. It was not run.";
+    } catch (err) {
+      if (seq !== scriptSeq) return;
+      error = err instanceof Error ? err.message : String(err);
+    }
   }
 </script>
 
@@ -109,11 +133,12 @@
 </div>
 
 {#if error}<p class="error">{error}</p>{/if}
+{#if status}<p class="notice">{status}</p>{/if}
 
 {#if plan}
   <div class="presets">
     {#each presets as preset}
-      <button class="preset" class:on={plan.preset === preset.id} onclick={() => apply({ preset: preset.id, masters: plan?.masters ?? "keep", sort: plan?.sort ?? "default", budget })}>
+      <button class="preset" class:on={plan.preset === preset.id} disabled={saving} onclick={() => apply({ preset: preset.id, masters: plan?.masters ?? "keep", sort: plan?.sort ?? "default", budget })}>
         {preset.label}
         <small>{formatBytes(plan.preset_totals[preset.id] ?? 0)}</small>
       </button>
@@ -121,16 +146,16 @@
   </div>
 
   <div class="controls" style="margin-top: 12px">
-    <button class="chip" class:on={plan.masters === "keep"} onclick={() => apply({ preset: plan?.preset ?? "128gb", masters: "keep", sort: plan?.sort ?? "default", budget })}>Keep Tier 1 masters</button>
-    <button class="chip" class:on={plan.masters === "drop"} onclick={() => apply({ preset: plan?.preset ?? "128gb", masters: "drop", sort: plan?.sort ?? "default", budget })}>Drop masters</button>
+    <button class="chip" class:on={plan.masters === "keep"} disabled={saving} onclick={() => apply({ preset: plan?.preset ?? "128gb", masters: "keep", sort: plan?.sort ?? "default", budget })}>Keep Tier 1 masters</button>
+    <button class="chip" class:on={plan.masters === "drop"} disabled={saving} onclick={() => apply({ preset: plan?.preset ?? "128gb", masters: "drop", sort: plan?.sort ?? "default", budget })}>Drop masters</button>
     <span class="chip">Sort</span>
     {#each ["default", "largest", "smallest"] as mode}
-      <button class="chip" class:on={plan.sort === mode} onclick={() => apply({ preset: plan?.preset ?? "128gb", masters: plan?.masters ?? "keep", sort: mode, budget })}>{mode}</button>
+      <button class="chip" class:on={plan.sort === mode} disabled={saving} onclick={() => apply({ preset: plan?.preset ?? "128gb", masters: plan?.masters ?? "keep", sort: mode, budget })}>{mode}</button>
     {/each}
     <label class="field">Disk budget
       <input type="text" bind:value={budget} />
     </label>
-    <button class="btn" onclick={() => apply({ preset: plan?.preset ?? "128gb", masters: plan?.masters ?? "keep", sort: plan?.sort ?? "default", budget })}>Apply budget</button>
+    <button class="btn" disabled={saving} onclick={() => apply({ preset: plan?.preset ?? "128gb", masters: plan?.masters ?? "keep", sort: plan?.sort ?? "default", budget })}>{saving ? "Updating…" : "Apply budget"}</button>
   </div>
 
   <div class="bar-wrap">
@@ -147,8 +172,8 @@
     {#each ["all", "selected", "deferred"] as mode}
       <button class="chip" class:on={view === mode} onclick={() => (view = mode)}>{mode}</button>
     {/each}
-    <button class="btn" onclick={() => showScript("pwsh")}>PowerShell</button>
-    <button class="btn" onclick={() => showScript("bash")}>bash</button>
+    <button class="btn" disabled={saving} onclick={() => showScript("pwsh")}>PowerShell</button>
+    <button class="btn" disabled={saving} onclick={() => showScript("bash")}>bash</button>
   </div>
 
   {#if script}

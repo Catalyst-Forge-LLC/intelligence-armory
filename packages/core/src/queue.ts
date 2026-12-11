@@ -1,9 +1,12 @@
-import { spawn } from "node:child_process";
+import { spawn, type ChildProcess } from "node:child_process";
+import { lstat, readdir } from "node:fs/promises";
 import { statfs } from "node:fs/promises";
+import net from "node:net";
 import path from "node:path";
+import type { Readable } from "node:stream";
 import { commandsForItem, shellJoin, targetForItem } from "./commands.js";
 import { DownloadPaused, downloadFile } from "./download.js";
-import { nowIso } from "./jsonfile.js";
+import { nowIso, writeJson } from "./jsonfile.js";
 import { insideRoot, relForward } from "./paths.js";
 import type { CatalogFile, CatalogItem, QueueFile, QueueJob } from "./types.js";
 import { QUEUE_SCHEMA } from "./types.js";
@@ -61,6 +64,7 @@ export function addCatalogJob(queue: QueueFile, root: string, item: CatalogItem,
     argv: commands.map((command) => command.argv),
     env: Object.assign({}, ...commands.map((command) => command.env)),
     gated: Boolean(item.source.gated),
+    last_output: null,
     error: null,
     attempts: 0,
     created_at: now,
@@ -88,6 +92,7 @@ export function addHttpJob(queue: QueueFile, root: string, opts: { url: string; 
     url: opts.url,
     filename: opts.filename,
     gated: false,
+    last_output: null,
     error: null,
     attempts: 0,
     created_at: now,
@@ -95,6 +100,11 @@ export function addHttpJob(queue: QueueFile, root: string, opts: { url: string; 
   };
   queue.jobs.push(job);
   return job;
+}
+
+/** Pause changes `job.state` while a command is in flight. Re-read it so that stays visible. */
+function currentState(job: QueueJob): QueueJob["state"] {
+  return job.state;
 }
 
 function kindOf(item: CatalogItem): QueueJob["kind"] {
@@ -122,45 +132,363 @@ export function dryRun(root: string, queue: QueueFile, opts: { freeBytes: number
   return { jobs };
 }
 
+export interface SpawnObserver {
+  signal?: AbortSignal;
+  onOutput?: (stream: "stdout" | "stderr", line: string) => void;
+  onChild?: (child: ChildProcess) => void;
+}
+
 export interface Runner {
-  spawn(argv: string[], env: Record<string, string>, cwd: string): Promise<number>;
+  spawn(argv: string[], env: Record<string, string>, cwd: string, observer?: SpawnObserver): Promise<number>;
   download: typeof downloadFile;
+}
+
+/** Pause asked the active command to stop. Partial files stay on disk. */
+export class QueuePaused extends Error {
+  constructor() {
+    super("queue paused");
+    this.name = "QueuePaused";
+  }
+}
+
+interface RunningSlot {
+  abort: AbortController;
+  kill: (() => void) | null;
+}
+
+const running = new Map<string, RunningSlot>();
+
+interface QueueSession {
+  queue: QueueFile;
+  persist: () => Promise<void>;
+  stopped: boolean;
+  done: Promise<void>;
+}
+
+const sessions = new Map<string, QueueSession>();
+
+export function liveQueue(root: string): QueueFile | null {
+  return sessions.get(path.resolve(root))?.queue ?? null;
+}
+
+export function isQueueRunning(root: string): boolean {
+  return sessions.has(path.resolve(root));
+}
+
+/** Resolves when the in-process run for `root` finishes. Already idle roots resolve immediately. */
+export function queueDone(root: string): Promise<void> {
+  return sessions.get(path.resolve(root))?.done ?? Promise.resolve();
+}
+
+export function markQueueStopped(root: string): void {
+  const session = sessions.get(path.resolve(root));
+  if (session) session.stopped = true;
+}
+
+export async function persistLiveQueue(root: string): Promise<boolean> {
+  const session = sessions.get(path.resolve(root));
+  if (!session) return false;
+  await session.persist();
+  return true;
+}
+
+export interface BackgroundStart {
+  alreadyRunning: boolean;
+  queue: QueueFile;
+}
+
+/**
+ * Start `queue` without waiting for downloads to finish.
+ * A second call for the same root joins the run already in progress.
+ */
+export function beginBackgroundQueue(opts: {
+  root: string;
+  queue: QueueFile;
+  reserveBytes: number;
+  hfToken: boolean;
+  freeBytes?: number | null;
+  runner?: Runner;
+  concurrency?: number;
+}): BackgroundStart {
+  const key = path.resolve(opts.root);
+  const existing = sessions.get(key);
+  if (existing) return { alreadyRunning: true, queue: existing.queue };
+  const queue = opts.queue;
+  const file = path.join(key, "queue.json");
+  let resolveDone: () => void = () => {};
+  const done = new Promise<void>((resolve) => {
+    resolveDone = resolve;
+  });
+  const session: QueueSession = {
+    queue,
+    persist: () => writeJson(file, queue),
+    stopped: false,
+    done,
+  };
+  sessions.set(key, session);
+  void startQueue({
+    ...opts,
+    root: key,
+    queue,
+    onUpdate: () => session.persist(),
+    shouldStop: () => session.stopped,
+  })
+    .catch(() => undefined)
+    .finally(() => {
+      void session.persist().catch(() => undefined).finally(() => {
+        if (sessions.get(key) === session) sessions.delete(key);
+        resolveDone();
+      });
+    });
+  return { alreadyRunning: false, queue };
+}
+
+interface LaunchedServe {
+  kill?: () => void;
+  error?: () => Error | null;
+}
+
+export function ollamaListenTarget(env: Record<string, string>): { host: string; port: number } {
+  const raw = (env.OLLAMA_HOST || "127.0.0.1:11435").trim();
+  const cleaned = raw.replace(/^[a-z]+:\/\//i, "").replace(/\/.*$/, "");
+  if (cleaned.startsWith("[")) {
+    const match = /^\[([^\]]+)\]:(\d+)$/.exec(cleaned);
+    if (match?.[1] && match[2]) return { host: match[1], port: Number(match[2]) };
+  }
+  const index = cleaned.lastIndexOf(":");
+  if (index > 0 && /^\d+$/.test(cleaned.slice(index + 1))) {
+    return { host: cleaned.slice(0, index), port: Number(cleaned.slice(index + 1)) };
+  }
+  return { host: cleaned || "127.0.0.1", port: 11435 };
+}
+
+export function tcpOpen(host: string, port: number, timeoutMs = 200): Promise<boolean> {
+  return new Promise((resolve) => {
+    const socket = net.connect({ host, port });
+    let done = false;
+    const finish = (ok: boolean) => {
+      if (done) return;
+      done = true;
+      socket.destroy();
+      resolve(ok);
+    };
+    socket.setTimeout(timeoutMs, () => finish(false));
+    socket.once("connect", () => finish(true));
+    socket.once("error", () => finish(false));
+  });
+}
+
+export async function waitForTcp(
+  host: string,
+  port: number,
+  timeoutMs: number,
+  failFast?: () => Error | null,
+): Promise<boolean> {
+  const deadline = Date.now() + Math.max(0, timeoutMs);
+  for (;;) {
+    const failure = failFast?.() ?? null;
+    if (failure) throw failure;
+    const slice = Math.min(200, Math.max(40, deadline - Date.now()));
+    if (await tcpOpen(host, port, slice)) return true;
+    if (Date.now() >= deadline) {
+      const late = failFast?.() ?? null;
+      if (late) throw late;
+      return false;
+    }
+    await delay(80);
+  }
+}
+
+/**
+ * Resolve once the archive Ollama port accepts TCP connections.
+ * If something is already listening, `launch` is not called.
+ */
+export async function ensureOllamaListening(opts: {
+  env: Record<string, string>;
+  signal?: AbortSignal;
+  probeTimeoutMs?: number;
+  readyTimeoutMs?: number;
+  launch?: () => LaunchedServe | void;
+}): Promise<void> {
+  const target = ollamaListenTarget(opts.env);
+  if (opts.signal?.aborted) throw new QueuePaused();
+  if (await waitForTcp(target.host, target.port, opts.probeTimeoutMs ?? 300)) return;
+  if (opts.signal?.aborted) throw new QueuePaused();
+  const handle = opts.launch?.() ?? {};
+  try {
+    const ready = await waitForTcp(target.host, target.port, opts.readyTimeoutMs ?? 8_000, () => {
+      if (opts.signal?.aborted) return new QueuePaused();
+      return handle.error?.() ?? null;
+    });
+    if (opts.signal?.aborted) throw new QueuePaused();
+    if (!ready) {
+      throw new Error(`ollama serve is not accepting connections on ${target.host}:${target.port}`);
+    }
+  } catch (error) {
+    try {
+      handle.kill?.();
+    } catch {
+      /* already gone */
+    }
+    throw error;
+  }
+}
+
+function delay(ms: number): Promise<void> {
+  return new Promise((resolve) => {
+    const timer = setTimeout(resolve, ms);
+    timer.unref?.();
+  });
+}
+
+function spawnCommand(argv: string[], options: Parameters<typeof spawn>[2]): ChildProcess {
+  const file = argv[0] ?? "";
+  const args = argv.slice(1);
+  return spawn(file, args, {
+    ...options,
+    windowsHide: true,
+    // npm global tools on Windows are `.cmd` shims. CreateProcess will not run them unless the shell resolves PATHEXT.
+    shell: process.platform === "win32",
+  });
+}
+
+/** SIGTERM on POSIX. `taskkill /T /F` on Windows so the child tree stops and partial files stay. */
+export function killProcessTree(child: ChildProcess, detached = false): void {
+  const pid = child.pid;
+  if (!pid) return;
+  if (process.platform === "win32") {
+    const killer = spawn("taskkill", ["/pid", String(pid), "/T", "/F"], {
+      stdio: "ignore",
+      windowsHide: true,
+    });
+    killer.unref();
+    return;
+  }
+  if (detached) {
+    try {
+      process.kill(-pid, "SIGTERM");
+      return;
+    } catch {
+      /* not a process-group leader */
+    }
+  }
+  try {
+    process.kill(pid, "SIGTERM");
+  } catch {
+    /* already exited */
+  }
+}
+
+function clipLine(line: string): string {
+  const text = line.trim();
+  if (text.length <= 500) return text;
+  return text.slice(-500);
+}
+
+function collectStream(stream: Readable | null, onLine: (line: string) => void): () => void {
+  if (!stream) return () => {};
+  let buf = "";
+  const emit = (line: string) => {
+    const text = clipLine(line);
+    if (text) onLine(text);
+  };
+  const flush = () => {
+    if (buf.trim()) emit(buf);
+    buf = "";
+  };
+  stream.setEncoding("utf8");
+  stream.on("data", (chunk: string) => {
+    buf += chunk;
+    if (buf.length > 2_000_000) buf = buf.slice(-16_384);
+    const parts = buf.split(/\r\n|\n|\r/);
+    buf = parts.pop() ?? "";
+    for (const part of parts) emit(part);
+  });
+  stream.on("end", flush);
+  return flush;
 }
 
 export function defaultRunner(): Runner {
   return {
     download: downloadFile,
-    spawn(argv, env, cwd) {
+    spawn(argv, env, cwd, observer) {
       const serve = argv[0] === "ollama" && argv[1] === "serve";
+      if (serve) {
+        return ensureOllamaListening({
+          env,
+          signal: observer?.signal,
+          launch: () => {
+            const child = spawnCommand(argv, {
+              cwd,
+              env: { ...process.env, ...env },
+              stdio: "ignore",
+              detached: true,
+            });
+            observer?.onChild?.(child);
+            child.unref();
+            let spawnError: Error | null = null;
+            child.once("error", (error: NodeJS.ErrnoException) => {
+              spawnError = error.code === "ENOENT"
+                ? new Error("Command not found: ollama. Install it, or use --dry-run to review the command.")
+                : error;
+            });
+            return {
+              kill: () => killProcessTree(child, true),
+              error: () => spawnError,
+            };
+          },
+        }).then(() => 0);
+      }
       return new Promise((resolve, reject) => {
-        const child = spawn(argv[0] ?? "", argv.slice(1), {
+        const child = spawnCommand(argv, {
           cwd,
           env: { ...process.env, ...env },
-          stdio: serve ? "ignore" : ["ignore", "pipe", "pipe"],
-          detached: serve,
+          stdio: ["ignore", "pipe", "pipe"],
         });
-        if (serve) {
-          child.unref();
-          resolve(0);
+        let settled = false;
+        const finish = (fn: () => void) => {
+          if (settled) return;
+          settled = true;
+          fn();
+        };
+        const stop = () => killProcessTree(child, false);
+        observer?.onChild?.(child);
+        if (observer?.signal?.aborted) {
+          stop();
+          finish(() => reject(new QueuePaused()));
           return;
         }
-        child.on("error", (error: NodeJS.ErrnoException) => {
-          if (error.code === "ENOENT") reject(new Error(`Command not found: ${argv[0]}. Install it, or use --dry-run to review the command.`));
-          else reject(error);
+        observer?.signal?.addEventListener("abort", stop, { once: true });
+        const flushOut = collectStream(child.stdout, (line) => observer?.onOutput?.("stdout", line));
+        const flushErr = collectStream(child.stderr, (line) => observer?.onOutput?.("stderr", line));
+        child.once("error", (error: NodeJS.ErrnoException) => {
+          const wrapped = error.code === "ENOENT"
+            ? new Error(`Command not found: ${argv[0]}. Install it, or use --dry-run to review the command.`)
+            : error;
+          finish(() => reject(observer?.signal?.aborted ? new QueuePaused() : wrapped));
         });
-        child.on("close", (code) => resolve(code ?? 1));
+        child.once("close", (code) => {
+          flushOut();
+          flushErr();
+          if (observer?.signal?.aborted) finish(() => reject(new QueuePaused()));
+          else finish(() => resolve(code ?? 1));
+        });
       });
     },
   };
 }
 
-const running = new Map<string, AbortController>();
-
-/** Pause queued and running jobs. Running HTTP downloads keep their partial file. */
+/** Pause queued and running jobs. Running downloads keep their partial files. */
 export function pauseQueue(queue: QueueFile, now = nowIso()): void {
   for (const job of queue.jobs) {
     if (job.state === "queued" || job.state === "running" || job.state === "failed") {
-      running.get(job.id)?.abort();
+      const slot = running.get(job.id);
+      slot?.abort.abort();
+      try {
+        slot?.kill?.();
+      } catch {
+        /* already exited */
+      }
       job.state = "paused";
       job.updated_at = now;
     }
@@ -186,6 +514,8 @@ export async function startQueue(opts: {
   runner?: Runner;
   concurrency?: number;
   now?: string;
+  onUpdate?: () => void | Promise<void>;
+  shouldStop?: () => boolean;
 }): Promise<{ started: string[]; skipped: Array<{ id: string; errors: string[] }>; failed: string[] }> {
   const runner = opts.runner ?? defaultRunner();
   const space = opts.freeBytes === undefined ? await freeBytes(opts.root) : opts.freeBytes;
@@ -195,32 +525,74 @@ export async function startQueue(opts: {
   const ready = opts.queue.jobs.filter((job) => job.state === "queued" || job.state === "paused");
   const limit = opts.concurrency ?? opts.queue.concurrency ?? 2;
   let cursor = 0;
+  let progressTimer: NodeJS.Timeout | null = null;
+
+  const notify = async (immediate: boolean): Promise<void> => {
+    if (!opts.onUpdate) return;
+    if (!immediate) {
+      if (progressTimer) return;
+      progressTimer = setTimeout(() => {
+        progressTimer = null;
+        void Promise.resolve(opts.onUpdate?.()).catch(() => undefined);
+      }, 400);
+      progressTimer.unref?.();
+      return;
+    }
+    if (progressTimer) {
+      clearTimeout(progressTimer);
+      progressTimer = null;
+    }
+    try {
+      await opts.onUpdate();
+    } catch {
+      /* the next state change writes again */
+    }
+  };
 
   async function worker(): Promise<void> {
     for (;;) {
+      if (opts.shouldStop?.()) return;
       const index = cursor++;
       const job = ready[index];
       if (!job) return;
+      if (opts.shouldStop?.()) return;
       const errors = preflight(opts.root, job, { freeBytes: space, reserveBytes: opts.reserveBytes, hfToken: opts.hfToken });
       if (errors.length) {
         skipped.push({ id: job.id, errors });
         job.state = "failed";
         job.error = errors.join("; ");
         job.updated_at = opts.now ?? nowIso();
+        await notify(true);
         continue;
       }
       job.state = "running";
       job.attempts += 1;
+      job.error = null;
       job.updated_at = opts.now ?? nowIso();
       started.push(job.id);
+      await notify(true);
+      if (opts.shouldStop?.() || currentState(job) === "paused") {
+        job.state = "paused";
+        job.updated_at = opts.now ?? nowIso();
+        await notify(true);
+        continue;
+      }
       try {
-        await runJob(opts.root, job, runner);
-        job.state = "done";
-        job.error = null;
-      } catch (error) {
-        if (error instanceof DownloadPaused) {
+        await runJob(opts.root, job, runner, () => {
+          void notify(false);
+        });
+        if (currentState(job) === "paused" || opts.shouldStop?.()) {
           job.state = "paused";
-          job.bytes_downloaded = error.bytes;
+          job.error = null;
+        } else {
+          job.state = "done";
+          job.error = null;
+          if (job.bytes_downloaded <= 0) job.bytes_downloaded = job.bytes_expected ?? job.bytes_downloaded;
+        }
+      } catch (error) {
+        if (currentState(job) === "paused" || error instanceof DownloadPaused || error instanceof QueuePaused) {
+          job.state = "paused";
+          if (error instanceof DownloadPaused) job.bytes_downloaded = Math.max(job.bytes_downloaded, error.bytes);
           job.error = null;
         } else {
           job.state = "failed";
@@ -229,45 +601,137 @@ export async function startQueue(opts: {
         }
       }
       job.updated_at = opts.now ?? nowIso();
+      await notify(true);
     }
   }
 
-  await Promise.all(Array.from({ length: Math.min(limit, ready.length) || 0 }, () => worker()));
+  try {
+    await Promise.all(Array.from({ length: Math.min(limit, ready.length) || 0 }, () => worker()));
+  } finally {
+    if (progressTimer) clearTimeout(progressTimer);
+    await notify(true);
+  }
   return { started, skipped, failed };
 }
 
-async function runJob(root: string, job: QueueJob, runner: Runner): Promise<void> {
-  if (job.kind === "http") {
-    if (!job.url) throw new Error("http job is missing a url");
-    const dest = path.join(root, job.target);
-    const controller = new AbortController();
-    running.set(job.id, controller);
-    try {
+async function runJob(root: string, job: QueueJob, runner: Runner, note: () => void): Promise<void> {
+  const slot: RunningSlot = { abort: new AbortController(), kill: null };
+  running.set(job.id, slot);
+  let stderrTail: string[] = [];
+  const remember = (stream: "stdout" | "stderr", line: string) => {
+    job.last_output = line;
+    job.updated_at = nowIso();
+    if (stream === "stderr") {
+      stderrTail.push(line);
+      if (stderrTail.length > 12) stderrTail = stderrTail.slice(-12);
+    }
+    note();
+  };
+  try {
+    if (job.kind === "http") {
+      if (!job.url) throw new Error("http job is missing a url");
+      const dest = path.join(root, job.target);
       const result = await runner.download(job.url, dest, {
-        signal: controller.signal,
+        signal: slot.abort.signal,
         onProgress: (n) => {
           job.bytes_downloaded = n;
+          job.updated_at = nowIso();
+          note();
         },
       });
       job.bytes_downloaded = result.bytes;
       await appendManifest(root, [{ absolute: dest }]);
-    } finally {
-      running.delete(job.id);
+      return;
     }
-    return;
+    if (job.argv.length === 0) throw new Error(`job ${job.id} has no command`);
+    let sampling = false;
+    let lastSample = 0;
+    const sampleNow = async (force: boolean): Promise<void> => {
+      const now = Date.now();
+      if (!force && (sampling || (now - lastSample < 300 && job.bytes_downloaded > 0))) return;
+      sampling = true;
+      lastSample = now;
+      try {
+        const bytes = await measureTarget(root, job.target);
+        if (bytes > job.bytes_downloaded) {
+          job.bytes_downloaded = bytes;
+          job.updated_at = nowIso();
+          note();
+        }
+      } catch {
+        /* the command may not have created the target yet */
+      } finally {
+        sampling = false;
+      }
+    };
+    const timer = setInterval(() => {
+      void sampleNow(false);
+    }, 1000);
+    void sampleNow(true);
+    try {
+      for (const argv of job.argv) {
+        if (slot.abort.signal.aborted || currentState(job) === "paused") throw new QueuePaused();
+        stderrTail = [];
+        const code = await runner.spawn(argv, job.env, root, {
+          signal: slot.abort.signal,
+          onOutput: (stream, line) => {
+            remember(stream, line);
+            void sampleNow(false);
+          },
+          onChild: (child) => {
+            slot.kill = () => killProcessTree(child, argv[0] === "ollama" && argv[1] === "serve");
+          },
+        });
+        await sampleNow(true);
+        if (slot.abort.signal.aborted || currentState(job) === "paused") throw new QueuePaused();
+        if (code !== 0) {
+          const detail = stderrTail.join(" | ").slice(-1500);
+          throw new Error(detail ? `${argv.join(" ")} exited ${code}: ${detail}` : `${argv.join(" ")} exited ${code}`);
+        }
+      }
+    } finally {
+      clearInterval(timer);
+      await sampleNow(true);
+    }
+  } finally {
+    running.delete(job.id);
   }
-  if (job.argv.length === 0) throw new Error(`job ${job.id} has no command`);
-  for (const argv of job.argv) {
-    // Per-command env is merged onto the job. `ollama serve` is detached by the default runner.
-    const code = await runner.spawn(argv, job.env, root);
-    if (code !== 0) throw new Error(`${argv.join(" ")} exited ${code}`);
+}
+
+async function measureTarget(root: string, rel: string): Promise<number> {
+  const abs = path.resolve(root, rel);
+  if (!insideRoot(root, abs)) return 0;
+  return sizeTree(root, abs);
+}
+
+async function sizeTree(root: string, abs: string): Promise<number> {
+  let info;
+  try {
+    info = await lstat(abs);
+  } catch {
+    return 0;
   }
-  job.bytes_downloaded = job.bytes_expected ?? job.bytes_downloaded;
+  if (info.isSymbolicLink()) return 0;
+  if (info.isFile()) return info.size;
+  if (!info.isDirectory()) return 0;
+  let names: string[];
+  try {
+    names = await readdir(abs);
+  } catch {
+    return 0;
+  }
+  let total = 0;
+  for (const name of names) {
+    const child = path.join(abs, name);
+    if (!insideRoot(root, child)) continue;
+    total += await sizeTree(root, child);
+  }
+  return total;
 }
 
 export function queueStatus(queue: QueueFile): {
   counts: Record<string, number>;
-  jobs: Array<Pick<QueueJob, "id" | "catalog_id" | "state" | "kind" | "bytes_expected" | "bytes_downloaded" | "error" | "target">>;
+  jobs: Array<Pick<QueueJob, "id" | "catalog_id" | "state" | "kind" | "bytes_expected" | "bytes_downloaded" | "error" | "target"> & { last_output: string | null }>;
 } {
   const counts: Record<string, number> = {};
   for (const job of queue.jobs) counts[job.state] = (counts[job.state] ?? 0) + 1;
@@ -280,6 +744,7 @@ export function queueStatus(queue: QueueFile): {
       kind: job.kind,
       bytes_expected: job.bytes_expected,
       bytes_downloaded: job.bytes_downloaded,
+      last_output: job.last_output ?? null,
       error: job.error,
       target: job.target,
     })),

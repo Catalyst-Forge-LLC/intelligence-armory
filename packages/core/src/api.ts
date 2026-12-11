@@ -3,10 +3,21 @@ import { loadArmory, readLocal, readQueue } from "./armory.js";
 import { diffCatalog, mergeCatalog, readCatalog } from "./catalog.js";
 import { readJson, writeJson } from "./jsonfile.js";
 import { findItem, fitReport, makePlan } from "./plan.js";
-import { addCatalogJob, addFromPlan, dryRun, freeBytes, pauseQueue, resumeQueue, startQueue } from "./queue.js";
+import {
+  addCatalogJob,
+  addFromPlan,
+  beginBackgroundQueue,
+  dryRun,
+  freeBytes,
+  liveQueue,
+  markQueueStopped,
+  pauseQueue,
+  persistLiveQueue,
+  resumeQueue,
+} from "./queue.js";
 import { filterInventory, scan } from "./scan.js";
 import { exportScript } from "./script.js";
-import type { ArmoryConfig, InventoryFile, MastersMode, PlanFile, PresetId, SortMode } from "./types.js";
+import type { ArmoryConfig, InventoryFile, MastersMode, PlanFile, PresetId, QueueFile, SortMode } from "./types.js";
 import { parseBytes } from "./units.js";
 import { verifyArmory } from "./verify.js";
 
@@ -66,60 +77,75 @@ async function dispatch(root: string, method: string, pathname: string, search: 
     return { status: 200, body: fitReport(catalog, inventory, gb) };
   }
   if (method === "GET" && pathname === "/api/queue") {
-    return { status: 200, body: await readQueue(root) };
+    return { status: 200, body: liveQueue(root) ?? await readQueue(root) };
   }
   if (method === "POST" && pathname === "/api/queue/add") {
     const body = asRecord(payload);
-    const queue = await readQueue(root);
     const catalog = await merged(root);
-    let added = 0;
-    let planned = 0;
-    if (body.from_plan) {
-      const plan = await resolveQueuePlan(root);
-      const ids = plan.selected.map((item) => item.id);
-      added = addFromPlan(queue, root, catalog, ids).length;
-      planned = ids.length;
-    } else if (body.id) {
+    if (!body.from_plan && !body.id) return { status: 400, body: { error: "pass id or from_plan" } };
+    if (!body.from_plan) {
       const item = findItem(catalog, String(body.id));
       if (!item) return { status: 404, body: { error: `Unknown catalog id ${body.id}` } };
-      addCatalogJob(queue, root, item);
-      added = 1;
-      planned = 1;
-    } else {
-      return { status: 400, body: { error: "pass id or from_plan" } };
+      const queue = await editQueue(root, (live) => {
+        addCatalogJob(live, root, item);
+      });
+      return { status: 200, body: { ...queue, added: 1, planned: 1 } };
     }
-    await writeJson(path.join(root, "queue.json"), queue);
-    return { status: 200, body: { ...queue, added, planned } };
+    const plan = await resolveQueuePlan(root);
+    const ids = plan.selected.map((item) => item.id);
+    let added = 0;
+    const queue = await editQueue(root, (live) => {
+      added = addFromPlan(live, root, catalog, ids).length;
+    });
+    return { status: 200, body: { ...queue, added, planned: ids.length } };
   }
   if (method === "POST" && pathname === "/api/queue/start") {
     const body = asRecord(payload);
     const config = await loadArmory(root);
-    const queue = await readQueue(root);
+    const token = Boolean(process.env.HF_TOKEN || process.env.HUGGING_FACE_HUB_TOKEN);
     if (body.dry_run) {
-      const token = Boolean(process.env.HF_TOKEN || process.env.HUGGING_FACE_HUB_TOKEN);
+      const queue = liveQueue(root) ?? await readQueue(root);
       return { status: 200, body: dryRun(root, queue, { freeBytes: null, reserveBytes: config.budget.reserve_bytes, hfToken: token }) };
     }
     if (body.confirm !== true) {
       return { status: 400, body: { error: "queue start downloads files. Pass confirm: true." } };
     }
-    const token = Boolean(process.env.HF_TOKEN || process.env.HUGGING_FACE_HUB_TOKEN);
-    const result = await startQueue({ root, queue, reserveBytes: config.budget.reserve_bytes, hfToken: token });
-    await writeJson(path.join(root, "queue.json"), queue);
-    return { status: 200, body: { result, queue } };
+    const active = liveQueue(root);
+    if (active) {
+      return { status: 200, body: { running: true, already_running: true, queue: active } };
+    }
+    const queue = await readQueue(root);
+    const runnable = queue.jobs.some((job) => job.state === "queued" || job.state === "paused");
+    if (!runnable) {
+      return { status: 200, body: { running: false, already_running: false, queue } };
+    }
+    const space = await freeBytes(root);
+    const launched = beginBackgroundQueue({
+      root,
+      queue,
+      reserveBytes: config.budget.reserve_bytes,
+      hfToken: token,
+      freeBytes: space,
+    });
+    return {
+      status: launched.alreadyRunning ? 200 : 202,
+      body: { running: true, already_running: launched.alreadyRunning, queue: launched.queue },
+    };
   }
   if (method === "POST" && pathname === "/api/queue/pause") {
-    const queue = await readQueue(root);
-    pauseQueue(queue);
-    await writeJson(path.join(root, "queue.json"), queue);
+    const queue = await editQueue(root, (live) => {
+      markQueueStopped(root);
+      pauseQueue(live);
+    });
     return { status: 200, body: queue };
   }
   if (method === "POST" && pathname === "/api/queue/resume") {
-    const queue = await readQueue(root);
-    resumeQueue(queue);
-    await writeJson(path.join(root, "queue.json"), queue);
+    const queue = await editQueue(root, (live) => {
+      resumeQueue(live);
+    });
     return { status: 200, body: queue };
   }
-  if (method === "POST" && pathname === "/api/verify" || (method === "GET" && pathname === "/api/verify")) {
+  if ((method === "POST" || method === "GET") && pathname === "/api/verify") {
     if (method === "GET") {
       const last = await readOptional(path.join(root, "logs", "verify-last.json"));
       return { status: 200, body: last };
@@ -184,6 +210,19 @@ async function currentPlan(root: string, write: boolean, patch: Record<string, u
     await writeJson(path.join(root, "armory.json"), config);
   }
   return plan;
+}
+
+async function editQueue(root: string, mutate: (queue: QueueFile) => void | Promise<void>): Promise<QueueFile> {
+  const live = liveQueue(root);
+  if (live) {
+    await mutate(live);
+    await persistLiveQueue(root);
+    return live;
+  }
+  const queue = await readQueue(root);
+  await mutate(queue);
+  await writeJson(path.join(root, "queue.json"), queue);
+  return queue;
 }
 
 async function readOptional<T>(file: string): Promise<T | null> {

@@ -662,6 +662,7 @@ async function addLoose(file: string, ctx: WalkCtx, store: "lmstudio" | "loose")
   }
   const real = path.resolve(resolved.realPath);
   const st = await stat(real);
+  if (!st.isFile()) return;
   const sha = st.size <= HASH_LIMIT ? await hashFile(real) : null;
   const prior = ctx.entries.find((candidate) => candidate.fingerprints.includes(`path:${real}`));
   const alias = Boolean(resolved.symlink && prior);
@@ -702,6 +703,9 @@ async function walkFiles(dir: string, ctx: WalkCtx, visited: Set<string>): Promi
       ctx.unreadable.push({ path: forward(dir), code: error.code ?? "EACCES" });
       return [];
     }
+    const code = (error as NodeJS.ErrnoException).code;
+    if (code === "ELOOP") return [];
+    if (code !== "ENOENT" && code !== "ENOTDIR") throw error;
   }
   if (visited.has(marker)) return [];
   visited.add(marker);

@@ -65,7 +65,13 @@ async function route(
     return;
   }
   if (url.pathname.startsWith("/api/")) {
-    const payload = await readBody(req);
+    let payload: unknown = {};
+    try {
+      payload = await readBody(req);
+    } catch {
+      sendJson(res, 400, { error: "Request body is not valid JSON" });
+      return;
+    }
     const result = await handleApi(opts.root, req.method ?? "GET", url.pathname, url.searchParams, payload);
     sendJson(res, result.status, result.body);
     return;

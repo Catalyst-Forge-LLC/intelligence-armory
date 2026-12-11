@@ -204,13 +204,15 @@ export interface QueueJob {
   bytes_downloaded: number;
   /** Armory-relative forward-slash path. */
   target: string;
-  /** Reviewable shell lines. The runner spawns argv and does not use a shell. */
+  /** Reviewable shell lines. The runner spawns argv. Windows uses a shell only so `.cmd` shims resolve. */
   commands: string[];
   argv: string[][];
   env: Record<string, string>;
   url?: string;
   filename?: string;
   gated: boolean;
+  /** Latest non-empty stdout or stderr line from the active command. */
+  last_output?: string | null;
   error: string | null;
   attempts: number;
   created_at: string;

@@ -83,7 +83,7 @@ Read `queue.json`.
 
 ### `ia queue start [--dry-run] [--json]`
 
-`--dry-run` prints argv as shell lines and preflight errors. Without it, runs the jobs. Hugging Face uses `hf download --local-dir`. Ollama uses `OLLAMA_HOST=127.0.0.1:11435` and `OLLAMA_MODELS=<armory>/weights/ollama`. Git uses `git clone --mirror`.
+`--dry-run` prints argv as shell lines and preflight errors. Without it, runs the jobs and waits until they finish. `queue.json` is rewritten as each job starts, reports progress, pauses, or fails. Hugging Face uses `hf download --local-dir`. Ollama uses `OLLAMA_HOST=127.0.0.1:11435` and `OLLAMA_MODELS=<armory>/weights/ollama`, and `ollama pull` waits until that port accepts connections. Git uses `git clone --mirror`. Ctrl+C pauses the run and stops the child process; partial files stay.
 
 ### `ia queue pause` and `ia queue resume`
 

@@ -280,11 +280,31 @@ async function queueCommand(root: string, sub: string, args: string[], flags: Re
       emit(json, preview, preview.jobs.map((job) => job.commands.join("\n")).join("\n"));
       return 0;
     }
-    const result = await startQueue({ root, queue, reserveBytes: config.budget.reserve_bytes, hfToken: token });
-    await writeJson(path.join(root, "queue.json"), queue);
-    emit(json, result, `Started ${result.started.length}, skipped ${result.skipped.length}, failed ${result.failed.length}`);
-    if (result.skipped.length && result.started.length === 0) return 4;
-    return 0;
+    const queueFile = path.join(root, "queue.json");
+    const onSignal = () => {
+      pauseQueue(queue);
+      void writeJson(queueFile, queue).finally(() => {
+        process.exit(130);
+      });
+    };
+    process.once("SIGINT", onSignal);
+    process.once("SIGTERM", onSignal);
+    try {
+      const result = await startQueue({
+        root,
+        queue,
+        reserveBytes: config.budget.reserve_bytes,
+        hfToken: token,
+        onUpdate: () => writeJson(queueFile, queue),
+      });
+      await writeJson(queueFile, queue);
+      emit(json, result, `Started ${result.started.length}, skipped ${result.skipped.length}, failed ${result.failed.length}`);
+      if (result.skipped.length && result.started.length === 0) return 4;
+      return 0;
+    } finally {
+      process.off("SIGINT", onSignal);
+      process.off("SIGTERM", onSignal);
+    }
   }
   throw new Error("ia queue expects add, list, status, start, pause, or resume");
 }
