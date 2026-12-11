@@ -97,9 +97,9 @@ Re-hashes `manifests/SHA256SUMS`. Writes `logs/verify-last.json`. Exit 3 when a 
 
 Prints a reviewable script. Does not run it. The default shell is bash. Pass `--shell pwsh` for PowerShell.
 
-### `ia serve [--host 127.0.0.1] [--port 7788] [--token secret]`
+### `ia serve [--host 127.0.0.1] [--port 7788] [--token secret] [--api-only]`
 
-Local web UI and the JSON API in `APP_FACTS.md`. Non-loopback hosts require a token.
+Local web UI and the JSON API in `APP_FACTS.md`. Non-loopback hosts require a token. `--api-only` serves the JSON API without the static UI, so a dev server can proxy `/api` before `apps/web/build` exists. `pnpm dev` uses that mode.
 
 ### `ia mcp`
 

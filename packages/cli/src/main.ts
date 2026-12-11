@@ -55,7 +55,7 @@ const HELP = `Intelligence Armory (ia) — local archive for open weights.
   ia queue pause | ia queue resume
   ia verify --json [--failed]
   ia export-script --shell bash|pwsh
-  ia serve --host 127.0.0.1 --port 7788
+  ia serve --host 127.0.0.1 --port 7788 [--api-only]
   ia mcp
 
 Scans, plans, and verifies work offline. Only queue start downloads.
@@ -301,12 +301,16 @@ async function serve(root: string, flags: Record<string, string | boolean>): Pro
   config.server.port = port;
   if (token) config.server.token = token;
   await writeJson(path.join(root, "armory.json"), config);
-  const dist = webDist();
-  if (!dist) throw new Error("Web UI build was not found. Run pnpm --filter @ia/web run build and set IA_WEB_DIST if needed.");
-  try {
-    await readFile(path.join(dist, "index.html"));
-  } catch {
-    throw new Error(`Web UI is not built at ${dist}. Run pnpm --filter @ia/web run build.`);
+  const apiOnly = flags["api-only"] === true || flags["api-only"] === "true";
+  let dist: string | null = null;
+  if (!apiOnly) {
+    dist = webDist();
+    if (!dist) throw new Error("Web UI build was not found. Run pnpm --filter @ia/web run build and set IA_WEB_DIST if needed.");
+    try {
+      await readFile(path.join(dist, "index.html"));
+    } catch {
+      throw new Error(`Web UI is not built at ${dist}. Run pnpm --filter @ia/web run build.`);
+    }
   }
   const running = await startServer({ root, config, host, port, dist });
   process.stderr.write(`Intelligence Armory listening on ${running.url}\n`);

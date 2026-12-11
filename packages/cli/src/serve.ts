@@ -31,7 +31,7 @@ export async function startServer(opts: {
   config: ArmoryConfig;
   host: string;
   port: number;
-  dist: string;
+  dist: string | null;
 }): Promise<{ url: string; close: () => Promise<void> }> {
   const server = createServer(async (req, res) => {
     try {
@@ -56,7 +56,7 @@ export async function startServer(opts: {
 async function route(
   req: IncomingMessage,
   res: ServerResponse,
-  opts: { root: string; config: ArmoryConfig; host: string; dist: string },
+  opts: { root: string; config: ArmoryConfig; host: string; dist: string | null },
 ): Promise<void> {
   const url = new URL(req.url ?? "/", "http://127.0.0.1");
   const denied = authorize(opts.config, opts.host, req.headers.authorization);
@@ -68,6 +68,10 @@ async function route(
     const payload = await readBody(req);
     const result = await handleApi(opts.root, req.method ?? "GET", url.pathname, url.searchParams, payload);
     sendJson(res, result.status, result.body);
+    return;
+  }
+  if (!opts.dist) {
+    sendJson(res, 404, { error: "not found" });
     return;
   }
   await sendStatic(res, opts.dist, url.pathname);
