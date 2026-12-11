@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
-import { mkdtemp, rm } from "node:fs/promises";
+import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { describe, it } from "node:test";
@@ -43,6 +43,29 @@ describe("ia cli", () => {
       assert.equal(script.code, 0, script.err);
       assert.match(script.out, /--local-dir/);
       assert.match(script.out, /11435/);
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  });
+
+  it("queues the active preset from the empty plan written by init", async () => {
+    const root = await mkdtemp(path.join(tmpdir(), "ia-cli-q-"));
+    try {
+      const init = await run(["init", "--root", root]);
+      assert.equal(init.code, 0, init.err);
+      const added = await run(["queue", "add", "--from-plan", "--root", root, "--json"]);
+      assert.equal(added.code, 0, added.err);
+      const body = JSON.parse(added.out);
+      assert.ok(Array.isArray(body.added));
+      assert.ok(body.added.length > 0, added.out);
+      assert.equal(body.planned, body.added.length);
+      const plan = JSON.parse(await readFile(path.join(root, "plan.json"), "utf8"));
+      assert.equal(plan.selected.length, body.added.length);
+      const queue = JSON.parse(await readFile(path.join(root, "queue.json"), "utf8"));
+      assert.equal(queue.jobs.length, body.added.length);
+      const again = await run(["queue", "add", "--from-plan", "--root", root]);
+      assert.equal(again.code, 0, again.err);
+      assert.match(again.out, /already in the queue/);
     } finally {
       await rm(root, { recursive: true, force: true });
     }

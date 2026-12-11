@@ -31,7 +31,7 @@ Deferred rows stay in the table with their reason. Badges: gated, license review
 
 ### Queue (`/queue`)
 
-Lists `queue.json`. Add by catalog id or from the current plan. Dry run shows the exact commands and preflight lines. Start is disabled until the confirm box is ticked; the request sends `confirm: true`. Pause and resume do not delete partial files.
+Lists `queue.json`. Add by catalog id or from the current plan. `ia init` writes `plan.json` with an empty selection, and `GET /api/plan` only computes the active preset in memory, so Add from plan fills that file in before queueing when the saved selection is missing or empty. The page reports how many jobs were added, that they were already queued, or that the plan has no selection. Dry run shows the exact commands and preflight lines. Start is disabled until the confirm box is ticked; the request sends `confirm: true`. Pause and resume do not delete partial files.
 
 ### Runtimes (`/runtimes`)
 
@@ -52,7 +52,7 @@ All bodies are JSON. Errors are `{ "error": "..." }` with a 4xx status.
 | POST | `/api/plan` | catalog, inventory | plan.json, armory.json preset/budget/masters/sort |
 | GET | `/api/fit?gb=12` | catalog, inventory | nothing |
 | GET | `/api/queue` | queue.json | nothing |
-| POST | `/api/queue/add` | catalog, plan | queue.json |
+| POST | `/api/queue/add` | catalog, plan | queue.json. Also plan.json and armory.json when the saved selection is missing or empty. The response is the queue plus `added` and `planned` counts; those counts are not stored in queue.json |
 | POST | `/api/queue/start` | queue | downloads into the armory, queue.json, SHA256SUMS. Requires `{"confirm": true}` unless `{"dry_run": true}` |
 | POST | `/api/queue/pause` | queue | queue.json |
 | POST | `/api/queue/resume` | queue | queue.json |
