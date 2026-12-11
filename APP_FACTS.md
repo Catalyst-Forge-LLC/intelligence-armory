@@ -73,4 +73,4 @@ ia serve --host 100.x.y.z --port 7788 --token "$(openssl rand -hex 16)"
 
 The token is saved in `armory.json` `server.token` because you passed it on purpose. Do not commit that file if the token is in it. Loopback requests are not asked for the token. Every other host is.
 
-Static files come from `apps/web/build` after `npm run build`. Override with `IA_WEB_DIST`.
+Static files come from `apps/web/build` after `pnpm run build`. Override with `IA_WEB_DIST`.

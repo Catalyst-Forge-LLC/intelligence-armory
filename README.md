@@ -29,16 +29,16 @@ Paths inside the armory are forward-slash and relative when they can be, so a co
 
 ## Install
 
-Node.js 20 or newer.
+Node.js 20 or newer, and pnpm 10 (the version is pinned in the root `package.json` `packageManager` field).
 
 ```bash
-npm install
-npm run build
-npm test
-npm run typecheck
+pnpm install
+pnpm build
+pnpm test
+pnpm typecheck
 ```
 
-The `ia` command is `node packages/cli/dist/main.js`. You can link it, or call it through `npm run ia -- <args>` from this repo.
+The `ia` command is `node packages/cli/dist/main.js`. You can link it, or call it through `pnpm run ia -- <args>` from this repo.
 
 ## Use
 
