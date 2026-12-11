@@ -89,14 +89,15 @@ async function dispatch(root: string, method: string, pathname: string, search: 
       const queue = await editQueue(root, (live) => {
         addCatalogJob(live, root, item);
       });
-      return { status: 200, body: queue };
+      return { status: 200, body: { ...queue, added: 1, planned: 1 } };
     }
-    const plan = await readOptional<PlanFile>(path.join(root, "plan.json"));
-    const ids = plan?.selected.map((item) => item.id) ?? [];
+    const plan = await resolveQueuePlan(root);
+    const ids = plan.selected.map((item) => item.id);
+    let added = 0;
     const queue = await editQueue(root, (live) => {
-      addFromPlan(live, root, catalog, ids);
+      added = addFromPlan(live, root, catalog, ids).length;
     });
-    return { status: 200, body: queue };
+    return { status: 200, body: { ...queue, added, planned: ids.length } };
   }
   if (method === "POST" && pathname === "/api/queue/start") {
     const body = asRecord(payload);
@@ -170,6 +171,18 @@ async function merged(root: string) {
   const base = await readCatalog(path.join(root, "catalog.json"));
   const local = await readLocal(root);
   return mergeCatalog(base, local);
+}
+
+/**
+ * Plan to queue. `ia init` writes `plan.json` with `selected: []` and never
+ * fills it in; `GET /api/plan` only computes that selection in memory.
+ * When the file is missing or still empty, compute the active preset and
+ * store it so the queue matches what the planner shows.
+ */
+export async function resolveQueuePlan(root: string): Promise<PlanFile> {
+  const existing = await readOptional<PlanFile>(path.join(root, "plan.json"));
+  if (existing && Array.isArray(existing.selected) && existing.selected.length > 0) return existing;
+  return currentPlan(root, true);
 }
 
 async function currentPlan(root: string, write: boolean, patch: Record<string, unknown> = {}): Promise<PlanFile> {

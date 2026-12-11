@@ -28,6 +28,10 @@
     already_running?: boolean;
     queue: QueueFile;
   }
+  interface QueueAddResult extends QueueFile {
+    added: number;
+    planned: number;
+  }
 
   let queue = $state<QueueFile | null>(null);
   let dry = $state<DryRun | null>(null);
@@ -37,6 +41,7 @@
   let busyAction = $state("");
   let watching = $state(false);
   let catalogId = $state("");
+  let revision = 0;
   let pollTimer: ReturnType<typeof setInterval> | undefined;
 
   function jobsLive(file: QueueFile | null): boolean {
@@ -46,6 +51,16 @@
   function percent(job: Job): number | null {
     if (job.bytes_expected == null || job.bytes_expected <= 0) return null;
     return Math.max(0, Math.min(100, Math.round((job.bytes_downloaded / job.bytes_expected) * 100)));
+  }
+
+  function planStatus(added: number, planned: number): string {
+    if (planned === 0) return "No items selected in the current plan.";
+    if (added === 0) {
+      return planned === 1
+        ? "All 1 planned item is already in the queue."
+        : `All ${planned} planned items are already in the queue.`;
+    }
+    return added === 1 ? "Added 1 job from the current plan." : `Added ${added} jobs from the current plan.`;
   }
 
   function startPolling(): void {
@@ -67,20 +82,26 @@
   }
 
   async function refresh(): Promise<void> {
+    const ticket = revision;
     try {
       const next = await api<QueueFile>("/api/queue");
+      if (ticket !== revision) return;
       queue = next;
       if (!jobsLive(next)) {
         watching = false;
         stopPolling();
       }
     } catch (err) {
+      if (ticket !== revision) return;
       error = err instanceof Error ? err.message : String(err);
     }
   }
 
   async function load(): Promise<void> {
-    queue = await api<QueueFile>("/api/queue");
+    const ticket = revision;
+    const next = await api<QueueFile>("/api/queue");
+    if (ticket !== revision) return;
+    queue = next;
     watchIfNeeded();
   }
 
@@ -94,6 +115,7 @@
   async function run(name: string, fn: () => Promise<void>): Promise<void> {
     if (busyAction) return;
     busyAction = name;
+    revision += 1;
     error = "";
     notice = "";
     try {
@@ -108,18 +130,16 @@
   async function addOne(): Promise<void> {
     const id = catalogId.trim();
     if (!id) throw new Error("Enter a catalog id.");
-    const before = queue?.jobs.length ?? 0;
-    queue = await api<QueueFile>("/api/queue/add", { method: "POST", body: JSON.stringify({ id }) });
-    const added = (queue?.jobs.length ?? 0) - before;
+    const body = await api<QueueAddResult>("/api/queue/add", { method: "POST", body: JSON.stringify({ id }) });
+    queue = body;
     catalogId = "";
-    notice = added > 0 ? `Queued ${id}.` : "No job was added.";
+    notice = body.added === 1 ? "Added 1 job." : `Added ${body.added} jobs.`;
   }
 
   async function addPlan(): Promise<void> {
-    const before = queue?.jobs.length ?? 0;
-    queue = await api<QueueFile>("/api/queue/add", { method: "POST", body: JSON.stringify({ from_plan: true }) });
-    const added = (queue?.jobs.length ?? 0) - before;
-    notice = added > 0 ? `Added ${added} job${added === 1 ? "" : "s"} from the plan.` : "No new jobs were added.";
+    const body = await api<QueueAddResult>("/api/queue/add", { method: "POST", body: JSON.stringify({ from_plan: true }) });
+    queue = body;
+    notice = planStatus(body.added, body.planned);
   }
 
   async function preview(): Promise<void> {
@@ -163,7 +183,7 @@
 </div>
 
 {#if error}<p class="error">{error}</p>{/if}
-{#if notice}<p class="notice">{notice}</p>{/if}
+{#if notice}<p class="notice" role="status">{notice}</p>{/if}
 
 <div class="controls">
   <label class="field">Catalog id

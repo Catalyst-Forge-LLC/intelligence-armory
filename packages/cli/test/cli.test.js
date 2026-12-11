@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
+import { once } from "node:events";
+import { existsSync } from "node:fs";
 import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -8,9 +10,15 @@ import { fileURLToPath } from "node:url";
 
 const bin = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../dist/main.js");
 
-function run(args) {
+function cliEnv() {
+  const env = { ...process.env };
+  delete env.IA_ROOT;
+  return env;
+}
+
+function run(args, cwd = tmpdir()) {
   return new Promise((resolve, reject) => {
-    const child = spawn(process.execPath, [bin, ...args], { cwd: tmpdir() });
+    const child = spawn(process.execPath, [bin, ...args], { cwd, env: cliEnv() });
     let out = "";
     let err = "";
     child.stdout.on("data", (chunk) => {
@@ -48,8 +56,31 @@ describe("ia cli", () => {
     }
   });
 
-  it("queue start waits and keeps the command's stderr on the failed job", async () => {
+  it("queues the active preset from the empty plan written by init", async () => {
     const root = await mkdtemp(path.join(tmpdir(), "ia-cli-q-"));
+    try {
+      const init = await run(["init", "--root", root]);
+      assert.equal(init.code, 0, init.err);
+      const added = await run(["queue", "add", "--from-plan", "--root", root, "--json"]);
+      assert.equal(added.code, 0, added.err);
+      const body = JSON.parse(added.out);
+      assert.ok(Array.isArray(body.added));
+      assert.ok(body.added.length > 0, added.out);
+      assert.equal(body.planned, body.added.length);
+      const plan = JSON.parse(await readFile(path.join(root, "plan.json"), "utf8"));
+      assert.equal(plan.selected.length, body.added.length);
+      const queue = JSON.parse(await readFile(path.join(root, "queue.json"), "utf8"));
+      assert.equal(queue.jobs.length, body.added.length);
+      const again = await run(["queue", "add", "--from-plan", "--root", root]);
+      assert.equal(again.code, 0, again.err);
+      assert.match(again.out, /already in the queue/);
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  });
+
+  it("queue start waits and keeps the command's stderr on the failed job", async () => {
+    const root = await mkdtemp(path.join(tmpdir(), "ia-cli-fail-"));
     try {
       const init = await run(["init", "--root", root]);
       assert.equal(init.code, 0, init.err);
@@ -88,6 +119,83 @@ describe("ia cli", () => {
       const body = JSON.parse(result.out);
       assert.deepEqual(body.failed, ["job-fail"]);
     } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  });
+
+  it("keeps --root after a leading -- forwarded by pnpm", async () => {
+    const parent = await mkdtemp(path.join(tmpdir(), "ia-cli-"));
+    try {
+      const init = await run(["--", "init", "--root", "armory-root"], parent);
+      assert.equal(init.code, 0, init.err);
+      assert.equal(existsSync(path.join(parent, "armory-root", "armory.json")), true);
+      assert.equal(existsSync(path.join(parent, "--root")), false);
+      const config = JSON.parse(await readFile(path.join(parent, "armory-root", "armory.json"), "utf8"));
+      assert.equal(config.roots.armory, path.resolve(parent, "armory-root").replace(/\\/g, "/"));
+    } finally {
+      await rm(parent, { recursive: true, force: true });
+    }
+  });
+
+  it("serve without an armory root exits instead of hanging", async () => {
+    const result = await run(["serve", "--api-only", "--port", "0"]);
+    assert.equal(result.code, 1);
+    assert.match(result.err, /No armory.json found/);
+  });
+
+  it("serves /api without a web build when --api-only is set", { timeout: 20_000 }, async () => {
+    const root = await mkdtemp(path.join(tmpdir(), "ia-cli-"));
+    /** @type {import("node:child_process").ChildProcess | undefined} */
+    let child;
+    let err = "";
+    let settled = false;
+    try {
+      const init = await run(["init", "--root", root]);
+      assert.equal(init.code, 0, init.err);
+      child = spawn(process.execPath, [bin, "serve", "--api-only", "--root", root, "--host", "127.0.0.1", "--port", "0"], {
+        cwd: root,
+        env: cliEnv(),
+        stdio: ["ignore", "ignore", "pipe"],
+      });
+      const url = await new Promise((resolve, reject) => {
+        const timer = setTimeout(() => {
+          if (settled) return;
+          settled = true;
+          reject(new Error(`timed out waiting for ia serve\n${err}`));
+        }, 15000);
+        child.stderr.on("data", (chunk) => {
+          err += chunk.toString();
+          const match = /listening on (http:\/\/\S+)/.exec(err);
+          if (!match || settled) return;
+          settled = true;
+          clearTimeout(timer);
+          resolve(match[1]);
+        });
+        child.on("error", (error) => {
+          if (settled) return;
+          settled = true;
+          clearTimeout(timer);
+          reject(error);
+        });
+        child.on("exit", (code) => {
+          if (settled) return;
+          settled = true;
+          clearTimeout(timer);
+          reject(new Error(`serve exited ${code}\n${err}`));
+        });
+      });
+      const health = await fetch(`${url}/api/health`);
+      assert.equal(health.status, 200);
+      const body = await health.json();
+      assert.equal(body.ok, true);
+      const page = await fetch(`${url}/`);
+      assert.equal(page.status, 404);
+      await page.json();
+    } finally {
+      if (child && child.exitCode === null && child.signalCode === null) {
+        child.kill("SIGTERM");
+        await once(child, "exit");
+      }
       await rm(root, { recursive: true, force: true });
     }
   });

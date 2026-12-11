@@ -8,6 +8,7 @@ const BOOL_FLAGS = new Set([
   "force",
   "help",
   "version",
+  "api-only",
 ]);
 
 export interface ParsedArgs {
@@ -16,12 +17,14 @@ export interface ParsedArgs {
 }
 
 export function parseArgs(argv: string[]): ParsedArgs {
+  // `pnpm run ia -- <args>` forwards the separator itself as argv[0].
+  const source = argv[0] === "--" ? argv.slice(1) : argv;
   const positionals: string[] = [];
   const flags: Record<string, string | boolean> = {};
-  for (let i = 0; i < argv.length; i++) {
-    const arg = argv[i] ?? "";
+  for (let i = 0; i < source.length; i++) {
+    const arg = source[i] ?? "";
     if (arg === "--") {
-      positionals.push(...argv.slice(i + 1));
+      positionals.push(...source.slice(i + 1));
       break;
     }
     if (!arg.startsWith("--")) {
@@ -34,7 +37,7 @@ export function parseArgs(argv: string[]): ParsedArgs {
       flags[key] = arg.slice(eq + 1);
       continue;
     }
-    const next = argv[i + 1];
+    const next = source[i + 1];
     if (BOOL_FLAGS.has(key) || next === undefined || next.startsWith("--")) {
       flags[key] = true;
       continue;

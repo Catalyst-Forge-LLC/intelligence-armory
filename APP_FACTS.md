@@ -31,7 +31,7 @@ Deferred rows stay in the table with their reason. Badges: gated, license review
 
 ### Queue (`/queue`)
 
-Lists `queue.json`. Add by catalog id or from the current plan. Dry run shows the exact commands and preflight lines. Start is disabled until the confirm box is ticked; the request sends `confirm: true`. With `confirm: true` the server launches the run in the background and returns immediately: `202` and `{ "running": true, "queue": ... }` when a run starts, or `200` with `already_running: true` when that armory is already downloading. The page polls `GET /api/queue` about every 1.5 seconds while a job is `running` and shows bytes, a progress bar, and the latest log line. Pause stops queued work and terminates the active child process. Partial files are kept. Every button surfaces a failure instead of failing silently.
+Lists `queue.json`. Add by catalog id or from the current plan. `ia init` writes `plan.json` with an empty selection, and `GET /api/plan` only computes the active preset in memory, so Add from plan fills that file in before queueing when the saved selection is missing or empty. The page reports how many jobs were added, that they were already queued, or that the plan has no selection. Dry run shows the exact commands and preflight lines. Start is disabled until the confirm box is ticked; the request sends `confirm: true`. With `confirm: true` the server launches the run in the background and returns immediately: `202` and `{ "running": true, "queue": ... }` when a run starts, or `200` with `already_running: true` when that armory is already downloading. The page polls `GET /api/queue` about every 1.5 seconds while a job is `running` and shows bytes, a progress bar, and the latest log line. Pause stops queued work and terminates the active child process. Partial files are kept. Every button surfaces a failure instead of failing silently.
 
 ### Runtimes (`/runtimes`)
 
@@ -52,7 +52,7 @@ All bodies are JSON. Errors are `{ "error": "..." }` with a 4xx status.
 | POST | `/api/plan` | catalog, inventory | plan.json, armory.json preset/budget/masters/sort |
 | GET | `/api/fit?gb=12` | catalog, inventory | nothing |
 | GET | `/api/queue` | queue.json | nothing |
-| POST | `/api/queue/add` | catalog, plan | queue.json |
+| POST | `/api/queue/add` | catalog, plan | queue.json. Also plan.json and armory.json when the saved selection is missing or empty. The response is the queue plus `added` and `planned` counts; those counts are not stored in queue.json |
 | POST | `/api/queue/start` | queue | with `{"confirm": true}` starts downloads in the background (202, or 200 if that root is already running) and writes queue.json as each job changes. `{"dry_run": true}` does not download. `ia queue start` on the CLI still waits until the run finishes |
 | POST | `/api/queue/pause` | queue | queue.json |
 | POST | `/api/queue/resume` | queue | queue.json |
@@ -73,4 +73,10 @@ ia serve --host 100.x.y.z --port 7788 --token "$(openssl rand -hex 16)"
 
 The token is saved in `armory.json` `server.token` because you passed it on purpose. Do not commit that file if the token is in it. Loopback requests are not asked for the token. Every other host is.
 
-Static files come from `apps/web/build` after `pnpm run build`. Override with `IA_WEB_DIST`.
+Static files come from `apps/web/build` after `pnpm build`. Override with `IA_WEB_DIST`.
+
+## Local development
+
+`pnpm dev` runs `ia serve --api-only` beside the Vite dev server. Vite proxies `/api` to `IA_API_ORIGIN`, which defaults to `http://127.0.0.1:7788` (`IA_HOST` and `IA_PORT` change that default). The UI hot-reloads on port 5173 (`IA_WEB_PORT`) before `apps/web/build` exists.
+
+When no armory root is configured, `pnpm dev` initializes `.ia-dev/` and keeps going. `pnpm serve` is `ia serve` for the built UI and still needs an existing root. `pnpm preview` serves the production web build and uses the same `/api` proxy.
