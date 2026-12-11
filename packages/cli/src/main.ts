@@ -296,11 +296,11 @@ async function serve(root: string, flags: Record<string, string | boolean>): Pro
   if (token) config.server.token = token;
   await writeJson(path.join(root, "armory.json"), config);
   const dist = webDist();
-  if (!dist) throw new Error("Web UI build was not found. Run npm run build -w @ia/web and set IA_WEB_DIST if needed.");
+  if (!dist) throw new Error("Web UI build was not found. Run pnpm --filter @ia/web run build and set IA_WEB_DIST if needed.");
   try {
     await readFile(path.join(dist, "index.html"));
   } catch {
-    throw new Error(`Web UI is not built at ${dist}. Run npm run build -w @ia/web.`);
+    throw new Error(`Web UI is not built at ${dist}. Run pnpm --filter @ia/web run build.`);
   }
   const running = await startServer({ root, config, host, port, dist });
   process.stderr.write(`Intelligence Armory listening on ${running.url}\n`);

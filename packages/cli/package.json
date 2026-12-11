@@ -13,7 +13,7 @@
     "test": "node --test test/*.test.js"
   },
   "dependencies": {
-    "@ia/core": "1.0.0"
+    "@ia/core": "workspace:*"
   },
   "devDependencies": {
     "@types/node": "^22.10.0",
