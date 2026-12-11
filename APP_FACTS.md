@@ -73,4 +73,10 @@ ia serve --host 100.x.y.z --port 7788 --token "$(openssl rand -hex 16)"
 
 The token is saved in `armory.json` `server.token` because you passed it on purpose. Do not commit that file if the token is in it. Loopback requests are not asked for the token. Every other host is.
 
-Static files come from `apps/web/build` after `pnpm run build`. Override with `IA_WEB_DIST`.
+Static files come from `apps/web/build` after `pnpm build`. Override with `IA_WEB_DIST`.
+
+## Local development
+
+`pnpm dev` runs `ia serve --api-only` beside the Vite dev server. Vite proxies `/api` to `IA_API_ORIGIN`, which defaults to `http://127.0.0.1:7788` (`IA_HOST` and `IA_PORT` change that default). The UI hot-reloads on port 5173 (`IA_WEB_PORT`) before `apps/web/build` exists.
+
+When no armory root is configured, `pnpm dev` initializes `.ia-dev/` and keeps going. `pnpm serve` is `ia serve` for the built UI and still needs an existing root. `pnpm preview` serves the production web build and uses the same `/api` proxy.
