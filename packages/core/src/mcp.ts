@@ -1,4 +1,5 @@
 import path from "node:path";
+import { resolveQueuePlan } from "./api.js";
 import { loadArmory, readLocal, readQueue } from "./armory.js";
 import { mergeCatalog, readCatalog } from "./catalog.js";
 import { writeJson } from "./jsonfile.js";
@@ -136,7 +137,7 @@ async function dispatchTool(root: string, name: string, args: Record<string, unk
   if (name === "ia_queue_add") {
     const queue = await readQueue(root);
     if (args.from_plan === true) {
-      const plan = JSON.parse(await (await import("node:fs/promises")).readFile(path.join(root, "plan.json"), "utf8")) as { selected: Array<{ id: string }> };
+      const plan = await resolveQueuePlan(root);
       addFromPlan(queue, root, catalog, plan.selected.map((item) => item.id));
     } else if (args.id) {
       const item = findItem(catalog, String(args.id));

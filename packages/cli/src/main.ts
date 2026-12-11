@@ -13,6 +13,7 @@ import {
   fitReport,
   handleMcpMessage,
   initArmory,
+  resolveQueuePlan,
   loadArmory,
   makePlan,
   mergeCatalog,
@@ -234,10 +235,15 @@ async function queueCommand(root: string, sub: string, args: string[], flags: Re
   const catalog = await openCatalog(root);
   if (sub === "add") {
     if (flags["from-plan"] === true) {
-      const plan = JSON.parse(await readFile(path.join(root, "plan.json"), "utf8")) as PlanFile;
+      const plan = await resolveQueuePlan(root);
       const added = addFromPlan(queue, root, catalog, plan.selected.map((item) => item.id));
       await writeJson(path.join(root, "queue.json"), queue);
-      emit(json, { added: added.map((job) => job.id), queue: queueStatus(queue) }, `Queued ${added.length} jobs`);
+      const planned = plan.selected.length;
+      emit(
+        json,
+        { added: added.map((job) => job.id), planned, queue: queueStatus(queue) },
+        fromPlanSummary(added.length, planned),
+      );
       return 0;
     }
     const id = args[0] ?? flagString(flags, "id");
@@ -365,6 +371,16 @@ async function resolveRoot(flags: Record<string, string | boolean>): Promise<str
 function splitList(value: string | undefined): string[] {
   if (!value) return [];
   return value.split(/[;]/).map((item) => item.trim()).filter(Boolean);
+}
+
+function fromPlanSummary(added: number, planned: number): string {
+  if (planned === 0) return "No items selected in the current plan";
+  if (added === 0) {
+    return planned === 1
+      ? "All 1 planned item is already in the queue"
+      : `All ${planned} planned items are already in the queue`;
+  }
+  return `Queued ${added} ${added === 1 ? "job" : "jobs"}`;
 }
 
 function emit(json: boolean, value: unknown, text: string): void {

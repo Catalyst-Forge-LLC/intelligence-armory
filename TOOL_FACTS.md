@@ -75,7 +75,7 @@ Verifies an ed25519 signature when a public key is provided. Writes `catalog.jso
 
 ### `ia queue add --from-plan`
 
-Queues jobs. Does not download.
+Queues the saved selection. If `plan.json` is missing or `selected` is empty, computes the active preset, writes `plan.json`, then queues that selection. Does not download. A second run reports that those items are already in the queue.
 
 ### `ia queue status --json` and `ia queue list --json`
 

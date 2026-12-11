@@ -163,6 +163,15 @@ td.num, .mono { font-family: var(--mono); font-variant-numeric: tabular-nums; }
 .flag.cloud { color: var(--cloud); border-color: #6d6232; }
 
 .error { color: var(--bad); }
+.notice {
+  color: var(--muted);
+  background: var(--bg-raise);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 8px 12px;
+  margin: 0 0 14px;
+  font-size: 14px;
+}
 .ok { color: var(--good); }
 .empty { color: var(--muted); padding: 28px; }
 

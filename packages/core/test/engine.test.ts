@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { createServer } from "node:http";
-import { mkdtemp, readFile, writeFile } from "node:fs/promises";
+import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { describe, it } from "node:test";
@@ -226,5 +226,89 @@ describe("mcp and api", () => {
     assert.equal(json.preset_totals["128gb"], 1_806_660_000_000);
     const health = await handleApi(root, "GET", "/api/health", new URLSearchParams(), {});
     assert.equal((health.body as { ok: boolean }).ok, true);
+  });
+
+  it("queues the active preset when plan.json is still the empty init file", async () => {
+    const root = await mkdtemp(path.join(tmpdir(), "ia-from-plan-"));
+    await initArmory(root);
+    const placeholder = JSON.parse(await readFile(path.join(root, "plan.json"), "utf8")) as { selected: unknown[] };
+    assert.equal(placeholder.selected.length, 0);
+
+    const result = await handleApi(root, "POST", "/api/queue/add", new URLSearchParams(), { from_plan: true });
+    assert.equal(result.status, 200);
+    const body = result.body as {
+      added: number;
+      planned: number;
+      jobs: Array<{ catalog_id: string | null; state: string }>;
+    };
+    assert.ok(body.planned > 0);
+    assert.equal(body.added, body.planned);
+    assert.equal(body.jobs.length, body.planned);
+    assert.ok(body.jobs.every((job) => job.state === "queued"));
+
+    const queue = JSON.parse(await readFile(path.join(root, "queue.json"), "utf8")) as {
+      jobs: Array<{ catalog_id: string | null }>;
+      added?: number;
+      planned?: number;
+    };
+    assert.equal(queue.added, undefined);
+    assert.equal(queue.planned, undefined);
+    assert.deepEqual(
+      queue.jobs.map((job) => job.catalog_id),
+      body.jobs.map((job) => job.catalog_id),
+    );
+
+    const plan = JSON.parse(await readFile(path.join(root, "plan.json"), "utf8")) as {
+      preset: string;
+      selected: Array<{ id: string }>;
+    };
+    assert.equal(plan.preset, "12gb");
+    assert.deepEqual(
+      plan.selected.map((item) => item.id),
+      queue.jobs.map((job) => job.catalog_id),
+    );
+
+    const again = await handleApi(root, "POST", "/api/queue/add", new URLSearchParams(), { from_plan: true });
+    assert.equal(again.status, 200);
+    const againBody = again.body as { added: number; planned: number; jobs: unknown[] };
+    assert.equal(againBody.added, 0);
+    assert.equal(againBody.planned, body.planned);
+    assert.equal(againBody.jobs.length, body.planned);
+    const queueAgain = JSON.parse(await readFile(path.join(root, "queue.json"), "utf8")) as { jobs: unknown[] };
+    assert.equal(queueAgain.jobs.length, body.planned);
+  });
+
+  it("computes a plan when plan.json is missing and keeps an explicit selection", async () => {
+    const missingRoot = await mkdtemp(path.join(tmpdir(), "ia-from-plan-missing-"));
+    await initArmory(missingRoot);
+    await rm(path.join(missingRoot, "plan.json"));
+    const missing = await handleApi(missingRoot, "POST", "/api/queue/add", new URLSearchParams(), { from_plan: true });
+    assert.equal(missing.status, 200);
+    const missingQueue = JSON.parse(await readFile(path.join(missingRoot, "queue.json"), "utf8")) as { jobs: unknown[] };
+    const missingPlan = JSON.parse(await readFile(path.join(missingRoot, "plan.json"), "utf8")) as { selected: unknown[] };
+    assert.ok(missingQueue.jobs.length > 0);
+    assert.equal(missingPlan.selected.length, missingQueue.jobs.length);
+
+    const savedRoot = await mkdtemp(path.join(tmpdir(), "ia-from-plan-saved-"));
+    await initArmory(savedRoot);
+    const posted = await handleApi(savedRoot, "POST", "/api/plan", new URLSearchParams(), {
+      preset: "12gb",
+      budget: "5tb",
+      masters: "keep",
+    });
+    assert.equal(posted.status, 200);
+    const full = JSON.parse(await readFile(path.join(savedRoot, "plan.json"), "utf8")) as { selected: Array<{ id: string }> };
+    assert.ok(full.selected.length > 1);
+    const only = full.selected[0];
+    assert.ok(only);
+    full.selected = [only];
+    await writeFile(path.join(savedRoot, "plan.json"), `${JSON.stringify(full, null, 2)}\n`);
+    const kept = await handleApi(savedRoot, "POST", "/api/queue/add", new URLSearchParams(), { from_plan: true });
+    const keptBody = kept.body as { added: number; planned: number; jobs: Array<{ catalog_id: string | null }> };
+    assert.equal(keptBody.planned, 1);
+    assert.equal(keptBody.added, 1);
+    assert.equal(keptBody.jobs[0]?.catalog_id, only.id);
+    const still = JSON.parse(await readFile(path.join(savedRoot, "plan.json"), "utf8")) as { selected: unknown[] };
+    assert.equal(still.selected.length, 1);
   });
 });

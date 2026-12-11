@@ -23,15 +23,34 @@
     jobs: Array<{ id: string; catalog_id: string | null; commands: string[]; preflight: string[] }>;
   }
 
+  interface QueueAddResult extends QueueFile {
+    added: number;
+    planned: number;
+  }
+
   let queue = $state<QueueFile | null>(null);
   let dry = $state<DryRun | null>(null);
   let error = $state("");
+  let notice = $state("");
   let confirm = $state(false);
   let busy = $state(false);
   let catalogId = $state("");
+  let revision = 0;
+
+  function planStatus(added: number, planned: number): string {
+    if (planned === 0) return "No items selected in the current plan.";
+    if (added === 0) {
+      return planned === 1
+        ? "All 1 planned item is already in the queue."
+        : `All ${planned} planned items are already in the queue.`;
+    }
+    return added === 1 ? "Added 1 job from the current plan." : `Added ${added} jobs from the current plan.`;
+  }
 
   async function load(): Promise<void> {
-    queue = await api<QueueFile>("/api/queue");
+    const ticket = revision;
+    const next = await api<QueueFile>("/api/queue");
+    if (ticket === revision) queue = next;
   }
 
   onMount(async () => {
@@ -43,19 +62,32 @@
   });
 
   async function addOne(): Promise<void> {
+    revision += 1;
     error = "";
+    notice = "";
+    const id = catalogId.trim();
+    if (!id) {
+      error = "Enter a catalog id.";
+      return;
+    }
     try {
-      queue = await api<QueueFile>("/api/queue/add", { method: "POST", body: JSON.stringify({ id: catalogId }) });
+      const body = await api<QueueAddResult>("/api/queue/add", { method: "POST", body: JSON.stringify({ id }) });
+      queue = body;
       catalogId = "";
+      notice = body.added === 1 ? "Added 1 job." : `Added ${body.added} jobs.`;
     } catch (err) {
       error = err instanceof Error ? err.message : String(err);
     }
   }
 
   async function addPlan(): Promise<void> {
+    revision += 1;
     error = "";
+    notice = "";
     try {
-      queue = await api<QueueFile>("/api/queue/add", { method: "POST", body: JSON.stringify({ from_plan: true }) });
+      const body = await api<QueueAddResult>("/api/queue/add", { method: "POST", body: JSON.stringify({ from_plan: true }) });
+      queue = body;
+      notice = planStatus(body.added, body.planned);
     } catch (err) {
       error = err instanceof Error ? err.message : String(err);
     }
@@ -75,6 +107,7 @@
       error = "Tick confirm before starting. Start is the only action that downloads.";
       return;
     }
+    revision += 1;
     busy = true;
     error = "";
     try {
@@ -88,9 +121,11 @@
   }
 
   async function pause(): Promise<void> {
+    revision += 1;
     queue = await api<QueueFile>("/api/queue/pause", { method: "POST", body: "{}" });
   }
   async function resume(): Promise<void> {
+    revision += 1;
     queue = await api<QueueFile>("/api/queue/resume", { method: "POST", body: "{}" });
   }
 </script>
@@ -114,6 +149,7 @@
   <button class="btn" onclick={pause}>Pause</button>
   <button class="btn" onclick={resume}>Resume</button>
 </div>
+{#if notice}<p class="notice" role="status">{notice}</p>{/if}
 <div class="controls">
   <label class="check"><input type="checkbox" bind:checked={confirm} /> confirm: I want these files written into the armory</label>
   <button class="btn primary" disabled={busy || !confirm} onclick={start}>{busy ? "Working…" : "Start"}</button>
