@@ -10,9 +10,12 @@
     "node": ">=20"
   },
   "scripts": {
+    "dev": "node scripts/dev.mjs",
+    "serve": "node packages/cli/dist/main.js serve",
+    "preview": "pnpm --filter @ia/web run preview",
     "build": "pnpm --filter @ia/core run build && pnpm --filter @ia/cli run build && pnpm --filter @ia/web run build",
     "typecheck": "pnpm --filter @ia/core run typecheck && pnpm --filter @ia/cli run typecheck && pnpm --filter @ia/web run typecheck",
-    "test": "pnpm --filter @ia/core run test",
+    "test": "pnpm --filter @ia/core run test && node --test scripts/dev.test.js",
     "test:cli": "pnpm --filter @ia/cli run test",
     "ia": "node packages/cli/dist/main.js"
   }
