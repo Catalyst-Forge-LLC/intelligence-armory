@@ -1,5 +1,7 @@
 # Intelligence Armory
 
+<img src="design/logo/lockup-badge.svg" width="280" alt="" />
+
 Intelligence Armory (`ia`) is a local, offline-first tool for keeping a personal archive of open-weights models and the runtimes that run them. It answers four questions from plain files on disk: what is already here, what is worth keeping for this machine, did the bytes arrive intact, and can the stack still be installed if the upstream disappears.
 
 It does not host models, run chat, fine-tune, quantize, or delete anything it finds. Duplicate cleanup is reported. Downloads go only into the armory root, and only when you ask.
