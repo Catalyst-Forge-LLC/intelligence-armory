@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import { spawn, spawnSync } from "node:child_process";
-import { existsSync, realpathSync } from "node:fs";
+import { existsSync, realpathSync, watch } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -10,6 +10,17 @@ const isWindows = process.platform === "win32";
 /** @type {Set<{ child: import("node:child_process").ChildProcess, group: boolean }>} */
 const children = new Set();
 let shuttingDown = false;
+/** True while the API child is being replaced so its exit does not stop Vite. */
+let replacingApi = false;
+/** @type {{ child: import("node:child_process").ChildProcess, group: boolean } | null} */
+let apiService = null;
+
+/** TypeScript sources that compile into the API `pnpm dev` actually runs. */
+export function isServerSource(filename) {
+  if (!filename) return false;
+  const base = filename.split(/[/\\]/).pop() ?? filename;
+  return base.endsWith(".ts") && !base.endsWith(".d.ts");
+}
 
 /**
  * @param {string} host
@@ -166,8 +177,9 @@ function run(label, command, args, options) {
  * @param {string} command
  * @param {string[]} args
  * @param {{ cwd: string, env?: NodeJS.ProcessEnv }} options
+ * @param {{ restartable?: boolean }} behavior
  */
-function spawnService(name, command, args, options) {
+function spawnService(name, command, args, options, behavior = {}) {
   const group = !isWindows;
   const child = spawn(command, args, {
     cwd: options.cwd,
@@ -178,16 +190,36 @@ function spawnService(name, command, args, options) {
   });
   const record = { child, group };
   children.add(record);
+  if (behavior.restartable) apiService = record;
   child.on("error", (error) => {
     process.stderr.write(`${name}: ${error.message}\n`);
     void shutdown(1);
   });
   child.on("exit", (code, signal) => {
-    if (shuttingDown) return;
+    children.delete(record);
+    if (apiService === record) apiService = null;
+    if (shuttingDown || (behavior.restartable && replacingApi)) return;
     process.stderr.write(`${name} exited (${signal ?? code})\n`);
     void shutdown(code === 0 ? 0 : (code ?? 1));
   });
   return child;
+}
+
+/**
+ * @param {{ child: import("node:child_process").ChildProcess, group: boolean }} record
+ */
+async function waitForExit(record) {
+  const deadline = Date.now() + 4000;
+  while (Date.now() < deadline) {
+    if (record.child.exitCode !== null || record.child.signalCode !== null) return;
+    await new Promise((resolve) => setTimeout(resolve, 50));
+  }
+  killRecord(record, "SIGKILL");
+  const forced = Date.now() + 2000;
+  while (Date.now() < forced) {
+    if (record.child.exitCode !== null || record.child.signalCode !== null) return;
+    await new Promise((resolve) => setTimeout(resolve, 50));
+  }
 }
 
 /**
@@ -239,17 +271,20 @@ async function main() {
     IA_API_ORIGIN: origin,
   };
 
-  process.stderr.write("Building @ia/core and @ia/cli\n");
   const tsc = packageBin(path.join(repoRoot, "packages/core"), path.join("typescript", "bin", "tsc"));
-  await run("build @ia/core", process.execPath, [tsc, "-p", path.join(repoRoot, "packages/core", "tsconfig.json")], {
-    cwd: repoRoot,
-    env,
-  });
   const tscCli = packageBin(path.join(repoRoot, "packages/cli"), path.join("typescript", "bin", "tsc"));
-  await run("build @ia/cli", process.execPath, [tscCli, "-p", path.join(repoRoot, "packages/cli", "tsconfig.json")], {
-    cwd: repoRoot,
-    env,
-  });
+  const buildServer = async () => {
+    process.stderr.write("Building @ia/core and @ia/cli\n");
+    await run("build @ia/core", process.execPath, [tsc, "-p", path.join(repoRoot, "packages/core", "tsconfig.json")], {
+      cwd: repoRoot,
+      env,
+    });
+    await run("build @ia/cli", process.execPath, [tscCli, "-p", path.join(repoRoot, "packages/cli", "tsconfig.json")], {
+      cwd: repoRoot,
+      env,
+    });
+  };
+  await buildServer();
   if (shuttingDown) return;
 
   const armoryRoot = resolveDevRoot({
@@ -273,7 +308,7 @@ async function main() {
   await run("svelte-kit sync", process.execPath, [svelteKit, "sync"], { cwd: webDir, env });
   if (shuttingDown) return;
 
-  const api = spawnService("api", process.execPath, [
+  const apiArgs = [
     cli,
     "serve",
     "--api-only",
@@ -283,7 +318,9 @@ async function main() {
     String(port),
     "--root",
     armoryRoot,
-  ], { cwd: repoRoot, env });
+  ];
+  const startApi = () => spawnService("api", process.execPath, apiArgs, { cwd: repoRoot, env }, { restartable: true });
+  let api = startApi();
   await waitForHttp(`${origin}/api/health`, api);
   if (shuttingDown) return;
 
@@ -297,6 +334,63 @@ async function main() {
     String(webPort),
     "--strictPort",
   ], { cwd: webDir, env });
+
+  let reloadTimer;
+  let rebuilding = false;
+  let reloadQueued = false;
+  const reloadApi = async () => {
+    if (shuttingDown) return;
+    if (rebuilding) {
+      reloadQueued = true;
+      return;
+    }
+    rebuilding = true;
+    try {
+      await buildServer();
+      if (shuttingDown) return;
+      const previous = apiService;
+      replacingApi = true;
+      if (previous) {
+        killRecord(previous, "SIGTERM");
+        await waitForExit(previous);
+      }
+      replacingApi = false;
+      if (shuttingDown) return;
+      process.stderr.write("Restarting API\n");
+      api = startApi();
+      await waitForHttp(`${origin}/api/health`, api);
+      process.stderr.write("API restarted\n");
+    } catch (error) {
+      replacingApi = false;
+      if (!shuttingDown) {
+        process.stderr.write(`API reload failed: ${error instanceof Error ? error.message : String(error)}\n`);
+      }
+    } finally {
+      rebuilding = false;
+      if (reloadQueued && !shuttingDown) {
+        reloadQueued = false;
+        void reloadApi();
+      }
+    }
+  };
+  const scheduleReload = () => {
+    clearTimeout(reloadTimer);
+    reloadTimer = setTimeout(() => {
+      void reloadApi();
+    }, 300);
+  };
+  for (const dir of [path.join(repoRoot, "packages", "core", "src"), path.join(repoRoot, "packages", "cli", "src")]) {
+    try {
+      watch(dir, { recursive: true }, (_event, filename) => {
+        const name = filename == null ? "" : String(filename);
+        if (!isServerSource(name)) return;
+        process.stderr.write(`API source changed (${name}). Rebuilding.\n`);
+        scheduleReload();
+      });
+    } catch (error) {
+      process.stderr.write(`Not watching ${dir}: ${error instanceof Error ? error.message : String(error)}\n`);
+    }
+  }
 }
 
 function invokedDirectly() {

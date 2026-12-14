@@ -52,7 +52,7 @@ pnpm ia init --root ~/IntelligenceArmory
 pnpm dev
 ```
 
-`pnpm dev` builds `@ia/core` and `@ia/cli`, then starts the local API and the `@ia/web` Vite dev server. The API listens on `127.0.0.1:7788`. Vite listens on `127.0.0.1:5173` and proxies `/api` to that API, so the UI hot-reloads against live endpoints. Ctrl+C stops both processes.
+`pnpm dev` builds `@ia/core` and `@ia/cli`, then starts the local API and the `@ia/web` Vite dev server. The API listens on `127.0.0.1:7788`. Vite listens on `127.0.0.1:5173` and proxies `/api` to that API, so the UI hot-reloads against live endpoints. Saving a file under `packages/core/src` or `packages/cli/src` rebuilds those packages and restarts the API, which is what `ia serve` actually runs. Ctrl+C stops both processes.
 
 `IA_HOST` and `IA_PORT` change the API bind. `IA_WEB_HOST` and `IA_WEB_PORT` change the Vite bind. `IA_ROOT` selects the armory directory. When `IA_ROOT` is unset and no `armory.json` is found above the working directory, `pnpm dev` initializes a gitignored armory at `.ia-dev/`.
 

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import path from "node:path";
 import { describe, it } from "node:test";
-import { formatOrigin, parsePort, resolveDevRoot } from "./dev.mjs";
+import { formatOrigin, isServerSource, parsePort, resolveDevRoot } from "./dev.mjs";
 
 describe("dev root", () => {
   it("uses IA_ROOT when it is set", () => {
@@ -51,5 +51,16 @@ describe("dev urls", () => {
     assert.throws(() => parsePort("IA_PORT", "nope", 7788), /IA_PORT/);
     assert.throws(() => parsePort("IA_PORT", "0", 7788), /IA_PORT/);
     assert.throws(() => parsePort("IA_PORT", "70000", 7788), /IA_PORT/);
+  });
+});
+
+describe("dev server watch", () => {
+  it("reloads the API for TypeScript sources and ignores everything else", () => {
+    assert.equal(isServerSource("api.ts"), true);
+    assert.equal(isServerSource("src\\serve.ts"), true);
+    assert.equal(isServerSource("routes/verify.ts"), true);
+    assert.equal(isServerSource("api.d.ts"), false);
+    assert.equal(isServerSource("api.js"), false);
+    assert.equal(isServerSource(""), false);
   });
 });
