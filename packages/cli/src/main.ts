@@ -4,21 +4,32 @@ import path from "node:path";
 import {
   addCatalogJob,
   addFromPlan,
+  addPackJobs,
   diffCatalog,
+  diffPacks,
   dryRun,
   exportScript,
   filterInventory,
   findArmoryRoot,
   findItem,
+  findPack,
   fitReport,
+  formatBytes,
   handleMcpMessage,
   initArmory,
   resolveQueuePlan,
   loadArmory,
   makePlan,
+  makePackPlan,
   mergeCatalog,
+  modelSelectionBytes,
+  openPacks,
+  packDownloadFiles,
+  PACK_TIER_LABEL,
+  parsePacks,
   parseBytes,
   parseCatalog,
+  parsePackTier,
   pauseQueue,
   queueStatus,
   readCatalog,
@@ -28,6 +39,7 @@ import {
   scan,
   startQueue,
   syncCatalog,
+  syncPacks,
   recordBaseline,
   verifyArmory,
   verifySummary,
@@ -35,8 +47,11 @@ import {
   type InventoryFile,
   type JsonRpc,
   type MastersMode,
+  type PackItem,
+  type PackPlanFile,
   type PlanFile,
   type PresetId,
+  type QueueJob,
   type SortMode,
 } from "@ia/core";
 import { flagString, parseArgs } from "./args.js";
@@ -51,6 +66,10 @@ const HELP = `Intelligence Armory (ia) — local archive for open weights.
   ia fit <gb> --json
   ia catalog diff [--file feed.json]
   ia catalog sync --file feed.json [--sig file] [--public-key file] [--accept]
+  ia packs list [--tier K0] [--json]
+  ia packs plan --tier K0 [--budget 8tb] [--json]
+  ia packs queue --tier K0 | <id> [--dry-run] [--json]
+  ia packs sync --file feed.json [--sig file] [--public-key file] [--accept]
   ia queue add <id> | ia queue add --from-plan
   ia queue status --json
   ia queue start [--dry-run]
@@ -142,6 +161,10 @@ async function run(command: string, args: string[], flags: Record<string, string
     await catalogCommand(root, args[0] ?? "diff", flags, json);
     return;
   }
+  if (command === "packs") {
+    await packsCommand(root, args[0] ?? "list", args.slice(1), flags, json);
+    return;
+  }
   if (command === "queue") {
     const code = await queueCommand(root, args[0] ?? "status", args.slice(1), flags, json);
     if (code) process.exitCode = code;
@@ -230,6 +253,149 @@ async function catalogCommand(root: string, sub: string, flags: Record<string, s
     return;
   }
   throw new Error("ia catalog expects sync or diff");
+}
+
+async function packsCommand(root: string, sub: string, args: string[], flags: Record<string, string | boolean>, json: boolean): Promise<void> {
+  const opened = await openPacks(root);
+  if (sub === "list") {
+    const tier = flagString(flags, "tier");
+    const items = tier ? opened.packs.items.filter((item) => item.tier === parsePackTier(tier)) : opened.packs.items;
+    const body = { schema: opened.packs.schema, version: opened.packs.version, source: opened.source, tier: tier ? parsePackTier(tier) : null, items };
+    emit(json, body, formatPackList(items, opened.source));
+    return;
+  }
+  if (sub === "plan") {
+    const requested = flagString(flags, "tier") ?? args[0];
+    if (!requested) throw new Error("ia packs plan requires --tier K0");
+    const tier = parsePackTier(requested);
+    const plan = await buildPackPlan(root, opened.packs, tier, flags);
+    emit(json, plan, formatPackPlan(plan));
+    return;
+  }
+  if (sub === "queue") {
+    const tierFlag = flagString(flags, "tier");
+    const id = args[0];
+    if (!tierFlag && !id) throw new Error("ia packs queue --tier K0, or ia packs queue <pack-id>");
+    if (tierFlag && id) throw new Error("Pass a tier or a pack id, not both");
+    const config = await loadArmory(root);
+    let chosen: PackItem[] = [];
+    let deferred = 0;
+    let plan: PackPlanFile | null = null;
+    if (tierFlag) {
+      plan = await buildPackPlan(root, opened.packs, parsePackTier(tierFlag), flags);
+      const ids = new Set(plan.selected.map((row) => row.id));
+      chosen = opened.packs.items.filter((item) => ids.has(item.id));
+      deferred = plan.deferred.length;
+    } else {
+      const item = findPack(opened.packs, id!);
+      if (!item) throw new Error(`Unknown pack id ${id}`);
+      chosen = [item];
+    }
+    const queue = await readQueue(root);
+    const added: QueueJob[] = [];
+    let skipped = 0;
+    for (const item of chosen) {
+      const expect = item.source.type === "http"
+        ? packDownloadFiles(item).length
+        : item.source.type === "git"
+          ? (item.source.git?.length ?? 0)
+          : 1;
+      const jobs = addPackJobs(queue, root, item);
+      skipped += expect - jobs.length;
+      added.push(...jobs);
+    }
+    const preview = added.flatMap((job) => job.commands);
+    if (flags["dry-run"] === true) {
+      const token = Boolean(process.env.HF_TOKEN || process.env.HUGGING_FACE_HUB_TOKEN);
+      const queued = { ...queue, jobs: added };
+      const checked = dryRun(root, queued, { freeBytes: null, reserveBytes: config.budget.reserve_bytes, hfToken: token });
+      const lines = [...preview];
+      for (const job of checked.jobs) {
+        for (const error of job.preflight) lines.push(`# ${error}`);
+      }
+      emit(json, { added: added.map(jobView), deferred, plan, dry_run: checked }, lines.length ? lines.join("\n") : "Nothing new to queue");
+      return;
+    }
+    await writeJson(path.join(root, "queue.json"), queue);
+    const summary = `Queued ${added.length} ${added.length === 1 ? "job" : "jobs"}` +
+      (skipped ? `, ${skipped} already queued` : "") +
+      (deferred ? `, ${deferred} packs left out of the tier by the disk budget` : "");
+    emit(json, { added: added.map(jobView), deferred, plan, queue: queueStatus(queue) }, summary);
+    return;
+  }
+  if (sub === "diff" || sub === "sync") {
+    await packsSyncCommand(root, sub, opened.packs, flags, json);
+    return;
+  }
+  throw new Error("ia packs expects list, plan, queue, diff, or sync");
+}
+
+async function buildPackPlan(root: string, packs: Awaited<ReturnType<typeof openPacks>>["packs"], tier: ReturnType<typeof parsePackTier>, flags: Record<string, string | boolean>): Promise<PackPlanFile> {
+  const config = await loadArmory(root);
+  const budget = flagString(flags, "budget");
+  const budgetBytes = budget ? parseBytes(budget) : config.budget.bytes;
+  const model = await modelSelectionBytes(root);
+  return makePackPlan(packs, {
+    tier,
+    budgetBytes,
+    modelSelectedBytes: model.bytes,
+    modelPreset: model.preset,
+    modelPlan: model.source,
+  });
+}
+
+async function packsSyncCommand(root: string, sub: string, current: Awaited<ReturnType<typeof openPacks>>["packs"], flags: Record<string, string | boolean>, json: boolean): Promise<void> {
+  const file = flagString(flags, "file");
+  if (sub === "diff") {
+    const next = file ? parsePacks(await readFile(file, "utf8")) : current;
+    const diff = diffPacks(current, next);
+    emit(json, diff, `${diff.added.length} added, ${diff.removed.length} removed, ${diff.changed.length} changed`);
+    return;
+  }
+  if (!file) throw new Error("ia packs sync requires --file <packs.json>");
+  const nextText = await readFile(file, "utf8");
+  const signature = flagString(flags, "sig") ? await readFile(flagString(flags, "sig")!, "utf8") : null;
+  const publicKey = flagString(flags, "public-key") ? await readFile(flagString(flags, "public-key")!, "utf8") : null;
+  const config = await loadArmory(root);
+  const trust = publicKey ? "pinned-key" : (config.catalogs[0]?.trust ?? "unsigned");
+  const result = await syncPacks({
+    current,
+    nextText,
+    signatureB64: signature?.trim() ?? null,
+    publicKeyPem: publicKey,
+    trust: trust === "bundled" && publicKey ? "pinned-key" : trust,
+    accept: flags.accept === true,
+    destFile: flags.accept === true ? path.join(root, "packs.json") : undefined,
+  });
+  emit(json, result, result.reason);
+  if (!result.accepted && trust === "pinned-key" && result.reason.includes("signature")) process.exitCode = 1;
+}
+
+function jobView(job: QueueJob): { id: string; pack_id: string | null; target: string; kind: string; commands: string[] } {
+  return { id: job.id, pack_id: job.pack_id ?? null, target: job.target, kind: job.kind, commands: job.commands };
+}
+
+function formatPackList(items: PackItem[], source: "armory" | "bundled"): string {
+  const lines = items.map((item) => `${item.tier}  ${formatBytes(item.bytes).padStart(12)}  ${item.id}  ${item.name}`);
+  const total = items.reduce((sum, item) => sum + item.bytes, 0);
+  lines.push(`${items.length} packs, ${formatBytes(total)}`);
+  if (source === "bundled") lines.push("Using the bundled packs catalog. ia init copies packs.json into the armory.");
+  return `${lines.join("\n")}\n`;
+}
+
+function formatPackPlan(plan: PackPlanFile): string {
+  const lines = [`${plan.tier} ${PACK_TIER_LABEL[plan.tier]}`];
+  for (const row of plan.selected) lines.push(`  ${formatBytes(row.bytes).padStart(12)}  ${row.tier}  ${row.id}  ${row.name}`);
+  if (plan.replaced.length) {
+    lines.push(`Replaced: ${plan.replaced.map((row) => `${row.id} (${row.by})`).join(", ")}`);
+  }
+  lines.push(`Knowledge ${formatBytes(plan.totals.selected_bytes)} across ${plan.selected.length} packs`);
+  if (plan.deferred.length) lines.push(`Deferred ${formatBytes(plan.totals.deferred_bytes)} (${plan.deferred.length} over the space left)`);
+  const origin = plan.model_plan === "saved" ? "saved" : "computed";
+  lines.push(
+    `With the model plan (${formatBytes(plan.model_selected_bytes)}, ${plan.model_preset}, ${origin}): ${formatBytes(plan.totals.combined_bytes)} of ${formatBytes(plan.budget_bytes)}, ${formatBytes(plan.totals.free_bytes)} free`,
+  );
+  return `${lines.join("\n")}\n`;
 }
 
 async function queueCommand(root: string, sub: string, args: string[], flags: Record<string, string | boolean>, json: boolean): Promise<number> {

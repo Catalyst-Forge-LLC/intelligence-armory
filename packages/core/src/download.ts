@@ -133,8 +133,44 @@ function fetchStream(url: string, headers: Record<string, string>, signal?: Abor
   });
 }
 
-export async function hashFile(file: string): Promise<string> {
-  const hash = createHash("sha256");
+export async function hashFile(file: string, algorithm: "sha256" | "md5" = "sha256"): Promise<string> {
+  const hash = createHash(algorithm);
   await pipeline(createReadStream(file), hash);
   return hash.digest("hex");
+}
+
+/** First sha256 (64 hex) or md5 (32 hex) token in a publisher checksum file. */
+export function publishedChecksumHex(text: string): string | null {
+  const tokens = text.trim().toLowerCase().split(/\s+/);
+  const sha256 = tokens.find((token) => /^[a-f0-9]{64}$/.test(token));
+  if (sha256) return sha256;
+  return tokens.find((token) => /^[a-f0-9]{32}$/.test(token)) ?? null;
+}
+
+/** Fetch a small text body, such as a `.sha256` or `.md5` sidecar. */
+export async function fetchText(url: string, signal?: AbortSignal): Promise<string> {
+  const response = await fetchStream(url, {}, signal);
+  if (response.status !== 200) {
+    response.stream.destroy();
+    throw new Error(`Download failed for ${url}: HTTP ${response.status}`);
+  }
+  const chunks: Buffer[] = [];
+  let total = 0;
+  try {
+    for await (const chunk of response.stream) {
+      if (signal?.aborted) throw new DownloadPaused(total);
+      const buf = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk as Uint8Array);
+      total += buf.length;
+      if (total > 1_000_000) {
+        response.stream.destroy();
+        throw new Error(`checksum file at ${url} is larger than 1 MB`);
+      }
+      chunks.push(buf);
+    }
+  } catch (error) {
+    if (signal?.aborted) throw new DownloadPaused(total);
+    throw error;
+  }
+  if (signal?.aborted) throw new DownloadPaused(total);
+  return Buffer.concat(chunks).toString("utf8");
 }

@@ -1,12 +1,13 @@
 import { spawn, type ChildProcess } from "node:child_process";
-import { lstat, readdir } from "node:fs/promises";
+import { lstat, mkdir, readdir } from "node:fs/promises";
 import { statfs } from "node:fs/promises";
 import net from "node:net";
 import path from "node:path";
 import type { Readable } from "node:stream";
 import { commandsForItem, shellJoin, targetForItem } from "./commands.js";
-import { DownloadPaused, downloadFile } from "./download.js";
+import { DownloadPaused, downloadFile, fetchText, hashFile, publishedChecksumHex } from "./download.js";
 import { nowIso, writeJson } from "./jsonfile.js";
+import { rsyncPlatformError } from "./packs.js";
 import { insideRoot, relForward } from "./paths.js";
 import type { CatalogFile, CatalogItem, QueueFile, QueueJob } from "./types.js";
 import { QUEUE_SCHEMA } from "./types.js";
@@ -35,6 +36,8 @@ export function preflight(
   if (job.gated && !opts.hfToken) {
     errors.push("gated repo: run `hf auth login` and accept the license on Hugging Face before this download can succeed");
   }
+  const rsyncError = job.kind === "rsync" ? rsyncPlatformError(process.platform) : null;
+  if (rsyncError) errors.push(rsyncError);
   if (opts.freeBytes != null && job.bytes_expected != null && job.bytes_expected > 0) {
     const need = job.bytes_expected + opts.reserveBytes;
     if (opts.freeBytes < need) {
@@ -141,6 +144,8 @@ export interface SpawnObserver {
 export interface Runner {
   spawn(argv: string[], env: Record<string, string>, cwd: string, observer?: SpawnObserver): Promise<number>;
   download: typeof downloadFile;
+  /** Sidecar checksum fetch. Defaults to a real HTTP GET. */
+  fetchText?: (url: string, signal?: AbortSignal) => Promise<string>;
 }
 
 /** Pause asked the active command to stop. Partial files stay on disk. */
@@ -411,6 +416,7 @@ function collectStream(stream: Readable | null, onLine: (line: string) => void):
 export function defaultRunner(): Runner {
   return {
     download: downloadFile,
+    fetchText,
     spawn(argv, env, cwd, observer) {
       const serve = argv[0] === "ollama" && argv[1] === "serve";
       if (serve) {
@@ -614,6 +620,24 @@ export async function startQueue(opts: {
   return { started, skipped, failed };
 }
 
+async function verifyPublishedChecksum(
+  job: QueueJob,
+  dest: string,
+  sha256: string,
+  runner: Runner,
+  signal: AbortSignal,
+): Promise<void> {
+  const url = job.sha256_url || job.md5_url;
+  if (!url) return;
+  const body = await (runner.fetchText ?? fetchText)(url, signal);
+  const expected = publishedChecksumHex(body);
+  if (!expected) throw new Error(`checksum file at ${url} did not contain a sha256 or md5`);
+  const actual = expected.length === 64 ? sha256.toLowerCase() : await hashFile(dest, "md5");
+  if (actual !== expected) {
+    throw new Error(`checksum mismatch for ${job.target}: expected ${expected}, got ${actual}`);
+  }
+}
+
 async function runJob(root: string, job: QueueJob, runner: Runner, note: () => void): Promise<void> {
   const slot: RunningSlot = { abort: new AbortController(), kill: null };
   running.set(job.id, slot);
@@ -628,6 +652,7 @@ async function runJob(root: string, job: QueueJob, runner: Runner, note: () => v
     note();
   };
   try {
+    await mkdir(path.dirname(path.join(root, job.target)), { recursive: true });
     if (job.kind === "http") {
       if (!job.url) throw new Error("http job is missing a url");
       const dest = path.join(root, job.target);
@@ -640,6 +665,7 @@ async function runJob(root: string, job: QueueJob, runner: Runner, note: () => v
         },
       });
       job.bytes_downloaded = result.bytes;
+      await verifyPublishedChecksum(job, dest, result.sha256, runner, slot.abort.signal);
       await appendManifest(root, [{ absolute: dest }]);
       return;
     }

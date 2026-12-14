@@ -6,6 +6,9 @@ export const INVENTORY_SCHEMA = "ia.inventory/1" as const;
 export const PLAN_SCHEMA = "ia.plan/1" as const;
 export const QUEUE_SCHEMA = "ia.queue/1" as const;
 export const LOCAL_CATALOG_SCHEMA = "ia.catalog.local/1" as const;
+export const PACKS_SCHEMA = "ia.packs/1" as const;
+export const LOCAL_PACKS_SCHEMA = "ia.packs.local/1" as const;
+export const PACK_PLAN_SCHEMA = "ia.packs.plan/1" as const;
 
 export type Kind = "model" | "runtime" | "repo" | "note";
 export type Role = "master" | "run-copy" | "runtime" | "repo" | "note";
@@ -92,6 +95,116 @@ export interface LocalCatalog {
   hidden: string[];
   overrides: Record<string, Partial<CatalogItem>>;
   items: CatalogItem[];
+}
+
+export type PackKind = "zim" | "docset" | "dataset" | "git-mirror" | "pmtiles" | "dump" | "doc-bundle";
+export type PackTier = "K0" | "K1" | "K2" | "K3";
+export type PackUse = "reference" | "rag" | "training" | "code" | "maps";
+export type PackSourceType = "http" | "rsync" | "hf" | "git";
+export type PackResolution = "directory" | "latest" | "pinned";
+
+export interface PackFile {
+  name: string;
+  url: string;
+  bytes: number;
+  sha256_url?: string;
+  md5_url?: string;
+}
+
+export interface PackSource {
+  type: PackSourceType;
+  url?: string;
+  sha256_url?: string;
+  md5_url?: string;
+  /** Publisher directory the dated name was chosen from. */
+  directory?: string;
+  /** Filename prefix. `pickLatestName` keeps the greatest snapshot token. */
+  match?: string;
+  files?: PackFile[];
+  /** rsync module, for example `gutenberg.pglaf.org::gutenberg`. */
+  rsync?: string;
+  repo?: string;
+  revision?: string;
+  include?: string[];
+  gated?: boolean;
+  git?: Array<{ url: string; name: string }>;
+}
+
+export interface PackLicense {
+  id: string;
+  review: boolean;
+  attribution?: string;
+}
+
+export interface PackProvenance {
+  publisher: string;
+  source_url: string;
+  resolution: PackResolution;
+  /** Publisher checksum that is not sha256 or md5, such as `blake3:<hex>`. */
+  checksum?: string;
+  note?: string;
+}
+
+export interface PackItem {
+  id: string;
+  kind: PackKind;
+  name: string;
+  tier: PackTier;
+  use: PackUse[];
+  source: PackSource;
+  bytes: number;
+  bytes_estimated: boolean;
+  snapshot: string | null;
+  /** Pack replaced when this one is selected. The chain is followed, so K2 drops both the K1 pack and the K0 pack it replaced. */
+  supersedes: string | null;
+  license: PackLicense;
+  provenance: PackProvenance;
+  serves: string[];
+  notes?: string;
+  checked: string;
+}
+
+export interface PacksFile {
+  schema: typeof PACKS_SCHEMA;
+  version: string;
+  title?: string;
+  items: PackItem[];
+}
+
+export interface LocalPacks {
+  schema: typeof LOCAL_PACKS_SCHEMA;
+  hidden: string[];
+  overrides: Record<string, Partial<PackItem>>;
+  items: PackItem[];
+}
+
+export interface PackPlanRef {
+  id: string;
+  name: string;
+  tier: PackTier;
+  bytes: number;
+  reason: string;
+}
+
+export interface PackPlanFile {
+  schema: typeof PACK_PLAN_SCHEMA;
+  tier: PackTier;
+  budget_bytes: number;
+  model_selected_bytes: number;
+  model_preset: string;
+  model_plan: "saved" | "computed";
+  /** Bytes left after the model plan. Packs are fit into this, not into the raw drive budget. */
+  knowledge_budget_bytes: number;
+  selected: PackPlanRef[];
+  deferred: PackPlanRef[];
+  replaced: Array<{ id: string; by: string }>;
+  totals: {
+    selected_bytes: number;
+    deferred_bytes: number;
+    combined_bytes: number;
+    free_bytes: number;
+  };
+  created_at: string;
 }
 
 export interface ArmoryConfig {
@@ -193,7 +306,7 @@ export interface PlanFile {
 }
 
 export type JobState = "queued" | "running" | "paused" | "done" | "failed";
-export type JobKind = "hf" | "ollama" | "git" | "release" | "pip" | "http";
+export type JobKind = "hf" | "ollama" | "git" | "release" | "pip" | "http" | "rsync";
 
 export interface QueueJob {
   id: string;
@@ -210,6 +323,10 @@ export interface QueueJob {
   env: Record<string, string>;
   url?: string;
   filename?: string;
+  /** Set when the job came from packs.json. Model jobs leave this empty. */
+  pack_id?: string | null;
+  sha256_url?: string;
+  md5_url?: string;
   gated: boolean;
   /** Latest non-empty stdout or stderr line from the active command. */
   last_output?: string | null;

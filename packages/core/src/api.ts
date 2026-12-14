@@ -3,6 +3,7 @@ import { loadArmory, readLocal, readQueue } from "./armory.js";
 import { diffCatalog, mergeCatalog, readCatalog } from "./catalog.js";
 import { readJson, writeJson } from "./jsonfile.js";
 import { findItem, fitReport, makePlan } from "./plan.js";
+import { makePackPlan, openPacks, parsePackTier } from "./packs.js";
 import {
   addCatalogJob,
   addFromPlan,
@@ -170,7 +171,38 @@ async function dispatch(root: string, method: string, pathname: string, search: 
     const catalog = await merged(root);
     return { status: 200, body: diffCatalog(catalog, catalog) };
   }
+  if (method === "GET" && pathname === "/api/packs") {
+    return { status: 200, body: (await openPacks(root)).packs };
+  }
+  if (method === "GET" && pathname === "/api/packs/plan") {
+    const tier = parsePackTier(search.get("tier") ?? "K0");
+    const { packs } = await openPacks(root);
+    const config = await loadArmory(root);
+    const budget = search.get("budget");
+    const budgetBytes = budget ? parseBytes(budget) : config.budget.bytes;
+    const model = await modelSelectionBytes(root);
+    return {
+      status: 200,
+      body: makePackPlan(packs, {
+        tier,
+        budgetBytes,
+        modelSelectedBytes: model.bytes,
+        modelPreset: model.preset,
+        modelPlan: model.source,
+      }),
+    };
+  }
   return { status: 404, body: { error: `No route ${method} ${pathname}` } };
+}
+
+/** Saved plan.json selection, or the active preset computed in memory when that selection is empty. */
+export async function modelSelectionBytes(root: string): Promise<{ bytes: number; source: "saved" | "computed"; preset: PresetId }> {
+  const existing = await readOptional<PlanFile>(path.join(root, "plan.json"));
+  if (existing && Array.isArray(existing.selected) && existing.selected.length > 0) {
+    return { bytes: existing.totals.selected_bytes, source: "saved", preset: existing.preset };
+  }
+  const plan = await currentPlan(root, false);
+  return { bytes: plan.totals.selected_bytes, source: "computed", preset: plan.preset };
 }
 
 

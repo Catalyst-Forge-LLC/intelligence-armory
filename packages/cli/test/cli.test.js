@@ -33,6 +33,40 @@ function run(args, cwd = tmpdir()) {
 }
 
 describe("ia cli", () => {
+  it("plans K0 against the model budget and queues a pack without downloading", async () => {
+    const root = await mkdtemp(path.join(tmpdir(), "ia-cli-packs-"));
+    try {
+      const init = await run(["init", "--root", root]);
+      assert.equal(init.code, 0, init.err);
+      const plan = await run(["packs", "plan", "--tier", "K0", "--budget", "8tb", "--root", root, "--json"]);
+      assert.equal(plan.code, 0, plan.err);
+      const body = JSON.parse(plan.out);
+      assert.equal(body.schema, "ia.packs.plan/1");
+      assert.equal(body.tier, "K0");
+      assert.equal(body.totals.selected_bytes, 35591417338);
+      assert.equal(body.selected.some((row) => row.id === "zim:ifixit_en_all"), true);
+      assert.equal(body.selected.some((row) => row.id === "zim:ready_gov"), true);
+      assert.equal(body.totals.combined_bytes, body.model_selected_bytes + body.totals.selected_bytes);
+      assert.ok(body.totals.combined_bytes < body.budget_bytes);
+      const preview = await run(["packs", "queue", "--tier", "K0", "--dry-run", "--root", root]);
+      assert.equal(preview.code, 0, preview.err);
+      assert.match(preview.out, /knowledge\/zim\//);
+      assert.match(preview.out, /--continue-at/);
+      const untouched = JSON.parse(await readFile(path.join(root, "queue.json"), "utf8"));
+      assert.equal(untouched.jobs.length, 0);
+      const queued = await run(["packs", "queue", "zim:zimgit_water", "--root", root, "--json"]);
+      assert.equal(queued.code, 0, queued.err);
+      const added = JSON.parse(queued.out);
+      assert.equal(added.added.length, 1);
+      assert.match(added.added[0].target, /^knowledge\/zim\/zimgit_water\//);
+      const saved = JSON.parse(await readFile(path.join(root, "queue.json"), "utf8"));
+      assert.equal(saved.jobs.length, 1);
+      assert.equal(saved.jobs[0].kind, "http");
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  });
+
   it("prints JSON for plan and keeps stdout parseable", async () => {
     const root = await mkdtemp(path.join(tmpdir(), "ia-cli-"));
     try {

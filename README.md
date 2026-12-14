@@ -2,7 +2,7 @@
 
 <img src="design/logo/mark.png" width="200" alt="" />
 
-Intelligence Armory (`ia`) is a local, offline-first tool for keeping a personal archive of open-weights models and the runtimes that run them. It answers four questions from plain files on disk: what is already here, what is worth keeping for this machine, did the bytes arrive intact, and can the stack still be installed if the upstream disappears.
+Intelligence Armory (`ia`) is a local, offline-first tool for keeping a personal archive of open-weights models, the runtimes that run them, and the offline knowledge packs that sit beside them. It answers four questions from plain files on disk: what is already here, what is worth keeping for this machine, did the bytes arrive intact, and can the stack still be installed if the upstream disappears.
 
 It does not host models, run chat, fine-tune, quantize, or delete anything it finds. Duplicate cleanup is reported. Downloads go only into the armory root, and only when you ask.
 
@@ -17,12 +17,20 @@ catalog.local.json     your overrides and private entries; sync never overwrites
 inventory.json         last scan
 plan.json              current selection
 queue.json             download jobs
+packs.json             knowledge packs (ia.packs/1), separate from the model catalog
+packs.local.json       your pack overrides; sync never overwrites this
 weights/hf/<org>/<repo>/
 weights/ollama/        archive Ollama store, not your daily one
 weights/loose/
 runtimes/repos/        git clone --mirror
 runtimes/bin/
 runtimes/wheels/
+knowledge/zim/         Kiwix ZIM packs
+knowledge/doc-bundle/  official doc zips
+knowledge/dataset/     Hugging Face dataset snapshots
+knowledge/git-mirror/  source mirrors kept as knowledge, not as runtimes
+knowledge/pmtiles/     map tiles
+knowledge/dump/        rsync mirrors and other bulk dumps
 manifests/SHA256SUMS   hash, size, relative path
 logs/
 ```
@@ -69,6 +77,10 @@ pnpm preview
 ia init --root ~/IntelligenceArmory --scan "$HOME/.ollama/models;$HOME/.cache/huggingface"
 ia scan --json
 ia plan --preset 128gb --budget 5tb --masters keep --json
+ia packs list
+ia packs plan --tier K0 --budget 8tb
+ia packs queue --tier K0 --dry-run
+ia packs queue --tier K0
 ia fit 12 --json
 ia export-script --shell pwsh > get-armory.ps1
 ia export-script --shell bash > get-armory.sh
@@ -127,6 +139,37 @@ HTTP downloads resume from a `.partial` file. Gated repos fail preflight until `
 The seed is the 132-item December 2026 survey in `data/sources/december-2026-survey.json`, converted by `scripts/import-catalog.py` into `packages/core/data/catalog.json`.
 
 `catalog.local.json` can hide ids, override fields, or add private items. `ia catalog sync --file feed.json --sig feed.sig --public-key key.pem --accept` verifies an ed25519 signature before replacing `catalog.json`. Without `--accept` it only prints the diff. It never writes `catalog.local.json`.
+
+## Knowledge packs
+
+Packs are a second catalog, `ia.packs/1`, in `packs.json`. They are not model-catalog items. The model planner treats every non-model item as something to keep, and it ranks those items ahead of models, so a ZIM mixed into `catalog.json` would push models out of the plan.
+
+Tiers include the ones below them. A later pack can set `supersedes` to the id it replaces (Wikipedia with images replaces the text-only file, which replaced the intro file). `ia packs plan --tier K0` prints each selected size, the knowledge total, and the combined total of that selection plus the current model plan against the drive budget. The model plan is `plan.json` when it has a selection. Otherwise IA computes the active preset in memory and does not write `plan.json`. Packs are fit into the bytes left after the models.
+
+`ia packs list --tier K1` shows packs introduced in that tier. `ia packs plan --tier K1` is the cumulative set.
+
+| Tier | Name | What it adds | Bundled total, 2026-12-14 |
+| --- | --- | --- | --- |
+| K0 | Pocket | Go-bag: Wikipedia intros, Wikivoyage, ready.gov, MedlinePlus, mdwiki, Wikipedia Medicine, iFixit, Appropedia, energypedia, a small water pack, Low-tech Magazine's solar site, DevDocs, MDN, Python and SQLite docs, man pages, Arch Wiki, OWASP, OpenWrt, tldr-pages | 35.59 GB |
+| K1 | Practical | Wikipedia text, sister projects, LibreTexts, Stack Exchange, Gutenberg PR+PS+Q, FineWeb-Edu 10BT, Wikipedia parquet, OpenWebMath, instruction sets, language and OS git mirrors | 447.04 GB |
+| K2 | Deep | Wikipedia with images, full Gutenberg ZIM, Survivor Library, Protomaps planet, FineWeb-Edu 100BT, Cosmopedia v2, The Stack v2 dedup | 1.62 TB |
+| K3 | Archive | FineWeb-Edu 350BT, Gutenberg rsync, Comma v0.1, peS2o, OSM planet, TED | 4.41 TB |
+
+K0 is the go-bag. 35.59 GB leaves room on a 64 GB stick for llama.cpp and one small model. Medical packs record the snapshot date. They are reference text.
+
+Kiwix filenames carry a month. The seed stores the newest match from each directory on 2026-12-14, plus the directory and the filename prefix (`source.match`). `pickLatestName` is the rule: the greatest snapshot token wins, so `2026-12b` beats `2026-12a`. OpenStreetMap uses the stable name `planet-latest.osm.pbf`. A few sizes are still estimates (`bytes_estimated`): the DevDocs and long-tail Stack Exchange indexes round to KiB/MiB/GiB, git mirrors use the GitHub repository size, and The Stack v2 uses Hub `usedStorage`.
+
+`ia packs queue --tier K0` adds download jobs. HTTP packs resume from `dest.partial`, the same way loose files do. On completion IA fetches the publisher's `.sha256` when the pack has one, or the `.md5` when that is what was published, and records the file in `manifests/SHA256SUMS` only when the hash matches. A mismatch leaves the file in place and marks the job failed. `--dry-run` prints the commands and does not write `queue.json`. `ia queue start` runs the jobs.
+
+The Gutenberg main collection is an rsync job into `knowledge/dump/`. The command is `rsync -avHS --timeout 600 --partial`. rsync is not included with Windows; WSL can run it. The Kiwix Gutenberg ZIM is the HTTP download. Dataset packs use `hf download --repo-type dataset` at a pinned revision. Gated packs, including The Stack v2, fail preflight until `HF_TOKEN` is set.
+
+`packs.local.json` hides ids, overrides fields, or adds private packs. `ia packs sync` uses the same ed25519 check as `ia catalog sync` and never writes `packs.local.json`.
+
+## Related projects
+
+[Lastbook](https://lastbook.org/) is a free, offline survival and rebuild app. It keeps a curated library on the device and a local model for chat. Intelligence Armory is complementary: it is the archive of models, runtimes, and knowledge packs you could build something like Lastbook from.
+
+[Kiwix](https://kiwix.org/) reads the ZIM files under `knowledge/zim/`. [Internet-in-a-Box](https://internet-in-a-box.org/) packages Kiwix and other offline content for a local network. IA keeps those files, with their sizes, licenses, and checksums, on the same disk as the models.
 
 ## Agents
 
