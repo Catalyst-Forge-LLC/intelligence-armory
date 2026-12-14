@@ -1,24 +1,21 @@
-# Catalyst Forge mark language, and the Armory rack
+# Catalyst Forge logo family, and the Armory rack
 
-Studied from the public Catalyst Forge tool sites and the Catalyst-Forge-LLC repos (December 2026). Evergreener is not in the public org or on [catalystforge.com/tools](https://catalystforge.com/tools). The family below is taken from the tools that are: BugSweeper, UXcalibur, Taskwatch, TemperPass, DocuPuncture, Gap Last, JJM, IngotVault, ClaimCheck, Smell Check, and the parent Catalyst Forge anvil.
+The flat favicon glyphs (BugSweeper’s chevron, UXcalibur’s `blade.svg`, the first Armory rack) are a separate, smaller system. The logos on [catalystforge.com/tools](https://catalystforge.com/tools) and each tool’s `logo.png` are rendered objects.
 
-## Shared language
+## What the rendered logos share
 
-The marketing PNGs (ollanet’s llama, ForgeTrail’s anvil render) are illustrations. The marks that actually ship as favicons and header logos are a tighter system:
+Downloaded December 2026 from the tool sites and from `catalystforge.com/media/projects/`.
 
-- **Flat.** Two inks plus brass. No gradients, no shadows, no gloss. Light and dark are swaps of ink and paper, not a second illustration.
-- **Few shapes.** A plate or a single object, built from rects and short strokes. BugSweeper’s header mark is a 32-grid rounded square (`rx` 4, stroke 1.7, `currentColor`) plus one brass gesture and one 3.3px square. UXcalibur’s `blade.svg` is a sword of thick strokes (`#173647`) with two brass grip lines (`#ecaa56`) and a paper fuller (`#fcfbf6`).
-- **Stroke weight.** About 1.7 on a 32 grid, or a filled mass of 2 or more units on a 16 grid. Thinner than that disappears at favicon size. Joins are miter or square, not soft clip-art outlines.
-- **Palette.** Warm near-black (`#12161c`, `#14120f`, `#1c1914`, `#173647`), paper (`#f4efe6`, `#fcfbf6`, `#e8edf4`), and one brass (`#d7a15a` on BugSweeper, `#ecaa56` on UXcalibur, `#e0b15a` in this app). Brass is the accent, not the whole drawing.
-- **The square node.** BugSweeper puts a small square on the gesture. It is the point of judgment, not a dot and not a brain.
-- **Wordmark beside the mark.** The icon does not contain the letters. The product name sits to the right in the UI sans, with a quieter second line (BugSweeper: “BugSweeper” / “local two-stage skeptic”; UXcalibur: “UXcalibur” and a tagline). Initials inside a box are the weak pattern this replaces.
+- **Rendering.** 3D product render. A soft key from the upper left, specular highlights on metal and glass, and a soft contact shadow. Materials are specific: brushed and polished steel, brass, oak, glass, fur. ForgeTrail’s anvil, Finetuna’s chrome fish, LocalHelm’s wheel, Smell Check’s bottle, DocuPuncture’s needles, and ollanet’s llama are all in this treatment.
+- **Composition.** One literal object, centered, filling the frame. A second idea is built into the object when it appears at all: circuits along the tuna, nodes behind the llama, sparks off the anvil. The name is not inside the object, except ForgeTrail, which sets a wordmark under the render.
+- **Framing.** A square master, usually 720–1024 px. The field is empty or white (LocalHelm 720, Smell Check 1024, DocuPuncture 1024, ollanet 1024) or solid black (ForgeTrail 768, HaulOut 768, GUI4CLI 886). Finetuna is a wide black banner, 1774×887. IngotVault is the rounded app-icon tile, 320 px. UXcalibur’s social card stays flat. BugSweeper has no rendered hero, only the flat favicon.
+- **Palette.** The object’s own materials, plus one warm accent: brass, an orange spark, orange nodes. The field is black or empty.
+- **File.** 8-bit PNG. RGBA when the background is transparent, RGB when it is black. Favicons are separate 48–64 px PNGs. The sites do not ship a WebP master. Armory’s master is a 1024 PNG plus a WebP of the same image, because both were asked for.
 
-## Three directions
+## Variations
 
-1. **Rack** (`01-rack.svg`). Billets of different heights in a stand, brass square on the one you keep. First drawn inside the BugSweeper plate. The plate plus five shapes crowded the 16px favicon, so the final mark drops the extra frame and snaps to a 16-unit grid.
-2. **Shield** (`02-shield.svg`). A flat shield with the same brass square for a boss. It reads at 16px, and it also reads as a home plate. IngotVault already owns the vault.
-3. **Rail** (`03-rail.svg`). Three nodes on a bar, the middle one brass. At 16px the nodes and the bar close up into a dumbbell. That is the gym-weight pun, and it is the wrong kind of weight.
+1. **Cutout** (`01-cutout.png`). Oak and steel rack, three metal billets, white field. This is the LocalHelm / DocuPuncture product shot. The white field does not sit on the dark app.
+2. **Forged** (`02-forged.png`). The one in use. Black field, machined rack, brass center billet, a few forge sparks. Same black-field metal render as ForgeTrail and Finetuna, without a wordmark baked in.
+3. **Tile** (`03-tile.png`). Rounded steel badge, like IngotVault, with the rack inside. The weights get small once the frame takes the square.
 
-## The mark we kept
-
-A rack: two posts and a shelf, three billets of different heights (the archive is not one size), and a brass square on the tallest (the weight this machine keeps). Cream `#f4efe6` and brass `#e0b15a` on `#14120f` for dark; ink `#1c1914` and brass `#8c6a32` (the app’s `--brass-dim`) on `#f3efe6` for light. The square is 2×2 on the 16 grid, so it is still there at 16px. The wordmark is Inter SemiBold, set beside the mark, not inside it.
+The flat 16-grid rack remains `favicon.svg`, linked after the PNG icons, as the scalable fallback.
