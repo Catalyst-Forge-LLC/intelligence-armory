@@ -82,6 +82,6 @@ Static files come from `apps/web/build` after `pnpm build`. Override with `IA_WE
 
 ## Local development
 
-`pnpm dev` runs `ia serve --api-only` beside the Vite dev server. Vite proxies `/api` to `IA_API_ORIGIN`, which defaults to `http://127.0.0.1:7788` (`IA_HOST` and `IA_PORT` change that default). The UI hot-reloads on port 5173 (`IA_WEB_PORT`) before `apps/web/build` exists.
+`pnpm dev` runs `ia serve --api-only` beside the Vite dev server. Vite proxies `/api` to `IA_API_ORIGIN`, which defaults to `http://127.0.0.1:7788` (`IA_HOST` and `IA_PORT` change that default). The UI hot-reloads on port 5173 (`IA_WEB_PORT`) before `apps/web/build` exists. The API is the compiled CLI. A change under `packages/core/src` or `packages/cli/src` rebuilds it and restarts that process.
 
 When no armory root is configured, `pnpm dev` initializes `.ia-dev/` and keeps going. `pnpm serve` is `ia serve` for the built UI and still needs an existing root. `pnpm preview` serves the production web build and uses the same `/api` proxy.
