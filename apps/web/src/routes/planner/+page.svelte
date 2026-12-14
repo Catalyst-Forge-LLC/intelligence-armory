@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onMount } from "svelte";
   import { api } from "$lib/api";
+  import CopyText from "$lib/CopyText.svelte";
   import { budgetLabel, formatBytes } from "$lib/format";
 
   interface Item {
@@ -37,6 +38,16 @@
     { id: "64gb", label: "64 GB" },
     { id: "128gb", label: "128 GB Practical" },
     { id: "unlimited", label: "Unlimited" },
+  ];
+  const sorts = [
+    { id: "default", label: "Default" },
+    { id: "largest", label: "Largest" },
+    { id: "smallest", label: "Smallest" },
+  ];
+  const views = [
+    { id: "all", label: "All" },
+    { id: "selected", label: "Selected" },
+    { id: "deferred", label: "Deferred" },
   ];
 
   let plan = $state<Plan | null>(null);
@@ -132,30 +143,30 @@
   </div>
 </div>
 
-{#if error}<p class="error">{error}</p>{/if}
-{#if status}<p class="notice">{status}</p>{/if}
+{#if error}<p class="banner bad" role="alert">{error}</p>{/if}
+{#if status}<p class="notice" role="status">{status}</p>{/if}
 
 {#if plan}
   <div class="presets">
     {#each presets as preset}
-      <button class="preset" class:on={plan.preset === preset.id} disabled={saving} onclick={() => apply({ preset: preset.id, masters: plan?.masters ?? "keep", sort: plan?.sort ?? "default", budget })}>
+      <button class="preset" type="button" class:on={plan.preset === preset.id} aria-pressed={plan.preset === preset.id} disabled={saving} onclick={() => apply({ preset: preset.id, masters: plan?.masters ?? "keep", sort: plan?.sort ?? "default", budget })}>
         {preset.label}
         <small>{formatBytes(plan.preset_totals[preset.id] ?? 0)}</small>
       </button>
     {/each}
   </div>
 
-  <div class="controls" style="margin-top: 12px">
-    <button class="chip" class:on={plan.masters === "keep"} disabled={saving} onclick={() => apply({ preset: plan?.preset ?? "128gb", masters: "keep", sort: plan?.sort ?? "default", budget })}>Keep Tier 1 masters</button>
-    <button class="chip" class:on={plan.masters === "drop"} disabled={saving} onclick={() => apply({ preset: plan?.preset ?? "128gb", masters: "drop", sort: plan?.sort ?? "default", budget })}>Drop masters</button>
-    <span class="chip">Sort</span>
-    {#each ["default", "largest", "smallest"] as mode}
-      <button class="chip" class:on={plan.sort === mode} disabled={saving} onclick={() => apply({ preset: plan?.preset ?? "128gb", masters: plan?.masters ?? "keep", sort: mode, budget })}>{mode}</button>
+  <div class="controls stack">
+    <button class="chip" type="button" class:on={plan.masters === "keep"} aria-pressed={plan.masters === "keep"} disabled={saving} onclick={() => apply({ preset: plan?.preset ?? "128gb", masters: "keep", sort: plan?.sort ?? "default", budget })}>Keep Tier 1 masters</button>
+    <button class="chip" type="button" class:on={plan.masters === "drop"} aria-pressed={plan.masters === "drop"} disabled={saving} onclick={() => apply({ preset: plan?.preset ?? "128gb", masters: "drop", sort: plan?.sort ?? "default", budget })}>Drop masters</button>
+    <span class="inline-label">Sort</span>
+    {#each sorts as mode}
+      <button class="chip" type="button" class:on={plan.sort === mode.id} aria-pressed={plan.sort === mode.id} disabled={saving} onclick={() => apply({ preset: plan?.preset ?? "128gb", masters: plan?.masters ?? "keep", sort: mode.id, budget })}>{mode.label}</button>
     {/each}
     <label class="field">Disk budget
       <input type="text" bind:value={budget} />
     </label>
-    <button class="btn" disabled={saving} onclick={() => apply({ preset: plan?.preset ?? "128gb", masters: plan?.masters ?? "keep", sort: plan?.sort ?? "default", budget })}>{saving ? "Updating…" : "Apply budget"}</button>
+    <button class="btn" type="button" disabled={saving} onclick={() => apply({ preset: plan?.preset ?? "128gb", masters: plan?.masters ?? "keep", sort: plan?.sort ?? "default", budget })}>{saving ? "Updating…" : "Apply budget"}</button>
   </div>
 
   <div class="bar-wrap">
@@ -169,11 +180,11 @@
   </div>
 
   <div class="controls">
-    {#each ["all", "selected", "deferred"] as mode}
-      <button class="chip" class:on={view === mode} onclick={() => (view = mode)}>{mode}</button>
+    {#each views as mode}
+      <button class="chip" type="button" class:on={view === mode.id} aria-pressed={view === mode.id} onclick={() => (view = mode.id)}>{mode.label}</button>
     {/each}
-    <button class="btn" disabled={saving} onclick={() => showScript("pwsh")}>PowerShell</button>
-    <button class="btn" disabled={saving} onclick={() => showScript("bash")}>bash</button>
+    <button class="btn" type="button" disabled={saving} onclick={() => showScript("pwsh")}>PowerShell</button>
+    <button class="btn" type="button" disabled={saving} onclick={() => showScript("bash")}>bash</button>
   </div>
 
   {#if script}
@@ -181,17 +192,29 @@
   {/if}
 
   <div class="table-wrap">
-    <table>
+    <table class="data plan">
+      <caption class="sr-only">Catalog items in the current plan</caption>
+      <colgroup>
+        <col class="c-mark" />
+        <col class="c-item" />
+        <col class="c-size" />
+        <col class="c-why" />
+      </colgroup>
       <thead>
-        <tr><th></th><th>Item</th><th>Size</th><th>Why</th></tr>
+        <tr>
+          <th scope="col">Plan</th>
+          <th scope="col">Item</th>
+          <th scope="col">Size</th>
+          <th scope="col">Why</th>
+        </tr>
       </thead>
       <tbody>
         {#each rows as row (row.item.id)}
           <tr class:deferred={row.state === "deferred"}>
-            <td class="mono">{row.state === "selected" ? "keep" : "cut"}</td>
+            <td>{#if row.state === "selected"}<span class="badge good">Keep</span>{:else}<span class="badge">Cut</span>{/if}</td>
             <td>
               <div>{row.item.name}</div>
-              <div class="path">{row.item.id}</div>
+              <CopyText text={row.item.id} label="Copy catalog id" />
               <div class="flags">
                 {#if row.item.source.gated}<span class="flag warn">gated</span>{/if}
                 {#if row.item.license.review}<span class="flag warn">license review</span>{/if}
@@ -202,10 +225,14 @@
               </div>
             </td>
             <td class="num">{formatBytes(row.item.bytes)}</td>
-            <td>{row.reason}</td>
+            <td class="notes">{row.reason}</td>
           </tr>
+        {:else}
+          <tr><td colspan="4" class="empty">Nothing in this view.</td></tr>
         {/each}
       </tbody>
     </table>
   </div>
+{:else if !error}
+  <p class="empty-panel">Loading the catalog and the current plan…</p>
 {/if}
