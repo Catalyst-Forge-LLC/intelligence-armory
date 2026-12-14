@@ -12,10 +12,8 @@ Downloaded December 2026 from the tool sites and from `catalystforge.com/media/p
 - **Palette.** The object’s own materials, plus one warm accent: brass, an orange spark, orange nodes. The field is black or empty.
 - **File.** 8-bit PNG. RGBA when the background is transparent, RGB when it is black. Favicons are separate 48–64 px PNGs. The sites do not ship a WebP master. Armory’s master is a 1024 PNG plus a WebP of the same image, because both were asked for.
 
-## Variations
+## The mark in use
 
-1. **Cutout** (`01-cutout.png`). Oak and steel rack, three metal billets, white field. This is the LocalHelm / DocuPuncture product shot. The white field does not sit on the dark app.
-2. **Forged** (`02-forged.png`). The one in use. Black field, machined rack, brass center billet, a few forge sparks. Same black-field metal render as ForgeTrail and Finetuna, without a wordmark baked in.
-3. **Tile** (`03-tile.png`). Rounded steel badge, like IngotVault, with the rack inside. The weights get small once the frame takes the square.
+`mark.png` and `mark.webp` are the 1024 master: an IngotVault-style rounded steel tile. The three weight billets fill the opening, the center one brass, on an oak shelf. The PNG favicons and the apple-touch icon are the same image scaled down. `favicon.svg` is still the flat rack, linked after the PNGs.
 
-The flat 16-grid rack remains `favicon.svg`, linked after the PNG icons, as the scalable fallback.
+`alternate-cutout.png` is the white product shot. `alternate-forged.png` is the black-field rack with sparks. Those two stay in this folder and are not used by the app.
