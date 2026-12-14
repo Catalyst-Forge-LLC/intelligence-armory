@@ -28,7 +28,9 @@ import {
   scan,
   startQueue,
   syncCatalog,
+  recordBaseline,
   verifyArmory,
+  verifySummary,
   writeJson,
   type InventoryFile,
   type JsonRpc,
@@ -53,7 +55,7 @@ const HELP = `Intelligence Armory (ia) — local archive for open weights.
   ia queue status --json
   ia queue start [--dry-run]
   ia queue pause | ia queue resume
-  ia verify --json [--failed]
+  ia verify --json [--failed] [--baseline]
   ia export-script --shell bash|pwsh
   ia serve --host 127.0.0.1 --port 7788 [--api-only]
   ia mcp
@@ -146,11 +148,11 @@ async function run(command: string, args: string[], flags: Record<string, string
     return;
   }
   if (command === "verify") {
-    const report = await verifyArmory(root);
+    const report = flags.baseline === true ? await recordBaseline(root) : await verifyArmory(root);
     const body = flags.failed
       ? { ...report, passed: report.passed, missing: report.missing, changed: report.changed, extra: [] }
       : report;
-    emit(json, body, report.ok ? `Verified ${report.passed} files` : `Verify failed: ${report.missing.length} missing, ${report.changed.length} changed`);
+    emit(json, body, verifySummary(report));
     if (!report.ok) process.exitCode = 3;
     return;
   }

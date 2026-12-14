@@ -89,9 +89,9 @@ Read `queue.json`.
 
 Pause keeps partial HTTP files. Resume sets paused and failed jobs back to queued. Call `start` to continue.
 
-### `ia verify [--json] [--failed]`
+### `ia verify [--json] [--failed] [--baseline]`
 
-Re-hashes `manifests/SHA256SUMS`. Writes `logs/verify-last.json`. Exit 3 when a listed file is missing or changed. Extra files are reported and do not by themselves set exit 3.
+Re-hashes `manifests/SHA256SUMS`. Writes `logs/verify-last.json`. Exit 3 when a listed file is missing or changed. Extra files are reported and do not by themselves set exit 3. An empty manifest is not a failure and is not a clean baseline: `verdict` is `not_baselined`. `--baseline` rewrites `SHA256SUMS` for the files currently under `weights/` and `runtimes/`, then verifies. It does not delete files.
 
 ### `ia export-script --shell bash|pwsh`
 

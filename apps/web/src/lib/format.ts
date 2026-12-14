@@ -9,6 +9,19 @@ export function formatBytes(n: number | null | undefined): string {
   return `${sign}${Math.round(v)} B`;
 }
 
+/** Browser-local time, for example "Dec 13, 11:06 PM". Pass the ISO string as the hover title. */
+export function formatLocalTime(iso: string | undefined, locales?: Intl.LocalesArgument): string {
+  if (!iso) return "";
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return iso;
+  return new Intl.DateTimeFormat(locales, {
+    month: "short",
+    day: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+  }).format(date);
+}
+
 export function budgetLabel(bytes: number): string {
   if (bytes % 1e12 === 0) return `${bytes / 1e12}tb`;
   if (bytes % 1e9 === 0) return `${bytes / 1e9}gb`;

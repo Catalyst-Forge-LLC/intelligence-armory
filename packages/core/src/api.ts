@@ -17,9 +17,9 @@ import {
 } from "./queue.js";
 import { filterInventory, scan } from "./scan.js";
 import { exportScript } from "./script.js";
-import type { ArmoryConfig, InventoryFile, MastersMode, PlanFile, PresetId, QueueFile, SortMode } from "./types.js";
+import type { ArmoryConfig, InventoryFile, MastersMode, PlanFile, PresetId, QueueFile, SortMode, VerifyReport } from "./types.js";
 import { parseBytes } from "./units.js";
-import { verifyArmory } from "./verify.js";
+import { recordBaseline, verifyArmory, verifyVerdict } from "./verify.js";
 
 export interface ApiResult {
   status: number;
@@ -145,10 +145,17 @@ async function dispatch(root: string, method: string, pathname: string, search: 
     });
     return { status: 200, body: queue };
   }
+  if (method === "POST" && pathname === "/api/verify/baseline") {
+    const body = (payload ?? {}) as { confirm?: boolean };
+    if (body.confirm !== true) {
+      return { status: 400, body: { error: "Recording a baseline rewrites manifests/SHA256SUMS. Pass confirm: true." } };
+    }
+    return { status: 200, body: await recordBaseline(root) };
+  }
   if ((method === "POST" || method === "GET") && pathname === "/api/verify") {
     if (method === "GET") {
-      const last = await readOptional(path.join(root, "logs", "verify-last.json"));
-      return { status: 200, body: last };
+      const last = await readOptional<VerifyReport>(path.join(root, "logs", "verify-last.json"));
+      return { status: 200, body: last ? { ...last, verdict: verifyVerdict(last) } : null };
     }
     const report = await verifyArmory(root);
     return { status: 200, body: report };

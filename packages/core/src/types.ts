@@ -234,10 +234,20 @@ export interface VerifyIssue {
   actual_size?: number;
 }
 
+/**
+ * Honest result of a verify pass.
+ * `clean` requires recorded checksums that all match.
+ * An empty manifest is `not_baselined`, even when files on disk are listed as extra.
+ * Extras alone, with a real baseline, are `untracked`.
+ */
+export type VerifyVerdict = "not_baselined" | "clean" | "changed" | "missing" | "untracked";
+
 export interface VerifyReport {
   schema: "ia.verify/1";
   checked_at: string;
+  /** True when no recorded file is missing or changed. Extras and an empty manifest do not clear this. */
   ok: boolean;
+  verdict: VerifyVerdict;
   checked: number;
   missing: VerifyIssue[];
   changed: VerifyIssue[];
