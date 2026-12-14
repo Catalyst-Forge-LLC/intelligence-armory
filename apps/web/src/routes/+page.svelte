@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onMount } from "svelte";
   import { api } from "$lib/api";
+  import CopyText from "$lib/CopyText.svelte";
   import { formatBytes } from "$lib/format";
 
   interface Entry {
@@ -24,10 +25,18 @@
     entries: Entry[];
   }
 
+  const filters = [
+    { id: "all", label: "All" },
+    { id: "duplicate", label: "Duplicates" },
+    { id: "unreadable", label: "Unreadable" },
+    { id: "cloud", label: "Cloud" },
+  ];
+
   let inventory = $state<Inventory | null>(null);
   let error = $state("");
   let status = $state("");
   let busy = $state(false);
+  let loaded = $state(false);
   let query = $state("");
   let only = $state("all");
 
@@ -37,6 +46,8 @@
       inventory = await api<Inventory | null>("/api/inventory");
     } catch (err) {
       error = err instanceof Error ? err.message : String(err);
+    } finally {
+      loaded = true;
     }
   }
 
@@ -76,11 +87,13 @@
     <h1>Inventory</h1>
     <p class="lede">What is already on disk. Shared Ollama blobs are counted once. Permission-locked folders stay listed, and they are not treated as empty.</p>
   </div>
-  <button class="btn primary" disabled={busy} onclick={scan}>{busy ? "Scanning…" : "Scan roots"}</button>
+  <div class="page-actions">
+    <button class="btn primary" type="button" disabled={busy} onclick={scan}>{busy ? "Scanning…" : "Scan roots"}</button>
+  </div>
 </div>
 
-{#if error}<p class="error">{error}</p>{/if}
-{#if status}<p class="notice">{status}</p>{/if}
+{#if error}<p class="banner bad" role="alert">{error}</p>{/if}
+{#if status}<p class="notice" role="status">{status}</p>{/if}
 
 {#if inventory?.ollama.mismatch}
   <div class="banner">
@@ -102,35 +115,57 @@
   {#if inventory.ollama.stores.length}
     <div class="controls">
       {#each inventory.ollama.stores as store}
-        <span class="chip" class:on={store.served}>{store.served ? "Served" : "Not served"} · {store.root} · {formatBytes(store.unique_bytes)}</span>
+        <span class="chip store" class:on={store.served} title={`${store.served ? "Served" : "Not served"} · ${store.root} · ${formatBytes(store.unique_bytes)}`}>{store.served ? "Served" : "Not served"} · {store.root} · {formatBytes(store.unique_bytes)}</span>
       {/each}
     </div>
   {/if}
 
   <div class="controls">
-    <input type="search" placeholder="Filter name, path, flag" bind:value={query} />
-    {#each ["all", "duplicate", "unreadable", "cloud"] as mode}
-      <button class="chip" class:on={only === mode} onclick={() => (only = mode)}>{mode}</button>
+    <input type="search" aria-label="Filter inventory" placeholder="Filter name, path, or flag" bind:value={query} />
+    {#each filters as mode}
+      <button class="chip" type="button" class:on={only === mode.id} aria-pressed={only === mode.id} onclick={() => (only = mode.id)}>{mode.label}</button>
     {/each}
   </div>
 
   {#if inventory.unreadable.length}
     <div class="banner">
-      Unreadable: {inventory.unreadable.map((item) => `${item.path} (${item.code})`).join("; ")}
+      <strong>Unreadable.</strong> These paths were skipped. They are not empty models.
+      <ul class="unreadable">
+        {#each inventory.unreadable as item}
+          <li>
+            <CopyText text={item.path} label="Copy unreadable path" />
+            <span class="badge bad">{item.code}</span>
+          </li>
+        {/each}
+      </ul>
     </div>
   {/if}
 
   <div class="table-wrap">
-    <table>
+    <table class="data inventory">
+      <caption class="sr-only">Models and stores on disk</caption>
+      <colgroup>
+        <col class="c-name" />
+        <col class="c-store" />
+        <col class="c-size" />
+        <col class="c-flags" />
+        <col class="c-path" />
+      </colgroup>
       <thead>
-        <tr><th>Name</th><th>Store</th><th>Size</th><th>Flags</th><th>Path</th></tr>
+        <tr>
+          <th scope="col">Name</th>
+          <th scope="col">Store</th>
+          <th scope="col">Size</th>
+          <th scope="col">Flags</th>
+          <th scope="col">Path</th>
+        </tr>
       </thead>
       <tbody>
         {#each rows as entry (entry.id)}
           <tr>
             <td>
               {entry.name}
-              {#if entry.aliases.length > 1}<div class="path">aliases: {entry.aliases.join(", ")}</div>{/if}
+              {#if entry.aliases.length > 1}<div class="meta">aliases: {entry.aliases.join(", ")}</div>{/if}
             </td>
             <td class="mono">{entry.store}{entry.served_by ? (entry.served_by.active ? " · served" : " · idle") : ""}</td>
             <td class="num">{entry.readable ? formatBytes(entry.bytes_on_disk) : "unreadable"}</td>
@@ -142,14 +177,16 @@
                 {#if entry.shared_blob}<span class="flag">shared blob</span>{/if}
               </div>
             </td>
-            <td class="path">{entry.path}</td>
+            <td><CopyText text={entry.path} label="Copy path" /></td>
           </tr>
         {:else}
-          <tr><td colspan="5" class="empty">Nothing matched.</td></tr>
+          <tr><td colspan="5" class="empty">Nothing matched this filter.</td></tr>
         {/each}
       </tbody>
     </table>
   </div>
+{:else if !loaded}
+  <p class="empty-panel">Reading the last scan…</p>
 {:else if !error}
-  <p class="empty">No inventory yet. Scan reads the roots in armory.json and does not move or delete anything.</p>
+  <p class="empty-panel">No inventory yet. Scan reads the roots in armory.json and does not move or delete anything.</p>
 {/if}

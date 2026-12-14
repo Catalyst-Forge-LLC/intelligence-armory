@@ -14,3 +14,9 @@ export function budgetLabel(bytes: number): string {
   if (bytes % 1e9 === 0) return `${bytes / 1e9}gb`;
   return String(bytes);
 }
+
+/** Keep both ends of a hash or other long token visible. */
+export function shortenMiddle(value: string, head = 8, tail = 6): string {
+  if (value.length <= head + tail + 1) return value;
+  return `${value.slice(0, head)}…${value.slice(-tail)}`;
+}
