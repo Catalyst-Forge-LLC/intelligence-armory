@@ -107,6 +107,32 @@ Read `queue.json`.
 
 Pause keeps partial HTTP files. Resume sets paused and failed jobs back to queued. Call `start` to continue.
 
+### `ia run <catalog-id> [--runtime llama.cpp|ollama] [--alias name] [--port n] [--file path] [--host 127.0.0.1] [--dry-run] [--json]`
+
+Launches the archived runtime for that model on `127.0.0.1` and writes `runs.json`. `--dry-run` prints argv, the environment ia sets, the binary under `runtimes/`, and the checksum check for each file. It does not spawn.
+
+The model's `runtimes` list is tried in order. `llama.cpp` executes `llama-server` from `runtimes/bin/llama.cpp` (catalog id `git:ggml-org/llama.cpp:bin`) with `--host 127.0.0.1 --port 8080 -m <gguf> --alias <name>`. `ollama` executes `ollama serve` from `runtimes/bin/ollama` (catalog id `git:ollama/ollama:bin`) with `OLLAMA_HOST=127.0.0.1:11435` and `OLLAMA_MODELS=<armory>/weights/ollama`. Any other host is refused. A `PATH` binary is not used.
+
+Fails with `not downloaded` when the binary, GGUF, Ollama tag, or blob is missing, and with `not verified` when `manifests/SHA256SUMS` has no row, the size differs, or a re-hash does not match. The runtime binary is always re-hashed. Weight files larger than 64 MB are checked by size. `ia verify` re-hashes those.
+
+`--file` selects one GGUF inside the armory. `--alias` is the llama-server model name, or an ollanet alias for an Ollama tag. Default llama port is 8080. Default Ollama port is `archive_ollama.host` (11435).
+
+### `ia run --list [--json]`
+
+Reads `runs.json`. A pid that is gone is recorded as `exited`.
+
+### `ia run --stop [run-id|catalog-id]`
+
+Stops one running process, or every running process when the id is omitted. Does not delete files.
+
+### `ia endpoints [--json]`
+
+### `ia endpoints add <name> <url> [--model name] [--kind omlx] [--backend openai|ollama]`
+
+### `ia endpoints remove <name>`
+
+Lists running local endpoints and `endpoints.json`. `--json` is one document, schema `ia.endpoints/1`, with `endpoints`, `ollanet.hosts`, `ollanet.aliases`, `runs`, and `registered`. `ollanet.hosts` entries are `{ name, host, port, backend }` where `backend` is `openai` or `ollama`, matching ollanet's config. oMLX on port 8000 is `kind: "omlx"` and `backend: "openai"`. Paste `ollanet` into ollanet's config; ollanet does not read this file. Alias names cannot contain `:`.
+
 ### `ia verify [--json] [--failed] [--baseline]`
 
 Re-hashes `manifests/SHA256SUMS`. Writes `logs/verify-last.json`. Exit 3 when a listed file is missing or changed. Extra files are reported and do not by themselves set exit 3. An empty manifest is not a failure and is not a clean baseline: `verdict` is `not_baselined`. `--baseline` rewrites `SHA256SUMS` for the files currently under `weights/` and `runtimes/`, then verifies. It does not delete files.
@@ -133,9 +159,10 @@ MCP stdio. Content-Length framed JSON-RPC. Tools:
 | `ia_queue_start` | download | `confirm: true` required, otherwise an error and no download |
 | `ia_queue_status` | read queue | no |
 | `ia_verify` | re-hash | no |
+| `ia_endpoints` | read runs and registered endpoints | no |
 
-`ia_queue_start` also accepts `dry_run: true` together with `confirm: true`.
+`ia_queue_start` also accepts `dry_run: true` together with `confirm: true`. `ia_endpoints` does not start or stop a runtime.
 
 ## JSON shapes
 
-Catalog item, pack item, inventory entry, plan, and armory config are documented by the files themselves and by `packages/core/src/types.ts`. The schemas are `ia.catalog/1`, `ia.packs/1`, `ia.packs.local/1`, `ia.packs.plan/1`, `ia.inventory/1`, `ia.plan/1`, `ia.armory/1`, `ia.queue/1`, `ia.catalog.local/1`, `ia.verify/1`. Packs stay out of `ia.catalog/1`.
+Catalog item, pack item, inventory entry, plan, and armory config are documented by the files themselves and by `packages/core/src/types.ts`. The schemas are `ia.catalog/1`, `ia.packs/1`, `ia.packs.local/1`, `ia.packs.plan/1`, `ia.inventory/1`, `ia.plan/1`, `ia.armory/1`, `ia.queue/1`, `ia.catalog.local/1`, `ia.verify/1`, `ia.runs/1`, `ia.endpoints/1`. Packs stay out of `ia.catalog/1`. A `runs.json` row with `kind` `kiwix` is listed by `ia endpoints` and left out of `ollanet.hosts`.

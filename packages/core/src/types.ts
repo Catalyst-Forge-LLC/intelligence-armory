@@ -377,3 +377,140 @@ export interface ShellCommand {
   env: Record<string, string>;
   comment: string;
 }
+
+export const RUNS_SCHEMA = "ia.runs/1" as const;
+export const ENDPOINTS_SCHEMA = "ia.endpoints/1" as const;
+
+export type RunState = "starting" | "running" | "stopped" | "exited" | "failed";
+export type RunRuntime = "llama.cpp" | "ollama";
+export type EndpointBackend = "openai" | "ollama";
+export type VerifyCheck = "sha256" | "size";
+
+/** One launched runtime. The binary path is relative to the armory. argv[0] is absolute. */
+export interface RunRecord {
+  id: string;
+  catalog_id: string;
+  /** Model id the server expects. An Ollama tag, or the llama-server alias. */
+  model: string;
+  /** Short ollanet alias when it differs from `model`, or the same name when it is a valid alias. */
+  alias: string | null;
+  runtime: RunRuntime;
+  runtime_catalog_id: string;
+  /** Armory-relative forward-slash path of the binary that was executed. */
+  binary: string;
+  argv: string[];
+  /** Variables ia sets. The process also inherits the parent environment. */
+  env: Record<string, string>;
+  host: string;
+  port: number;
+  /** OpenAI-compatible base, including /v1. */
+  endpoint: string;
+  backend: EndpointBackend;
+  kind: string;
+  pid: number | null;
+  state: RunState;
+  started_at: string;
+  stopped_at: string | null;
+  error: string | null;
+  /** Armory-relative log path. */
+  log: string;
+  checked: Array<{ path: string; check: VerifyCheck }>;
+}
+
+export interface RunsFile {
+  schema: typeof RUNS_SCHEMA;
+  runs: RunRecord[];
+}
+
+/** A remote server recorded with `ia endpoints add`. Not a process ia started. */
+export interface RegisteredEndpoint {
+  name: string;
+  /** OpenAI-compatible base for openai backends (…/v1), or the Ollama origin. */
+  url: string;
+  host: string;
+  port: number;
+  /** How ollanet should talk to it. oMLX is `openai`, not a separate backend. */
+  backend: EndpointBackend;
+  /** What the server is: omlx, llama-server, ollama, lm-studio, openai. */
+  kind: string;
+  models: string[];
+  added_at: string;
+}
+
+export interface EndpointsFile {
+  schema: typeof ENDPOINTS_SCHEMA;
+  endpoints: RegisteredEndpoint[];
+}
+
+/**
+ * One row of `ia endpoints --json`, local run or registered remote.
+ * `backend` may be `kiwix` for a row another command wrote into runs.json.
+ * That row is listed and omitted from `ollanet`.
+ */
+export interface EndpointView {
+  name: string;
+  source: "run" | "registered";
+  url: string;
+  host: string;
+  port: number;
+  /** `openai` or `ollama` for ollanet. `kiwix` is listed and not a chat backend. */
+  backend: string;
+  kind: string;
+  models: string[];
+  alias: string | null;
+  run_id?: string;
+  catalog_id?: string;
+  state?: RunState;
+  binary?: string;
+  runtime?: string;
+}
+
+/**
+ * Drop-in fragment for ollanet's config.json.
+ * ollanet does not read runs.json. Paste `hosts` and `aliases` into its config.
+ * `backend: "openai"` is how ollanet reaches oMLX, llama-server, vLLM, and LM Studio.
+ */
+export interface OllanetFragment {
+  hosts: Array<{ name: string; host: string; port: number; backend: EndpointBackend }>;
+  aliases: Record<string, { machine: string; model: string }>;
+}
+
+export interface EndpointList {
+  schema: typeof ENDPOINTS_SCHEMA;
+  endpoints: EndpointView[];
+  ollanet: OllanetFragment;
+  /** Every local run, including stopped ones. */
+  runs: RunRecord[];
+  registered: RegisteredEndpoint[];
+  note: string;
+}
+
+export interface CheckedFile {
+  path: string;
+  check: VerifyCheck;
+}
+
+/** Exact launch ia would perform. Nothing is spawned. */
+export interface RunPlan {
+  dry_run: true;
+  catalog_id: string;
+  model: string;
+  alias: string | null;
+  runtime: RunRuntime;
+  runtime_catalog_id: string;
+  /** Armory-relative forward-slash path. */
+  binary: string;
+  binary_absolute: string;
+  argv: string[];
+  env: Record<string, string>;
+  cwd: string;
+  host: string;
+  port: number;
+  endpoint: string;
+  backend: EndpointBackend;
+  kind: string;
+  /** Shell line for this platform: bash, or PowerShell on Windows. */
+  command: string;
+  checked: CheckedFile[];
+  note: string;
+}

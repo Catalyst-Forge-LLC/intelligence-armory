@@ -42,16 +42,20 @@
   let openGroups = $state<Record<string, boolean>>({});
   let groupPages = $state<Record<string, number>>({});
 
-  onMount(async () => {
-    try {
-      const catalog = await api<{ items: Item[] }>("/api/catalog");
-      items = catalog.items.filter((item) => item.kind === "runtime" || item.kind === "repo");
-      report = await api<Report | null>("/api/verify");
-    } catch (err) {
-      error = err instanceof Error ? err.message : String(err);
-    } finally {
-      loaded = true;
-    }
+  onMount(() => {
+    void (async () => {
+      try {
+        const catalog = await api<{ items: Item[] }>("/api/catalog");
+        items = catalog.items.filter((item) => item.kind === "runtime" || item.kind === "repo");
+        report = await api<Report | null>("/api/verify");
+        await refreshEndpoints();
+      } catch (err) {
+        error = err instanceof Error ? err.message : String(err);
+      } finally {
+        loaded = true;
+      }
+    })();
+    return () => stopPolling();
   });
 
   function verdict() {
@@ -143,6 +147,116 @@
   let columns = $derived(showHash ? 3 : 2);
   let when = $derived(report?.checked_at ? formatLocalTime(report.checked_at) : "");
   let tone = $derived(report ? verdictTone(verdictOf(report)) : "warn");
+
+  interface RunRow {
+    id: string;
+    catalog_id: string;
+    model: string;
+    alias: string | null;
+    runtime: string;
+    kind: string;
+    binary: string;
+    endpoint: string;
+    port: number;
+    state: string;
+    error: string | null;
+    pid: number | null;
+  }
+  interface RegisteredRow {
+    name: string;
+    url: string;
+    host: string;
+    port: number;
+    backend: string;
+    kind: string;
+    models: string[];
+  }
+  interface EndpointBody {
+    endpoints: Array<{ name: string; source: string; url: string; models: string[]; kind: string; state?: string }>;
+    runs: RunRow[];
+    registered: RegisteredRow[];
+    note: string;
+  }
+
+  let endpoints = $state<EndpointBody | null>(null);
+  let catalogId = $state("");
+  let runBusy = $state("");
+  let runError = $state("");
+  let pollTimer: ReturnType<typeof setInterval> | undefined;
+
+  function runsLive(body: EndpointBody | null): boolean {
+    return Boolean(body?.runs.some((run) => run.state === "starting"));
+  }
+
+  function stopPolling(): void {
+    if (!pollTimer) return;
+    clearInterval(pollTimer);
+    pollTimer = undefined;
+  }
+
+  function watchRuns(body: EndpointBody | null): void {
+    if (runsLive(body)) {
+      if (pollTimer) return;
+      pollTimer = setInterval(() => {
+        void refreshEndpoints().catch((err: unknown) => {
+          runError = err instanceof Error ? err.message : String(err);
+          stopPolling();
+        });
+      }, 1500);
+      return;
+    }
+    stopPolling();
+  }
+
+  async function refreshEndpoints(): Promise<void> {
+    const next = await api<EndpointBody>("/api/endpoints");
+    endpoints = next;
+    watchRuns(next);
+  }
+
+  function stateTone(state: string): string {
+    if (state === "running" || state === "starting") return "running";
+    if (state === "failed" || state === "exited") return "bad";
+    if (state === "stopped") return "warn";
+    return "";
+  }
+
+  async function startCatalog(id: string, runtime?: string, alias?: string | null, port?: number): Promise<void> {
+    const catalog_id = id.trim();
+    if (!catalog_id) throw new Error("Enter a catalog id.");
+    runBusy = catalog_id;
+    runError = "";
+    try {
+      await api("/api/runs/start", {
+        method: "POST",
+        body: JSON.stringify({
+          catalog_id,
+          runtime: runtime || undefined,
+          alias: alias || undefined,
+          port: port || undefined,
+        }),
+      });
+      catalogId = "";
+      await refreshEndpoints();
+    } catch (err) {
+      runError = err instanceof Error ? err.message : String(err);
+    } finally {
+      runBusy = "";
+    }
+  }
+
+  async function stopRun(id: string): Promise<void> {
+    runBusy = id;
+    runError = "";
+    try {
+      await api("/api/runs/stop", { method: "POST", body: JSON.stringify({ id }) });
+      await refreshEndpoints();
+    } catch (err) {
+      runError = err instanceof Error ? err.message : String(err);
+    } finally {
+      runBusy = "";
+    }
+  }
 </script>
 
 <div class="page-head">
@@ -162,6 +276,76 @@
 </div>
 
 {#if error}<p class="banner bad" role="alert">{error}</p>{/if}
+
+{#if loaded}
+  <section class="panel run endpoints">
+    <h2 class="group-label">Endpoints</h2>
+    <p class="hint">Loopback runs and registered OpenAI-compatible servers. <span class="mono">ia endpoints --json</span> is the list ollanet can paste into its config. This page does not chat.</p>
+    <form class="controls" onsubmit={(event) => { event.preventDefault(); void startCatalog(catalogId); }}>
+      <label class="field grow">Catalog id
+        <input type="text" bind:value={catalogId} placeholder="hf:unsloth/Qwen4-35B-A3B-GGUF" autocomplete="off" />
+      </label>
+      <button class="btn primary" type="submit" disabled={runBusy !== "" || catalogId.trim() === ""}>{runBusy === catalogId.trim() && catalogId.trim() ? "Starting…" : "Start"}</button>
+    </form>
+    {#if runError}<p class="banner bad" role="alert">{runError}</p>{/if}
+    {#if endpoints && (endpoints.runs.length > 0 || endpoints.registered.length > 0)}
+      <div class="table-wrap">
+        <table class="data endpoints-table">
+          <caption class="sr-only">Running and registered endpoints</caption>
+          <colgroup>
+            <col class="c-name" />
+            <col class="c-where" />
+            <col class="c-state" />
+            <col class="c-act" />
+          </colgroup>
+          <thead>
+            <tr>
+              <th scope="col">Server</th>
+              <th scope="col">Endpoint</th>
+              <th scope="col">State</th>
+              <th scope="col"><span class="sr-only">Actions</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            {#each endpoints.runs as run (run.id)}
+              <tr>
+                <td>
+                  <div>{run.model}</div>
+                  <div class="meta" title={run.binary}>{run.runtime} · {run.binary}</div>
+                  {#if run.error}<div class="meta">{run.error}</div>{/if}
+                </td>
+                <td><CopyText text={run.endpoint} label="Copy endpoint" /></td>
+                <td><span class="badge {stateTone(run.state)}">{#if run.state === "running" || run.state === "starting"}<span class="dot" aria-hidden="true"></span>{/if}{run.state}</span></td>
+                <td>
+                  {#if run.state === "running" || run.state === "starting"}
+                    <button class="btn" type="button" disabled={runBusy !== ""} onclick={() => stopRun(run.id)}>{runBusy === run.id ? "Stopping…" : "Stop"}</button>
+                  {:else if run.runtime === "kiwix" || run.kind === "kiwix"}
+                    <span class="path">kiwix</span>
+                  {:else}
+                    <button class="btn" type="button" disabled={runBusy !== ""} onclick={() => startCatalog(run.catalog_id, run.runtime, run.alias, run.port)}>{runBusy === run.catalog_id ? "Starting…" : "Start"}</button>
+                  {/if}
+                </td>
+              </tr>
+            {/each}
+            {#each endpoints.registered as endpoint (endpoint.name)}
+              <tr>
+                <td>
+                  <div>{endpoint.name}</div>
+                  <div class="meta">{endpoint.kind} · {endpoint.models.join(", ") || "no model alias"}</div>
+                </td>
+                <td><CopyText text={endpoint.url} label="Copy endpoint" /></td>
+                <td><span class="badge">registered</span></td>
+                <td><span class="path">remote</span></td>
+              </tr>
+            {/each}
+          </tbody>
+        </table>
+      </div>
+    {:else if endpoints}
+      <p class="empty-panel">No running or registered endpoints. Start a catalog id, or record a remote server with <span class="mono">ia endpoints add &lt;name&gt; &lt;url&gt;</span>.</p>
+    {/if}
+  </section>
+{/if}
 
 {#if baselineOpen}
   <div class="banner warn">

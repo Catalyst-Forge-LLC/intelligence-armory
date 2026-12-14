@@ -233,4 +233,45 @@ describe("ia cli", () => {
       await rm(root, { recursive: true, force: true });
     }
   });
+
+  it("registers an endpoint and refuses to run a model that is not downloaded", async () => {
+    const root = await mkdtemp(path.join(tmpdir(), "ia-cli-run-"));
+    try {
+      const init = await run(["init", "--root", root]);
+      assert.equal(init.code, 0, init.err);
+      const added = await run([
+        "endpoints",
+        "add",
+        "sam-macbook",
+        "http://sams-macbook-pro:8000/v1",
+        "--model",
+        "qwen4",
+        "--kind",
+        "omlx",
+        "--json",
+        "--root",
+        root,
+      ]);
+      assert.equal(added.code, 0, added.err);
+      const body = JSON.parse(added.out);
+      assert.equal(body.schema, "ia.endpoints/1");
+      assert.equal(body.ollanet.hosts[0].host, "sams-macbook-pro");
+      assert.equal(body.ollanet.hosts[0].port, 8000);
+      assert.equal(body.ollanet.hosts[0].backend, "openai");
+      assert.deepEqual(body.ollanet.aliases.qwen4, { machine: "sam-macbook", model: "qwen4" });
+      assert.equal(body.registered[0].kind, "omlx");
+      const listed = await run(["endpoints", "--json", "--root", root]);
+      assert.equal(listed.code, 0, listed.err);
+      assert.equal(JSON.parse(listed.out).endpoints[0].name, "sam-macbook");
+      const dry = await run(["run", "hf:unsloth/Qwen4-35B-A3B-GGUF", "--dry-run", "--root", root]);
+      assert.equal(dry.code, 1);
+      assert.match(`${dry.err}${dry.out}`, /not downloaded/);
+      assert.match(`${dry.err}${dry.out}`, /runtimes\/bin\/llama\.cpp/);
+      const off = await run(["run", "hf:unsloth/Qwen4-35B-A3B-GGUF", "--host", "10.0.0.1", "--root", root]);
+      assert.equal(off.code, 1);
+      assert.match(`${off.err}${off.out}`, /loopback only/);
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  });
 });

@@ -3,6 +3,7 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 import {
   addCatalogJob,
+  addEndpoint,
   addFromPlan,
   addPackJobs,
   diffCatalog,
@@ -13,6 +14,8 @@ import {
   findArmoryRoot,
   findItem,
   findPack,
+  listEndpoints,
+  listRuns,
   fitReport,
   formatBytes,
   handleMcpMessage,
@@ -35,15 +38,19 @@ import {
   readCatalog,
   readLocal,
   readQueue,
+  removeEndpoint,
   resumeQueue,
   scan,
   startQueue,
+  startRun,
+  stopRuns,
   syncCatalog,
   syncPacks,
   recordBaseline,
   verifyArmory,
   verifySummary,
   writeJson,
+  type EndpointList,
   type InventoryFile,
   type JsonRpc,
   type MastersMode,
@@ -52,6 +59,9 @@ import {
   type PlanFile,
   type PresetId,
   type QueueJob,
+  type RunPlan,
+  type RunRecord,
+  type RunsFile,
   type SortMode,
 } from "@ia/core";
 import { flagString, parseArgs } from "./args.js";
@@ -75,11 +85,19 @@ const HELP = `Intelligence Armory (ia) — local archive for open weights.
   ia queue start [--dry-run]
   ia queue pause | ia queue resume
   ia verify --json [--failed] [--baseline]
+  ia run <catalog-id> [--runtime llama.cpp|ollama] [--alias name] [--port n] [--file path] [--dry-run]
+  ia run --list [--json]
+  ia run --stop [run-id|catalog-id]
+  ia endpoints [--json]
+  ia endpoints add <name> <url> [--model name] [--kind omlx] [--backend openai|ollama]
+  ia endpoints remove <name>
   ia export-script --shell bash|pwsh
   ia serve --host 127.0.0.1 --port 7788 [--api-only]
   ia mcp
 
 Scans, plans, and verifies work offline. Only queue start downloads.
+ia run launches an archived llama-server or the archive Ollama on 127.0.0.1.
+It does not chat and it does not bind any other host.
 Downloads are written only inside the armory root. Nothing is deleted.
 `;
 
@@ -168,6 +186,14 @@ async function run(command: string, args: string[], flags: Record<string, string
   if (command === "queue") {
     const code = await queueCommand(root, args[0] ?? "status", args.slice(1), flags, json);
     if (code) process.exitCode = code;
+    return;
+  }
+  if (command === "run") {
+    await runCommand(root, args, flags, json);
+    return;
+  }
+  if (command === "endpoints") {
+    await endpointsCommand(root, args, flags, json);
     return;
   }
   if (command === "verify") {
@@ -475,6 +501,127 @@ async function queueCommand(root: string, sub: string, args: string[], flags: Re
     }
   }
   throw new Error("ia queue expects add, list, status, start, pause, or resume");
+}
+
+async function runCommand(root: string, args: string[], flags: Record<string, string | boolean>, json: boolean): Promise<void> {
+  if (flags.list === true) {
+    const runs = await listRuns(root);
+    emit(json, runs, formatRuns(runs));
+    return;
+  }
+  if (flags.stop === true) {
+    const id = args[0] ?? flagString(flags, "id");
+    const result = await stopRuns(root, id);
+    const text = result.stopped.length
+      ? result.stopped.map((run) => `Stopped ${run.id}`).join("\n")
+      : "No running processes";
+    emit(json, result, text);
+    return;
+  }
+  const catalogId = args[0] ?? flagString(flags, "id");
+  if (!catalogId) throw new Error("ia run <catalog-id> [--dry-run]\n       ia run --list\n       ia run --stop [id]");
+  const host = flagString(flags, "host");
+  const started = await startRun(root, {
+    catalogId,
+    runtime: flagString(flags, "runtime"),
+    alias: flagString(flags, "alias"),
+    port: flagString(flags, "port"),
+    host,
+    file: flagString(flags, "file"),
+    dryRun: flags["dry-run"] === true,
+    wait: true,
+    signal: abortOnSignal(),
+  });
+  if (isPlan(started)) {
+    emit(json, started, formatPlan(started));
+    return;
+  }
+  emit(json, started, formatStarted(started));
+}
+
+function abortOnSignal(): AbortSignal {
+  const controller = new AbortController();
+  const stop = () => controller.abort();
+  process.once("SIGINT", stop);
+  process.once("SIGTERM", stop);
+  return controller.signal;
+}
+
+function isPlan(value: RunPlan | RunRecord): value is RunPlan {
+  return "dry_run" in value && value.dry_run === true;
+}
+
+function formatPlan(plan: RunPlan): string {
+  const checked = plan.checked.map((row) => `  ${row.check}  ${row.path}`).join("\n");
+  return [
+    `runtime: ${plan.runtime}`,
+    `binary: ${plan.binary}`,
+    `catalog runtime: ${plan.runtime_catalog_id}`,
+    `endpoint: ${plan.endpoint}`,
+    `model: ${plan.model}`,
+    "checked:",
+    checked,
+    "",
+    plan.command,
+  ].join("\n");
+}
+
+function formatStarted(run: RunRecord): string {
+  return [
+    `Started ${run.id}`,
+    `binary: ${run.binary}`,
+    `endpoint: ${run.endpoint}`,
+    `pid: ${run.pid ?? ""}`,
+  ].join("\n");
+}
+
+function formatRuns(file: RunsFile): string {
+  if (file.runs.length === 0) return "No runs";
+  return file.runs
+    .map((run) => `${run.state}\t${run.id}\t${run.endpoint}\t${run.catalog_id}\t${run.binary}`)
+    .join("\n");
+}
+
+async function endpointsCommand(root: string, args: string[], flags: Record<string, string | boolean>, json: boolean): Promise<void> {
+  const sub = args[0] ?? "list";
+  if (sub === "add") {
+    const name = args[1] ?? flagString(flags, "name");
+    const url = args[2] ?? flagString(flags, "url");
+    if (!name || !url) throw new Error("ia endpoints add <name> <url> [--model name] [--kind omlx]");
+    await addEndpoint(root, {
+      name,
+      url,
+      model: flagString(flags, "model"),
+      backend: flagString(flags, "backend"),
+      kind: flagString(flags, "kind"),
+    });
+    const list = await listEndpoints(root);
+    emit(json, list, formatEndpoints(list));
+    return;
+  }
+  if (sub === "remove" || sub === "rm") {
+    const name = args[1] ?? flagString(flags, "name");
+    if (!name) throw new Error("ia endpoints remove <name>");
+    await removeEndpoint(root, name);
+    const list = await listEndpoints(root);
+    emit(json, list, formatEndpoints(list));
+    return;
+  }
+  if (sub !== "list") throw new Error("ia endpoints expects list, add, or remove");
+  const list = await listEndpoints(root);
+  emit(json, list, formatEndpoints(list));
+}
+
+function formatEndpoints(list: EndpointList): string {
+  const rows = list.endpoints.length
+    ? list.endpoints
+        .map((endpoint) => {
+          const models = endpoint.models.join(", ") || "-";
+          return `${endpoint.source}\t${endpoint.name}\t${endpoint.backend}\t${endpoint.url}\t${models}\t${endpoint.kind}`;
+        })
+        .join("\n")
+    : "No endpoints";
+  return `${rows}\n\n${list.note}`;
 }
 
 async function serve(root: string, flags: Record<string, string | boolean>): Promise<void> {

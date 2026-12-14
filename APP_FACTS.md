@@ -35,7 +35,11 @@ Lists `queue.json`. Add by catalog id or from the current plan. `ia init` writes
 
 ### Runtimes (`/runtimes`)
 
-Catalog items whose kind is `runtime` or `repo`: llama.cpp, Ollama, vLLM, ComfyUI, whisper.cpp, the wheelhouse, and the mirrored apps. Verify runs `POST /api/verify` and shows the report in `logs/verify-last.json`.
+Catalog items whose kind is `runtime` or `repo`: llama.cpp, Ollama, vLLM, ComfyUI, whisper.cpp, the wheelhouse, and the mirrored apps. Above that list, the page shows running processes from `runs.json` and registered remotes from `endpoints.json`. Start takes a catalog id and calls `POST /api/runs/start`. Stop calls `POST /api/runs/stop` with the run id. A stopped or failed run can be started again. Registered servers are remote: the page does not start them. There is no chat box.
+
+The page polls `GET /api/endpoints` about every 1.5 seconds while a run is `starting`.
+
+Verify runs `POST /api/verify` and shows the report in `logs/verify-last.json`.
 
 The verdict is `not_baselined` when `manifests/SHA256SUMS` has no entries (that file starts empty). `clean` means every recorded file matched. Extras alone, after a baseline exists, are `untracked`. `changed` and `missing` are failures. The page shows those four counts separately, groups untracked files by folder, and formats `checked_at` in local time.
 
@@ -63,6 +67,12 @@ All bodies are JSON. Errors are `{ "error": "..." }` with a 4xx status.
 | GET | `/api/verify` | logs/verify-last.json | nothing. The response adds `verdict` when the saved report predates that field |
 | POST | `/api/verify` | manifests/SHA256SUMS and archived files | logs/verify-last.json |
 | POST | `/api/verify/baseline` | archived files under weights/ and runtimes/ | manifests/SHA256SUMS and logs/verify-last.json. Requires `{"confirm": true}` |
+| GET | `/api/runs` | runs.json | updates a dead pid to `exited` |
+| POST | `/api/runs/start` | catalog, manifests/SHA256SUMS, runtimes/bin, weights | runs.json and a loopback process. Requires `catalog_id`. `{"dry_run": true}` does not spawn. Without dry_run the response is 202 while the process is `starting` |
+| POST | `/api/runs/stop` | runs.json | runs.json. `{"id": "<run-id>"}` stops one. An empty body stops every running process. Does not delete files |
+| GET | `/api/endpoints` | runs.json, endpoints.json | updates a dead pid to `exited` |
+| POST | `/api/endpoints/add` | endpoints.json | endpoints.json. Requires `name` and `url` |
+| POST | `/api/endpoints/remove` | endpoints.json | endpoints.json. Requires `name` |
 | GET | `/api/script?shell=bash` | plan, catalog | nothing |
 | GET | `/api/packs` | packs.json + packs.local.json, or the bundled packs catalog when packs.json is missing | nothing |
 | GET | `/api/packs/plan?tier=K0` | packs, plan.json or the active preset, armory budget | nothing. `tier` defaults to K0. `budget` accepts the same sizes as `ia plan` |
