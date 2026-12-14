@@ -93,6 +93,31 @@ h1 { font-size: 28px; font-weight: 560; letter-spacing: -0.03em; margin: 0; }
   line-height: 1.45;
 }
 .banner strong { color: var(--brass); }
+.banner.good { border-color: #5d6b4c; background: rgba(183, 201, 154, 0.08); }
+.banner.bad { border-color: #8a4636; background: rgba(224, 122, 95, 0.08); }
+.banner.warn { border-color: var(--brass-dim); background: rgba(224, 177, 90, 0.08); }
+.verdict { margin-right: 8px; letter-spacing: 0.02em; }
+.verdict.clean { color: var(--good); }
+.verdict.not_baselined, .verdict.untracked { color: var(--brass); }
+.verdict.changed, .verdict.missing { color: var(--bad); }
+.page-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: flex-end; }
+.stat .hint { color: var(--muted); font-size: 12px; line-height: 1.35; margin: 6px 0 0; }
+.filters { display: flex; flex-wrap: wrap; gap: 8px; align-items: end; margin-bottom: 10px; }
+button.group {
+  display: inline-flex;
+  gap: 8px;
+  align-items: baseline;
+  border: 0;
+  background: transparent;
+  padding: 2px 0;
+  border-radius: 8px;
+  color: var(--text);
+}
+button.group:hover { color: var(--brass); }
+.caret { color: var(--brass); font-family: var(--mono); width: 1ch; }
+.pager, .pager-inner { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.pager { margin: -8px 0 16px; }
+.stat .v.warn { color: var(--warn); }
 
 .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 16px; }
 .stat {

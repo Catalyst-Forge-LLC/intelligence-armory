@@ -35,7 +35,11 @@ Lists `queue.json`. Add by catalog id or from the current plan. `ia init` writes
 
 ### Runtimes (`/runtimes`)
 
-Catalog items whose kind is `runtime` or `repo`: llama.cpp, Ollama, vLLM, ComfyUI, whisper.cpp, the wheelhouse, and the mirrored apps. Verify runs `POST /api/verify` and shows missing, changed, and extra paths from `logs/verify-last.json`.
+Catalog items whose kind is `runtime` or `repo`: llama.cpp, Ollama, vLLM, ComfyUI, whisper.cpp, the wheelhouse, and the mirrored apps. Verify runs `POST /api/verify` and shows the report in `logs/verify-last.json`.
+
+The verdict is `not_baselined` when `manifests/SHA256SUMS` has no entries (that file starts empty). `clean` means every recorded file matched. Extras alone, after a baseline exists, are `untracked`. `changed` and `missing` are failures. The page shows those four counts separately, groups untracked files by folder, and formats `checked_at` in local time.
+
+`POST /api/verify/baseline` with `{"confirm": true}` rewrites `manifests/SHA256SUMS` for the files currently under `weights/` and `runtimes/`, then verifies. Without `confirm: true` it returns 400 and does not write. Files are not deleted.
 
 ## HTTP API
 
@@ -56,8 +60,9 @@ All bodies are JSON. Errors are `{ "error": "..." }` with a 4xx status.
 | POST | `/api/queue/start` | queue | with `{"confirm": true}` starts downloads in the background (202, or 200 if that root is already running) and writes queue.json as each job changes. `{"dry_run": true}` does not download. `ia queue start` on the CLI still waits until the run finishes |
 | POST | `/api/queue/pause` | queue | queue.json |
 | POST | `/api/queue/resume` | queue | queue.json |
-| GET | `/api/verify` | logs/verify-last.json | nothing |
+| GET | `/api/verify` | logs/verify-last.json | nothing. The response adds `verdict` when the saved report predates that field |
 | POST | `/api/verify` | manifests/SHA256SUMS and archived files | logs/verify-last.json |
+| POST | `/api/verify/baseline` | archived files under weights/ and runtimes/ | manifests/SHA256SUMS and logs/verify-last.json. Requires `{"confirm": true}` |
 | GET | `/api/script?shell=bash` | plan, catalog | nothing |
 
 `POST /api/plan` body fields: `preset`, `budget` (`5tb`, `20gb`, or a byte count), `masters` (`keep` or `drop`), `sort` (`default`, `largest`, `smallest`).

@@ -3,6 +3,7 @@ const BOOL_FLAGS = new Set([
   "dry-run",
   "from-plan",
   "failed",
+  "baseline",
   "unreadable",
   "accept",
   "force",

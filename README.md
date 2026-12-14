@@ -118,7 +118,7 @@ The scanner never renames, moves, or deletes.
 
 HTTP downloads resume from a `.partial` file. Gated repos fail preflight until `HF_TOKEN` is set. A target path that escapes the armory root is rejected.
 
-`ia verify` re-hashes `manifests/SHA256SUMS` and writes `logs/verify-last.json`.
+`ia verify` re-hashes `manifests/SHA256SUMS` and writes `logs/verify-last.json`. `ia init` starts that manifest empty. `ia verify --baseline` records checksums for the files currently under `weights/` and `runtimes/`.
 
 ## Catalog
 
