@@ -14,16 +14,15 @@
   }
 </script>
 
-<svelte:head>
-  <link rel="icon" href="/favicon.svg" />
-</svelte:head>
-
 <div class="app">
   <aside class="rail">
-    <div class="mark">
-      <strong>IA</strong>
-      <span>armory</span>
-    </div>
+    <a class="mark" href="/">
+      <img class="mark-icon" src="/logo.png" alt="" width="48" height="48" />
+      <div class="mark-name">
+        <strong>Intelligence</strong>
+        <span>Armory</span>
+      </div>
+    </a>
     <nav>
       {#each links as link}
         <a href={link.href} class:active={active(link.href, $page.url.pathname)}>{link.label}</a>

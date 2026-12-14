@@ -1,0 +1,17 @@
+{
+  "name": "Intelligence Armory",
+  "short_name": "Armory",
+  "description": "Local archive for open-weights models and the runtimes that run them.",
+  "icons": [
+    { "src": "/logo.png", "sizes": "1024x1024", "type": "image/png", "purpose": "any" },
+    { "src": "/logo.webp", "sizes": "1024x1024", "type": "image/webp", "purpose": "any" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/apple-touch-icon.png", "sizes": "180x180", "type": "image/png" },
+    { "src": "/favicon-32.png", "sizes": "32x32", "type": "image/png" },
+    { "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ],
+  "theme_color": "#14120f",
+  "background_color": "#12110e",
+  "display": "standalone",
+  "start_url": "/"
+}

@@ -49,16 +49,34 @@ button { cursor: pointer; }
 .mark {
   display: flex;
   gap: 10px;
-  align-items: baseline;
+  align-items: center;
   margin-bottom: 28px;
+  color: var(--text);
 }
+.rail a.mark,
+.rail a.mark:hover {
+  padding: 0;
+  border-color: transparent;
+  background: transparent;
+  color: var(--text);
+}
+.mark-icon {
+  width: 48px;
+  height: 48px;
+  flex: none;
+  border-radius: 12px;
+  display: block;
+}
+.mark-name { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
 .mark strong {
-  font-family: var(--mono);
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  color: var(--brass);
+  font-family: var(--sans);
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  color: var(--text);
+  font-size: 14px;
+  line-height: 1.1;
 }
-.mark span { color: var(--faint); font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase; }
+.mark span { color: var(--faint); font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; line-height: 1.2; }
 .rail nav { display: flex; flex-direction: column; gap: 4px; }
 .rail a {
   padding: 9px 10px;
