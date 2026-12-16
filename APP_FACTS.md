@@ -6,7 +6,7 @@ Facts for the local web UI served by `ia serve`.
 bind_default: 127.0.0.1:7788
 auth: none on loopback; Bearer token required for any other host
 files_shared_with_cli: true
-views: [Inventory, Planner, Queue, Runtimes]
+views: [Inventory, Planner, Queue, Runtimes, Maps]
 ```
 
 The UI and the CLI read and write the same JSON files. A plan a bot writes shows up in the planner. A scan the UI starts shows up in `ia inventory --json`.
@@ -49,6 +49,10 @@ Catalog items whose kind is `runtime` or `repo`: llama.cpp, Ollama, vLLM, ComfyU
 
 The page polls `GET /api/endpoints` about every 1.5 seconds while a run is `starting`.
 
+### Maps (`/maps`)
+
+MapLibre GL draws a PMTiles archive from `GET /api/maps`. The style, glyphs (`/map-assets/fonts/...`), and sprites (`/map-assets/sprites/v4/...`) are files shipped with the UI. The asset path is not `/maps`, so it does not collide with this page. The page does not request a tile CDN. Search calls `GET /api/maps/search` and flies to a hit. The corner line is `© OpenStreetMap contributors`, ODbL. An empty armory shows the `ia maps extract` command instead of a map.
+
 Verify runs `POST /api/verify` and shows the report in `logs/verify-last.json`.
 
 The verdict is `not_baselined` when `manifests/SHA256SUMS` has no entries (that file starts empty). `clean` means every recorded file matched. Extras alone, after a baseline exists, are `untracked`. `changed` and `missing` are failures. The page shows those four counts separately, groups untracked files by folder, and formats `checked_at` in local time.
@@ -57,7 +61,7 @@ The verdict is `not_baselined` when `manifests/SHA256SUMS` has no entries (that 
 
 ## HTTP API
 
-All bodies are JSON. Errors are `{ "error": "..." }` with a 4xx status.
+All bodies are JSON, except `GET /api/maps/tiles`, which is the PMTiles byte range. Errors are `{ "error": "..." }` with a 4xx status.
 
 | Method | Path | Reads | Writes |
 | --- | --- | --- | --- |
@@ -86,6 +90,9 @@ All bodies are JSON. Errors are `{ "error": "..." }` with a 4xx status.
 | GET | `/api/script?shell=bash` | plan, catalog | nothing |
 | GET | `/api/packs` | packs.json + packs.local.json, or the bundled packs catalog when packs.json is missing | nothing |
 | GET, POST | `/api/packs/plan` | packs, plan.json or the active preset, armory budget, free space, files under knowledge/ | nothing. `tier` defaults to K0. `budget` accepts the same sizes as `ia plan`. POST `{ "ids": ["zim:ifixit_en_all"] }` plans that list instead of a tier. The body adds `selection`, `tier_totals`, `disk_free_bytes`, `reserve_bytes`, `space`, and `on_disk`. `tier_totals` are the full tier sizes, not the budget-fitted ones. `space.fits` is false when the selection still needs more than the free space plus reserve |
+| GET | `/api/maps` | packs, `knowledge/pmtiles`, `knowledge/maps/geocoder.sqlite` | nothing |
+| GET | `/api/maps/search?q=` | the geocoder sqlite | nothing. A missing index is 200 with `index: null` |
+| GET | `/api/maps/tiles?id=` | one `.pmtiles` file under `knowledge/pmtiles` | nothing. Not JSON. Honors `Range` and answers `206`. `id` is a pack id or a path `knowledge/pmtiles/...pmtiles` |
 | GET | `/api/packs/held` | packs, queue.json, files under knowledge/, logs/verify-last.json | nothing. Packs with nothing on disk, no queue job, and no verify row are omitted. `verify` is the saved per-pack status when the last report has one. It does not re-hash |
 | POST | `/api/packs/queue` | packs, plan, queue, free space | queue.json, unless `dry_run` is true or free space is short. Body is `{ "tier": "K1" }` or `{ "ids": ["zim:ifixit_en_all"] }`, optional `budget`. Missing both is 400. Not enough free space is 409 and does not write the queue. `{}` is 400 |
 

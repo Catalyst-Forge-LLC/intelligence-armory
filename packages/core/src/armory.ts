@@ -22,6 +22,7 @@ const DIRS = [
   "knowledge/dataset",
   "knowledge/git-mirror",
   "knowledge/pmtiles",
+  "knowledge/maps",
   "knowledge/dump",
   "knowledge/doc-bundle",
 ];

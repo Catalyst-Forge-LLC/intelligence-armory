@@ -89,7 +89,7 @@ Reads `packs.json` in the armory, or the bundled `ia.packs/1` catalog when that 
 
 Read-only. Selects every pack at or below the tier, drops packs named by `supersedes`, then fits the rest into the bytes left after the model plan. The model plan is the saved `plan.json` selection when `selected` is non-empty. Otherwise the active preset is computed in memory and `plan.json` is not written. The result includes `totals.selected_bytes`, `totals.combined_bytes`, and `totals.free_bytes` against the drive budget.
 
-On the bundled seed, with an open budget, the knowledge totals are K0 `35591417338` (35.59 GB), K1 `447038243792`, K2 `1619126097751` (1.62 TB), K3 `4411455829929` (4.41 TB). K0 includes the go-bag survival packs (mdwiki, Wikipedia Medicine, MedlinePlus, ready.gov, iFixit, Wikivoyage, Appropedia, energypedia, zimgit water, Low-tech Magazine solar).
+On the bundled seed, with an open budget, the knowledge totals are K0 `36166391691` (36.17 GB), K1 `454951745589`, K2 `1623239599548` (1.62 TB), K3 `4415569331726` (4.42 TB). K0 includes the go-bag survival packs (mdwiki, Wikipedia Medicine, MedlinePlus, ready.gov, iFixit, Wikivoyage, Appropedia, energypedia, zimgit water, Low-tech Magazine solar) plus the zoom 0–8 world map and the OSMNames top 100k.
 
 ### `ia packs import <path> [--json]`
 
@@ -100,6 +100,22 @@ Matching files are recorded with `appendManifest` as `sha256  size  path`. A pub
 ### `ia packs queue --tier K0 | <pack-id> [--dry-run] [--json]`
 
 Adds jobs to `queue.json`. Does not download. HTTP jobs land in `knowledge/<kind>/<pack>/` and resume from `.partial`. A published `.sha256` or `.md5` is checked when the pack names one. `--dry-run` prints the commands and does not write the queue. rsync is the Gutenberg main collection. Dataset jobs are `hf download --repo-type dataset` at the pinned revision.
+
+### `ia maps list`
+
+Read-only. Lists PMTiles archives under `knowledge/pmtiles` and whether `knowledge/maps/geocoder.sqlite` exists.
+
+### `ia maps search <query> [--limit n] [--json]`
+
+Read-only. Queries the SQLite FTS5 place index. Prints `display (lat, lon)`. Exit 1 when the index has not been built. Node 22.13 or newer. Node prints an ExperimentalWarning for `node:sqlite` on stderr. With `--json`, stdout is still one JSON document.
+
+### `ia maps index [--from path]`
+
+Reads OSMNames TSV or TSV.GZ files inside the armory (the downloaded `dataset:osmnames-*` packs when `--from` is omitted) and writes `knowledge/maps/geocoder.sqlite`. Does not download. A path outside the armory is rejected.
+
+### `ia maps extract <pack-id> [--dry-run]`
+
+Runs `pmtiles extract` for a pack whose source has `extract`. `--dry-run` prints the argv and does not write. Without it, the file lands in `knowledge/pmtiles/<slug>/` and is recorded in `manifests/SHA256SUMS`. Requires `pmtiles` on PATH. Range-reads the pinned archive. Does not download the planet.
 
 ### `ia packs sync --file feed.json [--sig file] [--public-key pem] [--accept] [--json]`
 

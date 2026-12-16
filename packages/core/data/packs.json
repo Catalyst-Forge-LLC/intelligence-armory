@@ -4580,7 +4580,7 @@
       "bytes": 140414102821,
       "bytes_estimated": false,
       "snapshot": "20261214",
-      "supersedes": null,
+      "supersedes": "pmtiles:protomaps-world-z10",
       "license": {
         "id": "odbl-1.0",
         "review": false,
@@ -4596,7 +4596,7 @@
       "serves": [
         "pmtiles"
       ],
-      "notes": "Zoom 0 to 15 planet basemap. OpenStreetMap attribution required.",
+      "notes": "Zoom 0 to 15 planet basemap. Replaces the zoom 0–10 world extract. OpenStreetMap attribution required.",
       "checked": "2026-12-14"
     },
     {
@@ -4914,6 +4914,407 @@
       ],
       "checked": "2026-12-14",
       "notes": "The all-topics ZIM, not the per-topic files (those overlap). Talk licenses are per talk. Review is set."
+    },
+    {
+      "id": "pmtiles:protomaps-world-z8",
+      "kind": "pmtiles",
+      "name": "Protomaps world, zoom 0–8",
+      "tier": "K0",
+      "use": [
+        "maps"
+      ],
+      "source": {
+        "type": "http",
+        "url": "https://build.protomaps.com/20261214.pmtiles",
+        "extract": {
+          "filename": "world-z8.pmtiles",
+          "maxzoom": 8
+        }
+      },
+      "bytes": 566227011,
+      "bytes_estimated": false,
+      "snapshot": "20261214",
+      "supersedes": null,
+      "license": {
+        "id": "odbl-1.0",
+        "review": false,
+        "attribution": "OpenStreetMap contributors"
+      },
+      "provenance": {
+        "publisher": "Protomaps",
+        "source_url": "https://maps.protomaps.com/builds/",
+        "resolution": "pinned",
+        "note": "Cut from the pinned 20261214 build (tileset 4.15.2) with pmtiles 1.31.2 extract --maxzoom=8 on 2026-12-16. The output file was 566227011 bytes. The command range-reads the build; it does not download the 140 GB planet. Protomaps asks you to copy the tiles, not hotlink them."
+      },
+      "serves": [
+        "pmtiles"
+      ],
+      "notes": "Pocket world basemap. Towns and major roads, not street addresses. OpenStreetMap attribution is required. The zoom 0–10 extract replaces this in K1.",
+      "checked": "2026-12-16"
+    },
+    {
+      "id": "dataset:osmnames-100k",
+      "kind": "dataset",
+      "name": "OSMNames, top 100k places",
+      "tier": "K0",
+      "use": [
+        "maps"
+      ],
+      "source": {
+        "type": "http",
+        "url": "https://github.com/OSMNames/OSMNames/releases/download/v2.1.1/planet-latest-100k_geonames.tsv.gz"
+      },
+      "bytes": 8747342,
+      "bytes_estimated": false,
+      "snapshot": "2019-05-17",
+      "supersedes": null,
+      "license": {
+        "id": "odbl-1.0",
+        "review": false,
+        "attribution": "OpenStreetMap contributors"
+      },
+      "provenance": {
+        "publisher": "OSMNames",
+        "source_url": "https://github.com/OSMNames/OSMNames/releases/tag/v2.1.1",
+        "resolution": "pinned",
+        "note": "GitHub release asset v2.1.1, 8747342 bytes. sha256 875db1487f7e7e74aa9c056a7e9852c01de4823f8ac672c1fa7097f40c3db26d computed 2026-12-16. No sidecar is published. OpenStreetMap data of 2019-05-17. The column housenumbers is present but sparse."
+      },
+      "serves": [
+        "ia-maps"
+      ],
+      "notes": "Place gazetteer for ia maps index. Streets and door numbers are the larger OSMNames packs in K1. Photon and Nominatim are not bundled.",
+      "checked": "2026-12-16"
+    },
+    {
+      "id": "pmtiles:protomaps-world-z10",
+      "kind": "pmtiles",
+      "name": "Protomaps world, zoom 0–10",
+      "tier": "K1",
+      "use": [
+        "maps"
+      ],
+      "source": {
+        "type": "http",
+        "url": "https://build.protomaps.com/20261214.pmtiles",
+        "extract": {
+          "filename": "world-z10.pmtiles",
+          "maxzoom": 10
+        }
+      },
+      "bytes": 3800000000,
+      "bytes_estimated": true,
+      "snapshot": "20261214",
+      "supersedes": "pmtiles:protomaps-world-z8",
+      "license": {
+        "id": "odbl-1.0",
+        "review": false,
+        "attribution": "OpenStreetMap contributors"
+      },
+      "provenance": {
+        "publisher": "Protomaps",
+        "source_url": "https://maps.protomaps.com/builds/",
+        "resolution": "pinned",
+        "note": "pmtiles 1.31.2 extract --dry-run --maxzoom=10 on 2026-12-16 reported an archive size of 3.8 GB from the pinned 20261214 build. The figure is the tool's rounded byte count, so bytes_estimated is set. Range-read only."
+      },
+      "serves": [
+        "pmtiles"
+      ],
+      "notes": "Neighborhood-scale world basemap, a few GB. Replaces the zoom 0–8 pocket map. The planet file replaces this in K2.",
+      "checked": "2026-12-16"
+    },
+    {
+      "id": "pmtiles:protomaps-luxembourg",
+      "kind": "pmtiles",
+      "name": "Protomaps Luxembourg, zoom 0–15",
+      "tier": "K1",
+      "use": [
+        "maps"
+      ],
+      "source": {
+        "type": "http",
+        "url": "https://build.protomaps.com/20261214.pmtiles",
+        "extract": {
+          "filename": "luxembourg.pmtiles",
+          "maxzoom": 15,
+          "bbox": [
+            5.735,
+            49.447,
+            6.531,
+            50.182
+          ]
+        }
+      },
+      "bytes": 100000000,
+      "bytes_estimated": true,
+      "snapshot": "20261214",
+      "supersedes": null,
+      "license": {
+        "id": "odbl-1.0",
+        "review": false,
+        "attribution": "OpenStreetMap contributors"
+      },
+      "provenance": {
+        "publisher": "Protomaps",
+        "source_url": "https://maps.protomaps.com/builds/",
+        "resolution": "pinned",
+        "note": "pmtiles 1.31.2 extract --dry-run --bbox=5.735,49.447,6.531,50.182 --maxzoom=15 on 2026-12-16 reported an archive size of 100 MB. Rounded, so bytes_estimated is set."
+      },
+      "serves": [
+        "pmtiles"
+      ],
+      "notes": "Country extract at full basemap zoom. Stays in the plan beside the planet because one pack can name only one predecessor, and the planet already replaces the world extracts.",
+      "checked": "2026-12-16"
+    },
+    {
+      "id": "pmtiles:protomaps-rhode-island",
+      "kind": "pmtiles",
+      "name": "Protomaps Rhode Island, zoom 0–15",
+      "tier": "K1",
+      "use": [
+        "maps"
+      ],
+      "source": {
+        "type": "http",
+        "url": "https://build.protomaps.com/20261214.pmtiles",
+        "extract": {
+          "filename": "rhode-island.pmtiles",
+          "maxzoom": 15,
+          "bbox": [
+            -71.907,
+            41.146,
+            -71.12,
+            42.019
+          ]
+        }
+      },
+      "bytes": 76000000,
+      "bytes_estimated": true,
+      "snapshot": "20261214",
+      "supersedes": null,
+      "license": {
+        "id": "odbl-1.0",
+        "review": false,
+        "attribution": "OpenStreetMap contributors"
+      },
+      "provenance": {
+        "publisher": "Protomaps",
+        "source_url": "https://maps.protomaps.com/builds/",
+        "resolution": "pinned",
+        "note": "pmtiles 1.31.2 extract --dry-run --bbox=-71.907,41.146,-71.12,42.019 --maxzoom=15 on 2026-12-16 reported an archive size of 76 MB."
+      },
+      "serves": [
+        "pmtiles"
+      ],
+      "notes": "State extract at full basemap zoom. Same predecessor limit as the Luxembourg tiles.",
+      "checked": "2026-12-16"
+    },
+    {
+      "id": "pmtiles:protomaps-new-zealand",
+      "kind": "pmtiles",
+      "name": "Protomaps New Zealand, zoom 0–15",
+      "tier": "K1",
+      "use": [
+        "maps"
+      ],
+      "source": {
+        "type": "http",
+        "url": "https://build.protomaps.com/20261214.pmtiles",
+        "extract": {
+          "filename": "new-zealand.pmtiles",
+          "maxzoom": 15,
+          "bbox": [
+            166.4,
+            -47.5,
+            178.6,
+            -34.1
+          ]
+        }
+      },
+      "bytes": 636000000,
+      "bytes_estimated": true,
+      "snapshot": "20261214",
+      "supersedes": null,
+      "license": {
+        "id": "odbl-1.0",
+        "review": false,
+        "attribution": "OpenStreetMap contributors"
+      },
+      "provenance": {
+        "publisher": "Protomaps",
+        "source_url": "https://maps.protomaps.com/builds/",
+        "resolution": "pinned",
+        "note": "pmtiles 1.31.2 extract --dry-run --bbox=166.4,-47.5,178.6,-34.1 --maxzoom=15 on 2026-12-16 reported an archive size of 636 MB. The box is the main islands, not every outlying island."
+      },
+      "serves": [
+        "pmtiles"
+      ],
+      "notes": "Country extract at full basemap zoom. Same predecessor limit as the Luxembourg tiles.",
+      "checked": "2026-12-16"
+    },
+    {
+      "id": "dataset:osmnames-planet",
+      "kind": "dataset",
+      "name": "OSMNames planet gazetteer",
+      "tier": "K1",
+      "use": [
+        "maps"
+      ],
+      "source": {
+        "type": "http",
+        "url": "https://github.com/OSMNames/OSMNames/releases/download/v2.2.0/planet-latest_geonames.tsv.gz"
+      },
+      "bytes": 1725391065,
+      "bytes_estimated": false,
+      "snapshot": "2022-11-25",
+      "supersedes": "dataset:osmnames-100k",
+      "license": {
+        "id": "odbl-1.0",
+        "review": false,
+        "attribution": "OpenStreetMap contributors"
+      },
+      "provenance": {
+        "publisher": "OSMNames",
+        "source_url": "https://github.com/OSMNames/OSMNames/releases/tag/v2.2.0",
+        "resolution": "pinned",
+        "note": "GitHub release asset v2.2.0, 1725391065 bytes. No sha256 sidecar. OpenStreetMap data of 2022-11-25. This release has no house-number file."
+      },
+      "serves": [
+        "ia-maps"
+      ],
+      "notes": "Streets and places for the whole planet, about 21 million rows. Replaces the top-100k file. ia maps index builds one SQLite FTS file from it. Newer than the 100k pack, still older than the 20261214 tiles.",
+      "checked": "2026-12-16"
+    },
+    {
+      "id": "dataset:osmnames-housenumbers",
+      "kind": "dataset",
+      "name": "OSMNames house numbers",
+      "tier": "K1",
+      "use": [
+        "maps"
+      ],
+      "source": {
+        "type": "http",
+        "url": "https://github.com/OSMNames/OSMNames/releases/download/v2.1.1/planet-latest_housenumbers.tsv.gz"
+      },
+      "bytes": 1067635365,
+      "bytes_estimated": false,
+      "snapshot": "2019-05-17",
+      "supersedes": null,
+      "license": {
+        "id": "odbl-1.0",
+        "review": false,
+        "attribution": "OpenStreetMap contributors"
+      },
+      "provenance": {
+        "publisher": "OSMNames",
+        "source_url": "https://github.com/OSMNames/OSMNames/releases/tag/v2.1.1",
+        "resolution": "pinned",
+        "note": "GitHub release asset v2.1.1, 1067635365 bytes. Newest OSMNames release that still publishes house numbers. v2.2.0 dropped them. No sha256 sidecar."
+      },
+      "serves": [
+        "ia-maps"
+      ],
+      "notes": "Door numbers. Pass this file to ia maps index along with the gazetteer. It is 2019 data. A Nominatim or Photon import is the heavier street-perfect alternative and is not bundled.",
+      "checked": "2026-12-16"
+    },
+    {
+      "id": "dump:geofabrik-luxembourg",
+      "kind": "dump",
+      "name": "Geofabrik Luxembourg PBF",
+      "tier": "K1",
+      "use": [
+        "maps"
+      ],
+      "source": {
+        "type": "http",
+        "url": "https://download.geofabrik.de/europe/luxembourg/luxembourg-261215.osm.pbf",
+        "md5_url": "https://download.geofabrik.de/europe/luxembourg/luxembourg-261215.osm.pbf.md5",
+        "directory": "https://download.geofabrik.de/europe/luxembourg/"
+      },
+      "bytes": 48163925,
+      "bytes_estimated": false,
+      "snapshot": "2026-12-15",
+      "supersedes": null,
+      "license": {
+        "id": "odbl-1.0",
+        "review": false,
+        "attribution": "OpenStreetMap contributors"
+      },
+      "provenance": {
+        "publisher": "Geofabrik",
+        "source_url": "https://download.geofabrik.de/europe/luxembourg.html",
+        "resolution": "pinned",
+        "note": "luxembourg-latest.osm.pbf redirected to luxembourg-261215.osm.pbf on 2026-12-16. Content-Range size 48163925. md5 5e5dff46cecc702ac32a2f443adce98b. The dated name is the pin; -latest moves."
+      },
+      "serves": [],
+      "notes": "Raw OpenStreetMap extract, not a basemap. The viewable tiles are pmtiles:protomaps-luxembourg.",
+      "checked": "2026-12-16"
+    },
+    {
+      "id": "dump:geofabrik-rhode-island",
+      "kind": "dump",
+      "name": "Geofabrik Rhode Island PBF",
+      "tier": "K1",
+      "use": [
+        "maps"
+      ],
+      "source": {
+        "type": "http",
+        "url": "https://download.geofabrik.de/north-america/us/rhode-island/rhode-island-261215.osm.pbf",
+        "md5_url": "https://download.geofabrik.de/north-america/us/rhode-island/rhode-island-261215.osm.pbf.md5",
+        "directory": "https://download.geofabrik.de/north-america/us/rhode-island/"
+      },
+      "bytes": 52635751,
+      "bytes_estimated": false,
+      "snapshot": "2026-12-15",
+      "supersedes": null,
+      "license": {
+        "id": "odbl-1.0",
+        "review": false,
+        "attribution": "OpenStreetMap contributors"
+      },
+      "provenance": {
+        "publisher": "Geofabrik",
+        "source_url": "https://download.geofabrik.de/north-america/us/rhode-island.html",
+        "resolution": "pinned",
+        "note": "rhode-island-latest.osm.pbf redirected to rhode-island-261215.osm.pbf on 2026-12-16. Content-Range size 52635751. md5 07343afb724246203f394e04e4d47928."
+      },
+      "serves": [],
+      "notes": "Raw OpenStreetMap extract, not a basemap. The viewable tiles are pmtiles:protomaps-rhode-island.",
+      "checked": "2026-12-16"
+    },
+    {
+      "id": "dump:geofabrik-new-zealand",
+      "kind": "dump",
+      "name": "Geofabrik New Zealand PBF",
+      "tier": "K1",
+      "use": [
+        "maps"
+      ],
+      "source": {
+        "type": "http",
+        "url": "https://download.geofabrik.de/australia-oceania/new-zealand/new-zealand-261215.osm.pbf",
+        "md5_url": "https://download.geofabrik.de/australia-oceania/new-zealand/new-zealand-261215.osm.pbf.md5",
+        "directory": "https://download.geofabrik.de/australia-oceania/new-zealand/"
+      },
+      "bytes": 407675691,
+      "bytes_estimated": false,
+      "snapshot": "2026-12-15",
+      "supersedes": null,
+      "license": {
+        "id": "odbl-1.0",
+        "review": false,
+        "attribution": "OpenStreetMap contributors"
+      },
+      "provenance": {
+        "publisher": "Geofabrik",
+        "source_url": "https://download.geofabrik.de/australia-oceania/new-zealand.html",
+        "resolution": "pinned",
+        "note": "new-zealand-latest.osm.pbf redirected to new-zealand-261215.osm.pbf on 2026-12-16. Content-Range size 407675691. md5 739e06d2e6133f6509670ba3f2dc3017."
+      },
+      "serves": [],
+      "notes": "Raw OpenStreetMap extract, not a basemap. The viewable tiles are pmtiles:protomaps-new-zealand. The PBF includes outlying islands that the tile bbox leaves out.",
+      "checked": "2026-12-16"
     }
   ]
 }

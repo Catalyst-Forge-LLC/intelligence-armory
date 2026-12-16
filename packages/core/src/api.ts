@@ -21,6 +21,7 @@ import { listRuns, startRun, stopRuns } from "./run.js";
 import { filterInventory, scan } from "./scan.js";
 import { exportScript } from "./script.js";
 import type { ArmoryConfig, InventoryFile, MastersMode, PackItem, PackPlanFile, PackTier, PackVerify, PlanFile, PresetId, QueueFile, QueueJob, SortMode, VerifyReport } from "./types.js";
+import { listMaps, searchMaps } from "./maps.js";
 import { formatBytes, parseBytes } from "./units.js";
 import { parseVerifyOptions, recordBaseline, verifyArmory, verifyVerdict } from "./verify.js";
 
@@ -272,6 +273,13 @@ async function dispatch(root: string, method: string, pathname: string, search: 
   }
   if (method === "POST" && pathname === "/api/packs/queue") {
     return queuePacks(root, asRecord(payload));
+  }
+  if (method === "GET" && pathname === "/api/maps") {
+    return { status: 200, body: await listMaps(root) };
+  }
+  if (method === "GET" && pathname === "/api/maps/search") {
+    const limit = Number(search.get("limit") ?? "8");
+    return { status: 200, body: await searchMaps(root, search.get("q") ?? "", limit) };
   }
   return { status: 404, body: { error: `No route ${method} ${pathname}` } };
 }

@@ -74,6 +74,7 @@ import {
 import { flagString, parseArgs } from "./args.js";
 import { runCheck, runImport, runSetup } from "./first-run.js";
 import { startServer, webDist } from "./serve.js";
+import { runMapsCommand } from "./maps-cmd.js";
 import { runUsbCommand } from "./usb.js";
 
 const HELP = `Intelligence Armory (ia) — local archive for open weights.
@@ -100,6 +101,10 @@ const HELP = `Intelligence Armory (ia) — local archive for open weights.
   ia run <catalog-id> [--runtime llama.cpp|ollama] [--alias name] [--port n] [--file path] [--dry-run]
   ia run --list [--json]
   ia run --stop [run-id|catalog-id]
+  ia maps list
+  ia maps search <query> [--limit n] [--json]
+  ia maps index [--from path]
+  ia maps extract <pack-id> [--dry-run]
   ia kiwix [--port 8080] [--pack id] [--zim path] [--dry-run]
   ia kiwix --list | ia kiwix status
   ia kiwix --stop [run-id]
@@ -224,6 +229,10 @@ async function run(command: string, args: string[], flags: Record<string, string
   }
   if (command === "run") {
     await runCommand(root, args, flags, json);
+    return;
+  }
+  if (command === "maps") {
+    await runMapsCommand(root, args, flags, json);
     return;
   }
   if (command === "kiwix") {

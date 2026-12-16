@@ -9,6 +9,7 @@ import { filterInventory, scan } from "./scan.js";
 import type { InventoryFile, MastersMode, PresetId, SortMode } from "./types.js";
 import { parseBytes } from "./units.js";
 import { listEndpoints } from "./endpoints.js";
+import { searchMaps } from "./maps.js";
 import { parseVerifyOptions, verifyArmory } from "./verify.js";
 
 export const MCP_TOOLS = [
@@ -78,6 +79,18 @@ export const MCP_TOOLS = [
         quick: { type: "boolean", description: "Compare sizes only. Does not re-hash." },
         sample: { type: "boolean", description: "Hash files up to 1 MiB and one in sixteen larger files." },
       },
+    },
+  },
+  {
+    name: "ia_maps_search",
+    description: "Search the offline place and address index. Read-only. Does not download tiles or build the index.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        q: { type: "string", description: "Place, street, or address text." },
+        limit: { type: "number" },
+      },
+      required: ["q"],
     },
   },
   {
@@ -183,6 +196,12 @@ async function dispatchTool(root: string, name: string, args: Record<string, unk
   }
   if (name === "ia_queue_status") return queueStatus(liveQueue(root) ?? await readQueue(root));
   if (name === "ia_verify") return verifyArmory(root, parseVerifyOptions(args));
+  if (name === "ia_maps_search") {
+    const q = String(args.q ?? "").trim();
+    if (!q) throw new Error("pass q");
+    const limit = args.limit == null ? 8 : Number(args.limit);
+    return searchMaps(root, q, limit);
+  }
   if (name === "ia_endpoints") return listEndpoints(root);
   throw new Error(`Unknown MCP tool ${name}`);
 }
