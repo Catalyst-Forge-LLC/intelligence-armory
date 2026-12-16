@@ -14,6 +14,8 @@ const BOOL_FLAGS = new Set([
   "api-only",
   "list",
   "stop",
+  "queue",
+  "hash",
 ]);
 
 export interface ParsedArgs {

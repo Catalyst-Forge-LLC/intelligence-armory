@@ -66,11 +66,13 @@ import {
   type SortMode,
 } from "@ia/core";
 import { flagString, parseArgs } from "./args.js";
+import { runCheck, runImport, runSetup } from "./first-run.js";
 import { startServer, webDist } from "./serve.js";
 
 const HELP = `Intelligence Armory (ia) — local archive for open weights.
 
   ia init --root <dir> [--scan <path>]
+  ia setup --root <dir> [--preset 128gb] [--tier K1] [--budget 8tb] [--ram 64gb] [--free 8tb] [--queue]
   ia scan --json [--roots a;b]
   ia inventory --json [--flag duplicate] [--unreadable]
   ia plan --preset 128gb --budget 5tb --masters keep --json
@@ -80,7 +82,9 @@ const HELP = `Intelligence Armory (ia) — local archive for open weights.
   ia packs list [--tier K0] [--json]
   ia packs plan --tier K0 [--budget 8tb] [--json]
   ia packs queue --tier K0 | <id> [--dry-run] [--json]
+  ia packs import <path>
   ia packs sync --file feed.json [--sig file] [--public-key file] [--accept]
+  ia check <file>
   ia queue add <id> | ia queue add --from-plan
   ia queue status --json
   ia queue start [--dry-run]
@@ -135,6 +139,16 @@ async function run(command: string, args: string[], flags: Record<string, string
   }
   if (command === "serve") {
     await serve(await resolveRoot(flags), flags);
+    return;
+  }
+  if (command === "setup") {
+    const code = await runSetup(args, flags, json);
+    if (code) process.exitCode = code;
+    return;
+  }
+  if (command === "check") {
+    const code = await runCheck(args[0], flags, json);
+    if (code) process.exitCode = code;
     return;
   }
 
@@ -294,6 +308,11 @@ async function catalogCommand(root: string, sub: string, flags: Record<string, s
 
 async function packsCommand(root: string, sub: string, args: string[], flags: Record<string, string | boolean>, json: boolean): Promise<void> {
   const opened = await openPacks(root);
+  if (sub === "import") {
+    const code = await runImport(root, args[0] ?? flagString(flags, "file"), json);
+    if (code) process.exitCode = code;
+    return;
+  }
   if (sub === "list") {
     const tier = flagString(flags, "tier");
     const items = tier ? opened.packs.items.filter((item) => item.tier === parsePackTier(tier)) : opened.packs.items;
@@ -364,7 +383,7 @@ async function packsCommand(root: string, sub: string, args: string[], flags: Re
     await packsSyncCommand(root, sub, opened.packs, flags, json);
     return;
   }
-  throw new Error("ia packs expects list, plan, queue, diff, or sync");
+  throw new Error("ia packs expects list, plan, queue, import, diff, or sync");
 }
 
 async function buildPackPlan(root: string, packs: Awaited<ReturnType<typeof openPacks>>["packs"], tier: ReturnType<typeof parsePackTier>, flags: Record<string, string | boolean>): Promise<PackPlanFile> {

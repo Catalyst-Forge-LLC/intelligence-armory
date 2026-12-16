@@ -77,12 +77,15 @@ pnpm preview
 
 ```bash
 ia init --root ~/IntelligenceArmory --scan "$HOME/.ollama/models;$HOME/.cache/huggingface"
+ia setup --root ~/IntelligenceArmory --preset 128gb --tier K1 --queue
 ia scan --json
 ia plan --preset 128gb --budget 5tb --masters keep --json
 ia packs list
 ia packs plan --tier K0 --budget 8tb
 ia packs queue --tier K0 --dry-run
 ia packs queue --tier K0
+ia packs import ./wikipedia_en_all_nopic.zim
+ia check ./wikipedia_en_all_nopic.zim
 ia fit 12 --json
 ia export-script --shell pwsh > get-armory.ps1
 ia export-script --shell bash > get-armory.sh
@@ -102,6 +105,12 @@ ia mcp
 `ia serve` binds to `127.0.0.1` unless you pass another host. Any non-loopback bind, including a Tailscale address, requires `--token`. Clients then send `Authorization: Bearer <token>`.
 
 Every read and plan command accepts `--json` and writes logs to stderr, so stdout stays parseable. Exit codes: `0` ok, `1` error, `3` verify found missing or changed files, `4` queue preflight failed.
+
+`ia setup` is the first run. It creates the armory if needed, reads free space and installed memory (or a discrete GPU when one is reported), and suggests a model preset and a knowledge tier that fit. `--queue` writes that plan and adds the jobs. It does not download; `ia queue start` does. In a terminal it asks before queueing. `--preset`, `--tier`, `--budget`, `--masters`, `--ram`, and `--free` answer those questions for a script. `--ram` and `--free` are the memory and free space of the disk you are planning, which may be another machine.
+
+`ia packs import <path>` copies a file or a directory of files into `knowledge/` when the name and size match a pack. A `.sha256` beside the file, or a `SHA256SUMS` in a copied archive, is checked first. A mismatch leaves the file where it is. A match is written to `manifests/SHA256SUMS` with `appendManifest`: `sha256  size  path`, plus `# publisher-checked` when a publisher checksum matched and `# trust-on-first-download` when the pack has no sha256 or md5. `ia verify` then reports that pack as `verified` or `trust_on_first_download`. A queued download of that same path is marked done.
+
+`ia check <file>` names the catalog item or pack. For a file under `knowledge/`, the verdict is the same pack status `ia verify` reports (`verified`, `trust_on_first_download`, `changed`, `missing`, `partial`, or `unverified`). `--hash` re-hashes that pack.
 
 ## Presets
 
@@ -188,7 +197,7 @@ The Gutenberg main collection is an rsync job into `knowledge/dump/`. The comman
 
 ## Related projects
 
-[Lastbook](https://lastbook.org/) is a free, offline survival and rebuild app. It keeps a curated library on the device and a local model for chat. Intelligence Armory is complementary: it is the archive of models, runtimes, and knowledge packs you could build something like Lastbook from.
+[Lastbook](https://lastbook.org/) is a free, offline survival and rebuild app. It keeps a curated library on the device and a local model for chat. Intelligence Armory is complementary: it is the archive of models, runtimes, and knowledge packs you could build something like Lastbook from. `ia packs import` adopts a Kiwix ZIM you already have when the file name and size match a pack. Lastbook's own library is a zip of its books and guides, not a Kiwix ZIM, so that zip does not match a pack and is left where it is.
 
 [Kiwix](https://kiwix.org/) reads the ZIM files under `knowledge/zim/`. [Internet-in-a-Box](https://internet-in-a-box.org/) packages Kiwix and other offline content for a local network. IA keeps those files, with their sizes, licenses, and checksums, on the same disk as the models.
 

@@ -33,6 +33,76 @@ function run(args, cwd = tmpdir()) {
 }
 
 describe("ia cli", () => {
+  it("suggests a plan, refuses a queue that does not fit, and checks an imported file", async () => {
+    const root = await mkdtemp(path.join(tmpdir(), "ia-cli-setup-"));
+    const incoming = await mkdtemp(path.join(tmpdir(), "ia-cli-incoming-"));
+    try {
+      const suggested = await run([
+        "setup", "--root", root, "--preset", "12gb", "--tier", "K0", "--masters", "drop",
+        "--budget", "1kb", "--free", "1kb", "--ram", "16gb", "--json",
+      ]);
+      assert.equal(suggested.code, 0, suggested.err);
+      const suggestion = JSON.parse(suggested.out);
+      assert.equal(suggestion.schema, "ia.setup/1");
+      assert.equal(suggestion.fits, false);
+      assert.equal(suggestion.tier, "K0");
+      assert.equal(suggestion.created, true);
+      assert.equal(suggestion.queued, null);
+      const refused = await run([
+        "setup", "--root", root, "--preset", "12gb", "--tier", "K0", "--masters", "drop",
+        "--budget", "1kb", "--free", "1kb", "--ram", "16gb", "--queue", "--json",
+      ]);
+      assert.equal(refused.code, 1, refused.err);
+      const refusal = JSON.parse(refused.out);
+      assert.equal(refusal.fits, false);
+      assert.ok(refusal.refused);
+      const queue = JSON.parse(await readFile(path.join(root, "queue.json"), "utf8"));
+      assert.equal(queue.jobs.length, 0);
+
+      const bytes = Buffer.from("hello");
+      await writeFile(path.join(root, "packs.json"), JSON.stringify({
+        schema: "ia.packs/1",
+        version: "test",
+        items: [{
+          id: "zim:water",
+          kind: "zim",
+          name: "Water",
+          tier: "K0",
+          use: ["reference"],
+          source: { type: "http", url: "https://example.test/water.zim" },
+          bytes: bytes.length,
+          bytes_estimated: false,
+          snapshot: null,
+          supersedes: null,
+          license: { id: "mit", review: false },
+          provenance: { publisher: "test", source_url: "https://example.test/", resolution: "pinned" },
+          serves: [],
+          checked: "2026-12-16",
+        }],
+      }));
+      const source = path.join(incoming, "water.zim");
+      await writeFile(source, bytes);
+      const imported = await run(["packs", "import", source, "--root", root, "--json"]);
+      assert.equal(imported.code, 0, imported.err);
+      const body = JSON.parse(imported.out);
+      assert.equal(body.schema, "ia.import/1");
+      assert.equal(body.imported.length, 1);
+      assert.equal(body.imported[0].path, "knowledge/zim/water/water.zim");
+      assert.equal(await readFile(path.join(root, "knowledge/zim/water/water.zim"), "utf8"), "hello");
+      const checked = await run(["check", path.join(root, "knowledge/zim/water/water.zim"), "--root", root, "--json"]);
+      assert.equal(checked.code, 0, checked.err);
+      const file = JSON.parse(checked.out);
+      assert.equal(file.verdict, "trust_on_first_download");
+      assert.equal(file.pack_status, "trust_on_first_download");
+      assert.equal(file.pack_trust, "first-download");
+      assert.equal(file.pack_id, "zim:water");
+      assert.equal(file.verified, true);
+    } finally {
+      await rm(root, { recursive: true, force: true });
+      await rm(incoming, { recursive: true, force: true });
+    }
+  });
+
   it("plans K0 against the model budget and queues a pack without downloading", async () => {
     const root = await mkdtemp(path.join(tmpdir(), "ia-cli-packs-"));
     try {
