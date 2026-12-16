@@ -3,7 +3,7 @@ import { loadArmory, readLocal, readQueue } from "./armory.js";
 import { diffCatalog, mergeCatalog, readCatalog } from "./catalog.js";
 import { readJson, writeJson } from "./jsonfile.js";
 import { findItem, fitReport, makePlan } from "./plan.js";
-import { makePackPlan, openPacks, parsePackTier } from "./packs.js";
+import { addPackJobs, makePackPlan, measurePackHoldings, openPacks, PACK_TIERS, packDownloadFiles, parsePackTier, selectPacks } from "./packs.js";
 import {
   addCatalogJob,
   addFromPlan,
@@ -20,8 +20,8 @@ import { addEndpoint, listEndpoints, removeEndpoint } from "./endpoints.js";
 import { listRuns, startRun, stopRuns } from "./run.js";
 import { filterInventory, scan } from "./scan.js";
 import { exportScript } from "./script.js";
-import type { ArmoryConfig, InventoryFile, MastersMode, PlanFile, PresetId, QueueFile, SortMode, VerifyReport } from "./types.js";
-import { parseBytes } from "./units.js";
+import type { ArmoryConfig, InventoryFile, MastersMode, PackItem, PackPlanFile, PackTier, PackVerify, PlanFile, PresetId, QueueFile, QueueJob, SortMode, VerifyReport } from "./types.js";
+import { formatBytes, parseBytes } from "./units.js";
 import { parseVerifyOptions, recordBaseline, verifyArmory, verifyVerdict } from "./verify.js";
 
 export interface ApiResult {
@@ -228,25 +228,239 @@ async function dispatch(root: string, method: string, pathname: string, search: 
   if (method === "GET" && pathname === "/api/packs") {
     return { status: 200, body: (await openPacks(root)).packs };
   }
-  if (method === "GET" && pathname === "/api/packs/plan") {
-    const tier = parsePackTier(search.get("tier") ?? "K0");
+  if ((method === "GET" || method === "POST") && pathname === "/api/packs/plan") {
+    return packPlanResult(root, search, method === "POST" ? asRecord(payload) : {});
+  }
+  if (method === "GET" && pathname === "/api/packs/held") {
     const { packs } = await openPacks(root);
-    const config = await loadArmory(root);
-    const budget = search.get("budget");
-    const budgetBytes = budget ? parseBytes(budget) : config.budget.bytes;
-    const model = await modelSelectionBytes(root);
+    const queue = liveQueue(root) ?? await readQueue(root);
+    const measured = await measurePackHoldings(root, packs.items, queue.jobs);
+    const verified = await lastPackVerify(root);
+    const items = measured.map((item) => ({ ...item, status: item.status as string, verify: verifyView(verified.get(item.id)) }));
+    const seen = new Set(items.map((item) => item.id));
+    for (const row of verified.values()) {
+      if (seen.has(row.id)) continue;
+      const catalog = packs.items.find((item) => item.id === row.id);
+      if (!catalog) continue;
+      items.push({
+        id: catalog.id,
+        name: catalog.name,
+        tier: catalog.tier,
+        kind: catalog.kind,
+        bytes: catalog.bytes,
+        bytes_on_disk: row.bytes,
+        status: "missing",
+        license: catalog.license,
+        snapshot: catalog.snapshot,
+        targets: [row.path],
+        verify: verifyView(row),
+      });
+    }
+    const bytes = items.reduce((sum, item) => sum + item.bytes_on_disk, 0);
     return {
       status: 200,
-      body: makePackPlan(packs, {
-        tier,
-        budgetBytes,
-        modelSelectedBytes: model.bytes,
-        modelPreset: model.preset,
-        modelPlan: model.source,
-      }),
+      body: {
+        items,
+        totals: {
+          bytes_on_disk: bytes,
+          count: items.length,
+          present: items.filter((item) => item.status === "present").length,
+          partial: items.filter((item) => item.status === "partial").length,
+        },
+      },
     };
   }
+  if (method === "POST" && pathname === "/api/packs/queue") {
+    return queuePacks(root, asRecord(payload));
+  }
   return { status: 404, body: { error: `No route ${method} ${pathname}` } };
+}
+
+async function packPlanResult(root: string, search: URLSearchParams, body: Record<string, unknown>): Promise<ApiResult> {
+  const { packs } = await openPacks(root);
+  const config = await loadArmory(root);
+  const budgetInput = body.budget ?? search.get("budget");
+  const budgetBytes = budgetInput != null && budgetInput !== "" ? parseBytes(String(budgetInput)) : config.budget.bytes;
+  const model = await modelSelectionBytes(root);
+  const ids = explicitPackIds(search, body);
+  const tier = parsePackTier(typeof body.tier === "string" ? body.tier : (search.get("tier") ?? "K0"));
+  const plan = ids
+    ? selectPacks(packs, {
+      ids,
+      budgetBytes,
+      modelSelectedBytes: model.bytes,
+      modelPreset: model.preset,
+      modelPlan: model.source,
+    })
+    : makePackPlan(packs, {
+      tier,
+      budgetBytes,
+      modelSelectedBytes: model.bytes,
+      modelPreset: model.preset,
+      modelPlan: model.source,
+    });
+  const tierTotals = {} as Record<PackTier, number>;
+  for (const level of PACK_TIERS) {
+    tierTotals[level] = makePackPlan(packs, {
+      tier: level,
+      budgetBytes: Number.MAX_SAFE_INTEGER,
+      modelSelectedBytes: 0,
+    }).totals.selected_bytes;
+  }
+  const queue = liveQueue(root) ?? await readQueue(root);
+  const onDisk = await measurePackHoldings(root, packs.items, queue.jobs);
+  const space = await selectionSpace(root, config.budget.reserve_bytes, packs.items, plan, onDisk);
+  return {
+    status: 200,
+    body: {
+      ...plan,
+      selection: ids ? "ids" : "tier",
+      tier_totals: tierTotals,
+      disk_free_bytes: space.disk_free_bytes,
+      reserve_bytes: space.reserve_bytes,
+      space,
+      on_disk: onDisk,
+    },
+  };
+}
+
+function explicitPackIds(search: URLSearchParams, body: Record<string, unknown>): string[] | undefined {
+  if ("ids" in body) {
+    if (!Array.isArray(body.ids) || body.ids.some((id) => typeof id !== "string" || id.length === 0)) {
+      throw new Error("ids must be a list of pack ids");
+    }
+    return body.ids as string[];
+  }
+  if (!search.has("ids")) return undefined;
+  const raw = search.get("ids") ?? "";
+  return raw.split(",").map((part) => part.trim()).filter((part) => part.length > 0);
+}
+
+interface SelectionSpace {
+  need_bytes: number;
+  reserve_bytes: number;
+  disk_free_bytes: number | null;
+  fits: boolean | null;
+  shortfall_bytes: number;
+}
+
+async function selectionSpace(
+  root: string,
+  reserveBytes: number,
+  items: PackItem[],
+  plan: PackPlanFile,
+  onDisk: Awaited<ReturnType<typeof measurePackHoldings>>,
+): Promise<SelectionSpace> {
+  const held = new Map(onDisk.map((row) => [row.id, row.bytes_on_disk]));
+  const byId = new Map(items.map((item) => [item.id, item]));
+  let need = 0;
+  for (const row of plan.selected) {
+    const item = byId.get(row.id);
+    if (!item) continue;
+    need += Math.max(0, item.bytes - (held.get(row.id) ?? 0));
+  }
+  const diskFree = await freeBytes(root);
+  const reserve = Math.max(0, reserveBytes);
+  if (diskFree == null) {
+    return { need_bytes: need, reserve_bytes: reserve, disk_free_bytes: null, fits: null, shortfall_bytes: 0 };
+  }
+  const required = need === 0 ? 0 : need + reserve;
+  const fits = diskFree >= required;
+  return {
+    need_bytes: need,
+    reserve_bytes: reserve,
+    disk_free_bytes: diskFree,
+    fits,
+    shortfall_bytes: fits ? 0 : required - diskFree,
+  };
+}
+
+async function queuePacks(root: string, body: Record<string, unknown>): Promise<ApiResult> {
+  const ids = "ids" in body ? explicitPackIds(new URLSearchParams(), body) : undefined;
+  const tierRaw = typeof body.tier === "string" ? body.tier : undefined;
+  if (!ids && !tierRaw) return { status: 400, body: { error: "pass tier or ids" } };
+  const dryRunOnly = body.dry_run === true;
+  const { packs } = await openPacks(root);
+  const config = await loadArmory(root);
+  const budgetBytes = body.budget != null && body.budget !== "" ? parseBytes(String(body.budget)) : config.budget.bytes;
+  const model = await modelSelectionBytes(root);
+  const plan = ids
+    ? selectPacks(packs, { ids, budgetBytes, modelSelectedBytes: model.bytes, modelPreset: model.preset, modelPlan: model.source })
+    : makePackPlan(packs, {
+      tier: parsePackTier(tierRaw ?? "K0"),
+      budgetBytes,
+      modelSelectedBytes: model.bytes,
+      modelPreset: model.preset,
+      modelPlan: model.source,
+    });
+  const chosen = plan.selected.flatMap((row) => {
+    const item = packs.items.find((pack) => pack.id === row.id);
+    return item ? [item] : [];
+  });
+  const queueNow = liveQueue(root) ?? await readQueue(root);
+  const onDisk = await measurePackHoldings(root, packs.items, queueNow.jobs);
+  const space = await selectionSpace(root, config.budget.reserve_bytes, packs.items, plan, onDisk);
+  if (chosen.length === 0) {
+    return {
+      status: 200,
+      body: { added: 0, skipped: 0, deferred: plan.deferred.length, planned: 0, jobs: [], space, dry_run: dryRunOnly },
+    };
+  }
+  if (!dryRunOnly && space.fits === false) {
+    return {
+      status: 409,
+      body: {
+        error: `Not enough free space for this knowledge selection. The drive has ${formatBytes(space.disk_free_bytes ?? 0)} free and this selection still needs ${formatBytes(space.need_bytes)} plus a ${formatBytes(space.reserve_bytes)} reserve.`,
+        space,
+      },
+    };
+  }
+  const added: QueueJob[] = [];
+  let skipped = 0;
+  const enqueue = (queue: QueueFile) => {
+    for (const item of chosen) {
+      const jobs = addPackJobs(queue, root, item);
+      skipped += Math.max(0, packJobCount(item) - jobs.length);
+      added.push(...jobs);
+    }
+  };
+  if (dryRunOnly) enqueue({ ...queueNow, jobs: [...queueNow.jobs] });
+  else await editQueue(root, enqueue);
+  return {
+    status: 200,
+    body: {
+      added: added.length,
+      skipped,
+      deferred: plan.deferred.length,
+      planned: chosen.length,
+      jobs: added.map((job) => ({
+        id: job.id,
+        pack_id: job.pack_id ?? null,
+        target: job.target,
+        kind: job.kind,
+        commands: job.commands,
+      })),
+      space,
+      dry_run: dryRunOnly,
+    },
+  };
+}
+
+async function lastPackVerify(root: string): Promise<Map<string, PackVerify>> {
+  const last = await readOptional<{ packs?: PackVerify[] }>(path.join(root, "logs", "verify-last.json"));
+  const rows = Array.isArray(last?.packs) ? last.packs : [];
+  return new Map(rows.filter((row) => row && typeof row.id === "string").map((row) => [row.id, row]));
+}
+
+function verifyView(row: PackVerify | undefined): { status: string; detail: string; trust: string } | null {
+  if (!row || typeof row.status !== "string") return null;
+  return { status: row.status, detail: typeof row.detail === "string" ? row.detail : "", trust: typeof row.trust === "string" ? row.trust : "" };
+}
+
+function packJobCount(item: PackItem): number {
+  if (item.source.type === "http") return packDownloadFiles(item).length;
+  if (item.source.type === "git") return item.source.git?.length ?? 0;
+  return 1;
 }
 
 /** Saved plan.json selection, or the active preset computed in memory when that selection is empty. */

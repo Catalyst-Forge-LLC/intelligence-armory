@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { createHash, createPrivateKey } from "node:crypto";
-import { mkdtemp, readdir, readFile, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readdir, readFile, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { describe, it } from "node:test";
@@ -14,6 +14,7 @@ import {
   loadBundledPacks,
   makePackPlan,
   mergePacks,
+  selectPacks,
   parsePacks,
   pickLatestName,
   rsyncPlatformError,
@@ -347,5 +348,164 @@ describe("pack queue", () => {
     const knowledge = await readdir(path.join(root, "knowledge"));
     assert.equal(knowledge.includes("zim"), true);
     assert.equal(knowledge.includes("dump"), true);
+  });
+});
+
+describe("planner knowledge selection", () => {
+  it("fits an explicit list and drops a pack replaced by another chosen pack", () => {
+    const items = [
+      tiny({ id: "zim:mini", tier: "K0", bytes: 10, supersedes: null }),
+      tiny({ id: "zim:nopic", tier: "K1", bytes: 20, supersedes: "zim:mini" }),
+      tiny({ id: "zim:water", tier: "K0", bytes: 1 }),
+    ];
+    const packs = { schema: "ia.packs/1" as const, version: "test", items };
+    const tier = makePackPlan(packs, { tier: "K0", budgetBytes: 100, modelSelectedBytes: 0, now: "2026-12-14T00:00:00.000Z" });
+    assert.equal(tier.selected.find((row) => row.id === "zim:mini")?.reason, "included in K0");
+    const chosen = selectPacks(packs, {
+      ids: ["zim:mini", "zim:nopic", "zim:water", "zim:water"],
+      budgetBytes: 100,
+      modelSelectedBytes: 0,
+      now: "2026-12-14T00:00:00.000Z",
+    });
+    assert.deepEqual(chosen.selected.map((row) => row.id), ["zim:nopic", "zim:water"]);
+    assert.equal(chosen.replaced.some((row) => row.id === "zim:mini" && row.by === "zim:nopic"), true);
+    assert.equal(chosen.selected[0]?.reason, "chosen individually");
+    const tight = selectPacks(packs, { ids: ["zim:nopic", "zim:water"], budgetBytes: 15, modelSelectedBytes: 0, now: "2026-12-14T00:00:00.000Z" });
+    assert.deepEqual(tight.selected.map((row) => row.id), ["zim:water"]);
+    assert.equal(tight.deferred.some((row) => row.id === "zim:nopic"), true);
+    assert.throws(() => selectPacks(packs, { ids: ["zim:missing"], budgetBytes: 10, modelSelectedBytes: 0 }), /Unknown pack id/);
+  });
+
+  it("shows K3 plus the practical model plan on an 8 TB budget, then queues and lists a pack", async () => {
+    const root = await mkdtemp(path.join(tmpdir(), "ia-pack-ui-"));
+    await initArmory(root);
+    const model = await handleApi(root, "POST", "/api/plan", new URLSearchParams(), {
+      preset: "128gb",
+      masters: "keep",
+      sort: "default",
+      budget: "8tb",
+    });
+    assert.equal(model.status, 200);
+    const modelBody = model.body as { totals: { selected_bytes: number }; budget_bytes: number };
+    assert.equal(modelBody.totals.selected_bytes, 1_806_660_000_000);
+    assert.equal(modelBody.budget_bytes, EIGHT_TB);
+
+    const plan = await handleApi(root, "GET", "/api/packs/plan", new URLSearchParams("tier=K3&budget=8tb"), {});
+    assert.equal(plan.status, 200);
+    const body = plan.body as {
+      selection: string;
+      tier: string;
+      deferred: unknown[];
+      model_selected_bytes: number;
+      totals: { selected_bytes: number; combined_bytes: number; free_bytes: number };
+      tier_totals: Record<string, number>;
+      space: { fits: boolean | null; reserve_bytes: number };
+    };
+    assert.equal(body.selection, "tier");
+    assert.equal(body.tier, "K3");
+    assert.equal(body.deferred.length, 0);
+    assert.equal(body.model_selected_bytes, 1_806_660_000_000);
+    assert.equal(body.totals.selected_bytes, 4_411_455_829_929);
+    assert.equal(body.totals.combined_bytes, 1_806_660_000_000 + 4_411_455_829_929);
+    assert.equal(body.totals.free_bytes, EIGHT_TB - body.totals.combined_bytes);
+    assert.ok(body.totals.free_bytes > 0);
+    assert.equal(body.tier_totals.K0, 35_591_417_338);
+    assert.equal(body.tier_totals.K1, 447_038_243_792);
+    assert.equal(body.tier_totals.K2, 1_619_126_097_751);
+    assert.equal(body.tier_totals.K3, 4_411_455_829_929);
+    assert.equal(body.space.reserve_bytes, 10_000_000_000);
+
+    const custom = await handleApi(root, "POST", "/api/packs/plan", new URLSearchParams(), {
+      ids: ["zim:ifixit_en_all"],
+      budget: "8tb",
+    });
+    assert.equal(custom.status, 200);
+    const customBody = custom.body as { selection: string; selected: Array<{ id: string }> };
+    assert.equal(customBody.selection, "ids");
+    assert.deepEqual(customBody.selected.map((row) => row.id), ["zim:ifixit_en_all"]);
+
+    const configPath = path.join(root, "armory.json");
+    const config = JSON.parse(await readFile(configPath, "utf8")) as { budget: { reserve_bytes: number } };
+    config.budget.reserve_bytes = 9_000_000_000_000_000;
+    await writeFile(configPath, JSON.stringify(config));
+    const blocked = await handleApi(root, "POST", "/api/packs/queue", new URLSearchParams(), { tier: "K0" });
+    assert.equal(blocked.status, 409);
+    assert.match((blocked.body as { error: string }).error, /Not enough free space/);
+    const untouched = JSON.parse(await readFile(path.join(root, "queue.json"), "utf8")) as { jobs: unknown[] };
+    assert.equal(untouched.jobs.length, 0);
+
+    config.budget.reserve_bytes = 0;
+    await writeFile(configPath, JSON.stringify(config));
+    await writeFile(path.join(root, "packs.local.json"), JSON.stringify({
+      schema: "ia.packs.local/1",
+      hidden: [],
+      overrides: { "zim:ifixit_en_all": { bytes: 4 } },
+      items: [],
+    }));
+
+    const preview = await handleApi(root, "POST", "/api/packs/queue", new URLSearchParams(), {
+      ids: ["zim:ifixit_en_all"],
+      dry_run: true,
+    });
+    assert.equal(preview.status, 200);
+    const previewBody = preview.body as { added: number; dry_run: boolean; jobs: Array<{ pack_id: string; commands: string[] }> };
+    assert.equal(previewBody.dry_run, true);
+    assert.equal(previewBody.added, 1);
+    assert.equal(previewBody.jobs[0]?.pack_id, "zim:ifixit_en_all");
+    assert.match(previewBody.jobs[0]?.commands[0] ?? "", /curl/);
+    assert.equal((JSON.parse(await readFile(path.join(root, "queue.json"), "utf8")) as { jobs: unknown[] }).jobs.length, 0);
+
+    const queued = await handleApi(root, "POST", "/api/packs/queue", new URLSearchParams(), { ids: ["zim:ifixit_en_all"] });
+    assert.equal(queued.status, 200);
+    assert.equal((queued.body as { added: number }).added, 1);
+    const written = JSON.parse(await readFile(path.join(root, "queue.json"), "utf8")) as { jobs: Array<{ pack_id: string; target: string }> };
+    assert.equal(written.jobs[0]?.pack_id, "zim:ifixit_en_all");
+    assert.match(written.jobs[0]?.target ?? "", /^knowledge\/zim\/ifixit_en_all\/ifixit_en_all_2026-12\.zim$/);
+
+    const heldQueued = await handleApi(root, "GET", "/api/packs/held", new URLSearchParams(), {});
+    const queuedItem = (heldQueued.body as { items: Array<{ id: string; status: string; license: { id: string; review: boolean }; bytes_on_disk: number }> }).items.find((item) => item.id === "zim:ifixit_en_all");
+    assert.equal(queuedItem?.status, "queued");
+    assert.equal(queuedItem?.license.id, "cc-by-nc-sa-4.0");
+    assert.equal(queuedItem?.license.review, true);
+    assert.equal(queuedItem?.bytes_on_disk, 0);
+
+    const dest = path.join(root, written.jobs[0]?.target ?? "");
+    await mkdir(path.dirname(dest), { recursive: true });
+    await writeFile(dest, "ab");
+    const partial = await handleApi(root, "GET", "/api/packs/held", new URLSearchParams(), {});
+    const partialItem = (partial.body as { items: Array<{ id: string; status: string; bytes_on_disk: number }> }).items.find((item) => item.id === "zim:ifixit_en_all");
+    assert.equal(partialItem?.status, "partial");
+    assert.equal(partialItem?.bytes_on_disk, 2);
+
+    await writeFile(dest, "abcd");
+    const present = await handleApi(root, "GET", "/api/packs/held", new URLSearchParams(), {});
+    const presentBody = present.body as { items: Array<{ id: string; status: string; bytes_on_disk: number }>; totals: { present: number; bytes_on_disk: number } };
+    const presentItem = presentBody.items.find((item) => item.id === "zim:ifixit_en_all");
+    assert.equal(presentItem?.status, "present");
+    assert.equal(presentItem?.bytes_on_disk, 4);
+    assert.equal((presentItem as { verify: unknown }).verify, null);
+    assert.equal(presentBody.totals.present, 1);
+    await writeFile(path.join(root, "logs", "verify-last.json"), JSON.stringify({
+      packs: [{
+        id: "zim:ifixit_en_all",
+        kind: "zim",
+        path: "knowledge/zim/ifixit_en_all",
+        status: "verified",
+        trust: "publisher",
+        files: 1,
+        bytes: 4,
+        partial: 0,
+        detail: "checksum matches",
+      }],
+    }));
+    const reported = await handleApi(root, "GET", "/api/packs/held", new URLSearchParams(), {});
+    const reportedItem = (reported.body as { items: Array<{ id: string; verify: { status: string; detail: string } | null }> }).items.find((item) => item.id === "zim:ifixit_en_all");
+    assert.equal(reportedItem?.verify?.status, "verified");
+    assert.equal(reportedItem?.verify?.detail, "checksum matches");
+
+    const again = await handleApi(root, "POST", "/api/packs/queue", new URLSearchParams(), { ids: ["zim:ifixit_en_all"] });
+    assert.equal((again.body as { added: number; skipped: number }).added, 0);
+    assert.equal((again.body as { skipped: number }).skipped, 1);
+    assert.equal((await handleApi(root, "POST", "/api/packs/queue", new URLSearchParams(), {})).status, 400);
   });
 });

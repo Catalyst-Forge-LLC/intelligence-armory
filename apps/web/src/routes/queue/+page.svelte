@@ -7,6 +7,7 @@
   interface Job {
     id: string;
     catalog_id: string | null;
+    pack_id?: string | null;
     state: string;
     kind: string;
     bytes_expected: number | null;
@@ -297,7 +298,7 @@
 {#if !loaded}
   <p class="empty-panel">Reading the queue…</p>
 {:else if (queue?.jobs.length ?? 0) === 0}
-  <p class="empty-panel">The queue is empty. Add a catalog id or the current plan. Nothing downloads until you confirm and start.</p>
+  <p class="empty-panel">The queue is empty. Add a catalog id, the current model plan, or knowledge packs from the Planner. Nothing downloads until you confirm and start.</p>
 {:else}
   <p class="queue-meta">
     <span><b>{queue?.jobs.length}</b> {queue?.jobs.length === 1 ? "job" : "jobs"}</span>
@@ -327,9 +328,10 @@
         {#each queue?.jobs ?? [] as job (job.id)}
           <tr class:running={job.state === "running" || job.state === "active"} class:paused={job.state === "paused"} class:failed={job.state === "failed"}>
             <td class="cell-job">
-              <CopyText text={job.catalog_id ?? job.id} label="Copy catalog id" prominent />
+              <CopyText text={job.pack_id ?? job.catalog_id ?? job.id} label={job.pack_id ? "Copy pack id" : "Copy catalog id"} prominent />
               <div class="job-meta">
                 <span>{job.kind}</span>
+                {#if job.pack_id}<span>knowledge pack</span>{/if}
                 {#if job.gated}<span class="badge warn">Gated</span>{/if}
               </div>
               {#if job.error}<div class="job-error">{job.error}</div>{/if}
