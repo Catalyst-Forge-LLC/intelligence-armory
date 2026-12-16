@@ -23,7 +23,44 @@ import {
 } from "../src/packs.js";
 import { armoryRelative } from "../src/paths.js";
 import { parseManifest } from "../src/verify.js";
-import type { PackItem, PackTier } from "../src/types.js";
+import type { PackItem, PacksFile, PackTier } from "../src/types.js";
+
+/** Seed totals from before the map packs, plus the packs those tiers actually keep. */
+const PRIOR_TIER = {
+  K0: 35_591_417_338,
+  K1: 447_038_243_792,
+  K2: 1_619_126_097_751,
+  K3: 4_411_455_829_929,
+} as const;
+
+function packBytes(packs: PacksFile, id: string): number {
+  const item = packs.items.find((row) => row.id === id);
+  if (!item) throw new Error(`missing ${id}`);
+  return item.bytes;
+}
+
+function mapTierTotals(packs: PacksFile): Record<PackTier, number> {
+  const z8 = packBytes(packs, "pmtiles:protomaps-world-z8");
+  const z10 = packBytes(packs, "pmtiles:protomaps-world-z10");
+  const places = packBytes(packs, "dataset:osmnames-100k");
+  const gazetteer = packBytes(packs, "dataset:osmnames-planet");
+  const doors = packBytes(packs, "dataset:osmnames-housenumbers");
+  const regions = [
+    "pmtiles:protomaps-luxembourg",
+    "pmtiles:protomaps-rhode-island",
+    "pmtiles:protomaps-new-zealand",
+    "dump:geofabrik-luxembourg",
+    "dump:geofabrik-rhode-island",
+    "dump:geofabrik-new-zealand",
+  ].reduce((sum, id) => sum + packBytes(packs, id), 0);
+  const keptAfterPlanet = gazetteer + doors + regions;
+  return {
+    K0: PRIOR_TIER.K0 + z8 + places,
+    K1: PRIOR_TIER.K1 + z10 + gazetteer + doors + regions,
+    K2: PRIOR_TIER.K2 + keptAfterPlanet,
+    K3: PRIOR_TIER.K3 + keptAfterPlanet,
+  };
+}
 
 const SURVIVAL = [
   "zim:mdwiki_en_all_maxi",
@@ -187,24 +224,34 @@ describe("pack planner", () => {
     const packs = await loadBundledPacks();
     const open = { tier: "K0" as PackTier, budgetBytes: EIGHT_TB, modelSelectedBytes: 0, modelPlan: "computed" as const, modelPreset: "128gb" };
     const k0 = makePackPlan(packs, open);
-    assert.equal(k0.totals.selected_bytes, 35_591_417_338);
+    const totals = mapTierTotals(packs);
+    assert.equal(k0.totals.selected_bytes, totals.K0);
     assert.ok(k0.totals.selected_bytes < 64_000_000_000);
     assert.equal(k0.deferred.length, 0);
     for (const id of SURVIVAL) assert.equal(k0.selected.some((row) => row.id === id), true, id);
     assert.equal(k0.selected.some((row) => row.id === "zim:stackoverflow"), false);
+    assert.equal(k0.selected.some((row) => row.id === "pmtiles:protomaps-world-z8"), true);
+    assert.equal(k0.selected.some((row) => row.id === "pmtiles:protomaps-world-z10"), false);
     const k1 = makePackPlan(packs, { ...open, tier: "K1" });
-    assert.equal(k1.totals.selected_bytes, 447_038_243_792);
+    assert.equal(k1.totals.selected_bytes, totals.K1);
     assert.equal(k1.selected.some((row) => row.id === "zim:wikipedia_en_all_nopic"), true);
     assert.equal(k1.selected.some((row) => row.id === "zim:wikipedia_en_all_mini"), false);
     assert.equal(k1.selected.some((row) => row.id === "zim:ifixit_en_all"), true);
+    assert.equal(k1.selected.some((row) => row.id === "pmtiles:protomaps-world-z10"), true);
+    assert.equal(k1.selected.some((row) => row.id === "pmtiles:protomaps-world-z8"), false);
+    assert.equal(k1.selected.some((row) => row.id === "dataset:osmnames-100k"), false);
+    assert.equal(k1.selected.some((row) => row.id === "dataset:osmnames-housenumbers"), true);
     const k2 = makePackPlan(packs, { ...open, tier: "K2" });
-    assert.equal(k2.totals.selected_bytes, 1_619_126_097_751);
+    assert.equal(k2.totals.selected_bytes, totals.K2);
     assert.equal(k2.selected.some((row) => row.id === "zim:wikipedia_en_all_maxi"), true);
     assert.equal(k2.selected.some((row) => row.id === "zim:wikipedia_en_all_nopic"), false);
     assert.equal(k2.selected.some((row) => row.id === "dataset:fineweb-edu-100bt"), true);
     assert.equal(k2.selected.some((row) => row.id === "dataset:fineweb-edu-10bt"), false);
+    assert.equal(k2.selected.some((row) => row.id === "pmtiles:protomaps-planet"), true);
+    assert.equal(k2.selected.some((row) => row.id === "pmtiles:protomaps-world-z10"), false);
+    assert.equal(k2.selected.some((row) => row.id === "pmtiles:protomaps-world-z8"), false);
     const k3 = makePackPlan(packs, { ...open, tier: "K3" });
-    assert.equal(k3.totals.selected_bytes, 4_411_455_829_929);
+    assert.equal(k3.totals.selected_bytes, totals.K3);
     assert.equal(k3.selected.some((row) => row.id === "dump:gutenberg-main"), true);
     assert.equal(k3.selected.some((row) => row.id === "zim:gutenberg_en_all"), true);
     assert.equal(k3.selected.some((row) => row.id === "dataset:fineweb-edu-350bt"), true);
@@ -341,7 +388,7 @@ describe("pack queue", () => {
     const planned = plan.body as { schema: string; tier: string; totals: { selected_bytes: number }; model_plan: string };
     assert.equal(planned.schema, "ia.packs.plan/1");
     assert.equal(planned.tier, "K0");
-    assert.equal(planned.totals.selected_bytes, 35_591_417_338);
+    assert.equal(planned.totals.selected_bytes, mapTierTotals(await loadBundledPacks()).K0);
     assert.equal(planned.model_plan, "computed");
     const model = await modelSelectionBytes(root);
     assert.equal(model.source, "computed");
@@ -405,14 +452,15 @@ describe("planner knowledge selection", () => {
     assert.equal(body.tier, "K3");
     assert.equal(body.deferred.length, 0);
     assert.equal(body.model_selected_bytes, 1_806_660_000_000);
-    assert.equal(body.totals.selected_bytes, 4_411_455_829_929);
-    assert.equal(body.totals.combined_bytes, 1_806_660_000_000 + 4_411_455_829_929);
+    const tiers = mapTierTotals(await loadBundledPacks());
+    assert.equal(body.totals.selected_bytes, tiers.K3);
+    assert.equal(body.totals.combined_bytes, 1_806_660_000_000 + tiers.K3);
     assert.equal(body.totals.free_bytes, EIGHT_TB - body.totals.combined_bytes);
     assert.ok(body.totals.free_bytes > 0);
-    assert.equal(body.tier_totals.K0, 35_591_417_338);
-    assert.equal(body.tier_totals.K1, 447_038_243_792);
-    assert.equal(body.tier_totals.K2, 1_619_126_097_751);
-    assert.equal(body.tier_totals.K3, 4_411_455_829_929);
+    assert.equal(body.tier_totals.K0, tiers.K0);
+    assert.equal(body.tier_totals.K1, tiers.K1);
+    assert.equal(body.tier_totals.K2, tiers.K2);
+    assert.equal(body.tier_totals.K3, tiers.K3);
     assert.equal(body.space.reserve_bytes, 10_000_000_000);
 
     const custom = await handleApi(root, "POST", "/api/packs/plan", new URLSearchParams(), {

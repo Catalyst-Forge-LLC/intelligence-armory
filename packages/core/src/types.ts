@@ -125,6 +125,18 @@ export interface PackFile {
   md5_url?: string;
 }
 
+/** A `pmtiles extract` cut from `PackSource.url`. The queue range-reads; it does not download the whole archive. */
+export interface PackExtract {
+  /** Output filename. One path segment, ending in `.pmtiles`. */
+  filename: string;
+  /** Inclusive maximum zoom. */
+  maxzoom?: number;
+  /** Inclusive minimum zoom. */
+  minzoom?: number;
+  /** West, south, east, north in degrees. */
+  bbox?: [number, number, number, number];
+}
+
 export interface PackSource {
   type: PackSourceType;
   url?: string;
@@ -142,6 +154,8 @@ export interface PackSource {
   include?: string[];
   gated?: boolean;
   git?: Array<{ url: string; name: string }>;
+  /** When set, queue `pmtiles extract` instead of downloading `url` whole. */
+  extract?: PackExtract;
 }
 
 export interface PackLicense {
@@ -320,7 +334,7 @@ export interface PlanFile {
 }
 
 export type JobState = "queued" | "running" | "paused" | "done" | "failed";
-export type JobKind = "hf" | "ollama" | "git" | "release" | "pip" | "http" | "rsync";
+export type JobKind = "hf" | "ollama" | "git" | "release" | "pip" | "http" | "rsync" | "extract";
 
 export interface QueueJob {
   id: string;

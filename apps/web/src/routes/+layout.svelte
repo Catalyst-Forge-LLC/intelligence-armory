@@ -7,6 +7,7 @@
     { href: "/planner", label: "Planner" },
     { href: "/queue", label: "Queue" },
     { href: "/runtimes", label: "Runtimes" },
+    { href: "/maps", label: "Maps" },
   ];
   function active(href: string, pathname: string): boolean {
     if (href === "/") return pathname === "/";

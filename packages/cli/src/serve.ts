@@ -1,8 +1,9 @@
+import { createReadStream } from "node:fs";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import { readFile, stat } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { authorize, handleApi, isLoopback, type ArmoryConfig } from "@ia/core";
+import { authorize, handleApi, isLoopback, mapTilePlan, resolveMapTile, type ArmoryConfig } from "@ia/core";
 
 const TYPES: Record<string, string> = {
   ".html": "text/html; charset=utf-8",
@@ -13,6 +14,7 @@ const TYPES: Record<string, string> = {
   ".map": "application/json",
   ".woff2": "font/woff2",
   ".png": "image/png",
+  ".pbf": "application/x-protobuf",
   ".ico": "image/x-icon",
 };
 
@@ -64,6 +66,10 @@ async function route(
     sendJson(res, 401, { error: denied });
     return;
   }
+  if ((req.method === "GET" || req.method === "HEAD") && url.pathname === "/api/maps/tiles") {
+    await sendMapTile(req, res, opts.root, url.searchParams.get("id") ?? "");
+    return;
+  }
   if (url.pathname.startsWith("/api/")) {
     let payload: unknown = {};
     try {
@@ -90,6 +96,33 @@ async function readBody(req: IncomingMessage): Promise<unknown> {
   const text = Buffer.concat(chunks).toString("utf8");
   if (!text.trim()) return {};
   return JSON.parse(text) as unknown;
+}
+
+async function sendMapTile(req: IncomingMessage, res: ServerResponse, root: string, id: string): Promise<void> {
+  if (!id) {
+    sendJson(res, 400, { error: "pass id" });
+    return;
+  }
+  let tile;
+  try {
+    tile = await resolveMapTile(root, id);
+  } catch (error) {
+    sendJson(res, 404, { error: error instanceof Error ? error.message : String(error) });
+    return;
+  }
+  const range = typeof req.headers.range === "string" ? req.headers.range : undefined;
+  const plan = mapTilePlan(tile.size, range);
+  res.writeHead(plan.status, plan.headers);
+  if (req.method === "HEAD" || plan.status === 416 || tile.size === 0) {
+    res.end();
+    return;
+  }
+  const stream = createReadStream(tile.abs, { start: plan.start, end: plan.end });
+  stream.on("error", () => {
+    if (!res.headersSent) res.writeHead(500);
+    res.end();
+  });
+  stream.pipe(res);
 }
 
 function sendJson(res: ServerResponse, status: number, body: unknown): void {

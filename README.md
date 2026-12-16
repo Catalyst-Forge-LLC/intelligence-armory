@@ -195,12 +195,12 @@ Tiers include the ones below them. A later pack can set `supersedes` to the id i
 
 | Tier | Name | What it adds | Bundled total, 2026-12-14 |
 | --- | --- | --- | --- |
-| K0 | Pocket | Go-bag: Wikipedia intros, Wikivoyage, ready.gov, MedlinePlus, mdwiki, Wikipedia Medicine, iFixit, Appropedia, energypedia, a small water pack, Low-tech Magazine's solar site, DevDocs, MDN, Python and SQLite docs, man pages, Arch Wiki, OWASP, OpenWrt, tldr-pages | 35.59 GB |
-| K1 | Practical | Wikipedia text, sister projects, LibreTexts, Stack Exchange, Gutenberg PR+PS+Q, FineWeb-Edu 10BT, Wikipedia parquet, OpenWebMath, instruction sets, language and OS git mirrors | 447.04 GB |
+| K0 | Pocket | Go-bag: Wikipedia intros, Wikivoyage, ready.gov, MedlinePlus, mdwiki, Wikipedia Medicine, iFixit, Appropedia, energypedia, a small water pack, Low-tech Magazine's solar site, DevDocs, MDN, Python and SQLite docs, man pages, Arch Wiki, OWASP, OpenWrt, tldr-pages, a zoom 0–8 world map, OSMNames top 100k | 36.17 GB |
+| K1 | Practical | Wikipedia text, sister projects, LibreTexts, Stack Exchange, Gutenberg PR+PS+Q, FineWeb-Edu 10BT, Wikipedia parquet, OpenWebMath, instruction sets, language and OS git mirrors, a zoom 0–10 world map, Luxembourg, Rhode Island, and New Zealand tiles, those Geofabrik PBFs, OSMNames streets and house numbers | 454.95 GB |
 | K2 | Deep | Wikipedia with images, full Gutenberg ZIM, Survivor Library, Protomaps planet, FineWeb-Edu 100BT, Cosmopedia v2, The Stack v2 dedup | 1.62 TB |
-| K3 | Archive | FineWeb-Edu 350BT, Gutenberg rsync, Comma v0.1, peS2o, OSM planet, TED | 4.41 TB |
+| K3 | Archive | FineWeb-Edu 350BT, Gutenberg rsync, Comma v0.1, peS2o, OSM planet, TED | 4.42 TB |
 
-K0 is the go-bag. 35.59 GB leaves room on a 64 GB stick for llama.cpp and one small model. Medical packs record the snapshot date. They are reference text.
+K0 is the go-bag. 36.17 GB leaves room on a 64 GB stick for llama.cpp and one small model. Medical packs record the snapshot date. They are reference text.
 
 Kiwix filenames carry a month. The seed stores the newest match from each directory on 2026-12-14, plus the directory and the filename prefix (`source.match`). `pickLatestName` is the rule: the greatest snapshot token wins, so `2026-12b` beats `2026-12a`. OpenStreetMap uses the stable name `planet-latest.osm.pbf`. A few sizes are still estimates (`bytes_estimated`): the DevDocs and long-tail Stack Exchange indexes round to KiB/MiB/GiB, git mirrors use the GitHub repository size, and The Stack v2 uses Hub `usedStorage`.
 
@@ -210,13 +210,32 @@ The Gutenberg main collection is an rsync job into `knowledge/dump/`. The comman
 
 `packs.local.json` hides ids, overrides fields, or adds private packs. `ia packs sync` uses the same ed25519 check as `ia catalog sync` and never writes `packs.local.json`.
 
+## Maps
+
+Maps stay on disk. The viewer does not call a tile CDN.
+
+K0 carries a zoom 0–8 world PMTiles extract of the pinned Protomaps build `20261214` (566,227,011 bytes, measured with pmtiles 1.31.2). K1 replaces it with zoom 0–10 (about 3.8 GB, `pmtiles extract --dry-run`) and adds full-zoom extracts for Luxembourg, Rhode Island, and New Zealand. K2 replaces the world extract with the planet file. The planet can name only one predecessor, so the regional extracts stay in that plan; they are small next to 140 GB. Geofabrik PBFs for the same three areas are pinned to the dated file `-261215` (2026-12-15), with the publisher md5. `-latest` is not the URL, because it moves.
+
+`ia packs queue pmtiles:protomaps-world-z8` then `ia queue start` runs `pmtiles extract` against the pinned build. It range-reads. It does not download the planet. The `pmtiles` binary is [go-pmtiles](https://github.com/protomaps/go-pmtiles/releases). `ia maps extract <pack-id>` runs that one command directly.
+
+The Maps page uses MapLibre GL. The style, glyphs, and sprites are files in this repo (`apps/web/static/map-assets`). PMTiles are read from the armory through `GET /api/maps/tiles`, which answers HTTP range requests. OpenStreetMap attribution is on the page. The data is ODbL.
+
+Place and address search is a SQLite FTS5 index, not Photon or Nominatim. Those need Elasticsearch or Postgres. `ia maps index` reads an OSMNames TSV (the top 100k in K0, the planet gazetteer and the 2019 house-number file in K1) into `knowledge/maps/geocoder.sqlite`. `ia maps search paris` and the MCP tool `ia_maps_search` query it. The gazetteer is older than the 2026 tiles: places and streets, with door numbers only where that file has them. Building the index needs Node 22.13 or newer, for `node:sqlite`.
+
+```bash
+ia maps list
+ia maps extract pmtiles:protomaps-world-z8
+ia maps index
+ia maps search "10 downing"
+```
+
 ## Live USB
 
 `ia usb plan --stick 16gb|32gb|64gb` writes `usb-recipe.json`: a few small GGUFs and the K0 packs that fit, after room for the OS. `ia usb build` writes `usb/ia-live.img` (or a Mint ISO with `--base mint-xfce`) and a `.sha256` file. `ia usb update` rewrites the payload when the base system has not changed. The build does not write a stick. `ia usb write --device /dev/sdX --confirm` is the step that does. Design, limits, and a try-it are in [docs/usb.md](docs/usb.md).
 
 ## Related projects
 
-[Lastbook](https://lastbook.org/) is a free, offline survival and rebuild app. It keeps a curated library on the device and a local model for chat. Intelligence Armory is complementary: it is the archive of models, runtimes, and knowledge packs you could build something like Lastbook from. `ia packs import` adopts a Kiwix ZIM you already have when the file name and size match a pack. Lastbook's own library is a zip of its books and guides, not a Kiwix ZIM, so that zip does not match a pack and is left where it is.
+[Lastbook](https://lastbook.org/) is a free, offline survival and rebuild app. It keeps a curated library on the device, a local model for chat, and offline maps with searchable places and street addresses (OpenStreetMap). Intelligence Armory is complementary: it is the archive of models, runtimes, and knowledge packs you could build something like Lastbook from. The Maps page is that maps idea for the armory. `ia packs import` adopts a Kiwix ZIM you already have when the file name and size match a pack. Lastbook's own library is a zip of its books and guides, not a Kiwix ZIM, so that zip does not match a pack and is left where it is.
 
 [Kiwix](https://kiwix.org/) reads the ZIM files under `knowledge/zim/`. [Internet-in-a-Box](https://internet-in-a-box.org/) packages Kiwix and other offline content for a local network. IA keeps those files, with their sizes, licenses, and checksums, on the same disk as the models.
 

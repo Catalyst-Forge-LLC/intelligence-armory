@@ -7,6 +7,7 @@ import { nowIso, writeJson } from "./jsonfile.js";
 import { assertHfRepo, assertSafeSegment, insideRoot, relForward } from "./paths.js";
 import type {
   LocalPacks,
+  PackExtract,
   PackItem,
   PackKind,
   PackPlanFile,
@@ -401,7 +402,10 @@ async function measureOnePack(root: string, item: PackItem): Promise<{ bytes: nu
       const size = await fileBytes(root, abs);
       if (size != null) {
         bytes += size;
-        if (size < file.bytes) complete = false;
+        // An extract's catalog size is a plan estimate. The file is complete once it has a PMTiles header.
+        if (item.source.extract) {
+          if (size < 127) complete = false;
+        } else if (size < file.bytes) complete = false;
       } else {
         complete = false;
         const partial = await fileBytes(root, `${abs}.partial`);
@@ -492,8 +496,20 @@ export function packRelativeDir(item: PackItem): string {
   return `knowledge/${item.kind}/${packSlug(item.id)}`;
 }
 
+export function pmtilesExtractArgv(url: string, dest: string, extract: PackExtract): string[] {
+  const argv = ["pmtiles", "extract", url, dest];
+  if (extract.minzoom != null) argv.push(`--minzoom=${extract.minzoom}`);
+  if (extract.maxzoom != null) argv.push(`--maxzoom=${extract.maxzoom}`);
+  if (extract.bbox) argv.push(`--bbox=${extract.bbox.join(",")}`);
+  return argv;
+}
+
 export function packDownloadFiles(item: PackItem): PackFileList {
   if (item.source.type !== "http") return [];
+  if (item.source.extract) {
+    if (!item.source.url) throw new Error(`${item.id} extract has no source url`);
+    return [{ name: item.source.extract.filename, url: item.source.url, bytes: item.bytes }];
+  }
   if (item.source.files?.length) return item.source.files.map((file) => ({ ...file }));
   if (!item.source.url) throw new Error(`${item.id} has no url`);
   const name = fileName(item.source.url);
@@ -520,6 +536,28 @@ export function addPackJobs(queue: QueueFile, root: string, item: PackItem, now 
     queue.jobs.push(job);
     added.push(job);
   };
+  if (item.source.type === "http" && item.source.extract) {
+    const file = packDownloadFiles(item)[0];
+    if (!file) throw new Error(`${item.id} extract has no output`);
+    assertFileName(file.name);
+    const abs = path.join(root, ...packRelativeDir(item).split("/"), file.name);
+    if (!insideRoot(root, abs)) throw new Error(`target is outside the armory: ${file.name}`);
+    const argv = pmtilesExtractArgv(file.url, abs, item.source.extract);
+    push(baseJob(item, now, {
+      kind: "extract",
+      target: relForward(root, abs),
+      bytes: file.bytes,
+      commands: [
+        shellJoin(argv, {}),
+        "# range-read from the pinned archive; the whole file is not downloaded",
+      ],
+      argv: [argv],
+      url: file.url,
+      filename: file.name,
+      suffix: file.name,
+    }));
+    return added;
+  }
   if (item.source.type === "http") {
     for (const file of packDownloadFiles(item)) {
       assertFileName(file.name);
@@ -687,8 +725,33 @@ function validatePackItem(item: PackItem): void {
   packSlug(item.id);
 }
 
+function validateExtract(id: string, source: PackSource): void {
+  const extract = source.extract;
+  if (!extract) return;
+  if (!source.url) throw new Error(`${id} extract has no source url`);
+  assertFileName(extract.filename);
+  if (!extract.filename.endsWith(".pmtiles")) throw new Error(`${id} extract filename must end in .pmtiles`);
+  for (const zoom of [extract.minzoom, extract.maxzoom]) {
+    if (zoom == null) continue;
+    if (!Number.isInteger(zoom) || zoom < 0 || zoom > 15) throw new Error(`${id} extract zoom is out of range`);
+  }
+  if (extract.minzoom != null && extract.maxzoom != null && extract.minzoom > extract.maxzoom) {
+    throw new Error(`${id} extract minzoom is above maxzoom`);
+  }
+  const bbox = extract.bbox;
+  if (!bbox) return;
+  if (!Array.isArray(bbox) || bbox.length !== 4 || bbox.some((n) => typeof n !== "number" || !Number.isFinite(n))) {
+    throw new Error(`${id} extract bbox must be west, south, east, north`);
+  }
+  const [west, south, east, north] = bbox;
+  if (west < -180 || east > 180 || south < -90 || north > 90 || west >= east || south >= north) {
+    throw new Error(`${id} extract bbox is not a usable area`);
+  }
+}
+
 function validateSource(id: string, source: PackSource): void {
   if (source.type === "http") {
+    validateExtract(id, source);
     if (!source.url && !(source.files && source.files.length)) throw new Error(`${id} has no url`);
     if (source.url && !/^https?:\/\//.test(source.url)) throw new Error(`${id} url is not http(s)`);
     for (const file of source.files ?? []) {

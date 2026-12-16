@@ -590,6 +590,7 @@ function publishesChecksum(item: PackItem): boolean {
 function expectedHttpFiles(item: PackItem): string[] | null {
   if (item.source.type !== "http") return null;
   const dir = packRelativeDir(item);
+  if (item.source.extract?.filename) return [`${dir}/${item.source.extract.filename}`];
   if (item.source.files?.length) return item.source.files.map((file) => `${dir}/${file.name}`);
   const name = item.source.url?.split("/").pop();
   if (!name) return null;
