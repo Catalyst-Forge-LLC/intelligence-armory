@@ -46,6 +46,7 @@ import {
   stopRuns,
   syncCatalog,
   syncPacks,
+  parseVerifyOptions,
   recordBaseline,
   verifyArmory,
   verifySummary,
@@ -84,7 +85,7 @@ const HELP = `Intelligence Armory (ia) — local archive for open weights.
   ia queue status --json
   ia queue start [--dry-run]
   ia queue pause | ia queue resume
-  ia verify --json [--failed] [--baseline]
+  ia verify --json [--failed] [--baseline] [--scope weights,runtimes,knowledge] [--quick] [--sample]
   ia run <catalog-id> [--runtime llama.cpp|ollama] [--alias name] [--port n] [--file path] [--dry-run]
   ia run --list [--json]
   ia run --stop [run-id|catalog-id]
@@ -197,9 +198,19 @@ async function run(command: string, args: string[], flags: Record<string, string
     return;
   }
   if (command === "verify") {
-    const report = flags.baseline === true ? await recordBaseline(root) : await verifyArmory(root);
+    if (flags.scope === true) throw new Error("ia verify --scope expects weights, runtimes, or knowledge");
+    const opts = parseVerifyOptions({
+      scope: flagString(flags, "scope"),
+      quick: flags.quick === true,
+      sample: flags.sample === true,
+    });
+    const report = flags.baseline === true ? await recordBaseline(root, opts) : await verifyArmory(root, opts);
     const body = flags.failed
-      ? { ...report, passed: report.passed, missing: report.missing, changed: report.changed, extra: [] }
+      ? {
+          ...report,
+          extra: [],
+          packs: report.packs.filter((pack) => pack.status !== "verified" && pack.status !== "trust_on_first_download"),
+        }
       : report;
     emit(json, body, verifySummary(report));
     if (!report.ok) process.exitCode = 3;

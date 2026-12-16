@@ -4,6 +4,8 @@ const BOOL_FLAGS = new Set([
   "from-plan",
   "failed",
   "baseline",
+  "quick",
+  "sample",
   "unreadable",
   "accept",
   "force",

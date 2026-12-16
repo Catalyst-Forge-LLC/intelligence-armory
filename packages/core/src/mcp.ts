@@ -9,7 +9,7 @@ import { filterInventory, scan } from "./scan.js";
 import type { InventoryFile, MastersMode, PresetId, SortMode } from "./types.js";
 import { parseBytes } from "./units.js";
 import { listEndpoints } from "./endpoints.js";
-import { verifyArmory } from "./verify.js";
+import { parseVerifyOptions, verifyArmory } from "./verify.js";
 
 export const MCP_TOOLS = [
   {
@@ -70,8 +70,15 @@ export const MCP_TOOLS = [
   },
   {
     name: "ia_verify",
-    description: "Re-hash the armory against manifests/SHA256SUMS.",
-    inputSchema: { type: "object", properties: {} },
+    description: "Re-hash the armory against manifests/SHA256SUMS, including downloaded knowledge packs.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        scope: { type: "string", description: "Comma-separated tops: weights, runtimes, knowledge" },
+        quick: { type: "boolean", description: "Compare sizes only. Does not re-hash." },
+        sample: { type: "boolean", description: "Hash files up to 1 MiB and one in sixteen larger files." },
+      },
+    },
   },
   {
     name: "ia_endpoints",
@@ -175,7 +182,7 @@ async function dispatchTool(root: string, name: string, args: Record<string, unk
     return result;
   }
   if (name === "ia_queue_status") return queueStatus(liveQueue(root) ?? await readQueue(root));
-  if (name === "ia_verify") return verifyArmory(root);
+  if (name === "ia_verify") return verifyArmory(root, parseVerifyOptions(args));
   if (name === "ia_endpoints") return listEndpoints(root);
   throw new Error(`Unknown MCP tool ${name}`);
 }

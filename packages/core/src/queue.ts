@@ -11,7 +11,7 @@ import { rsyncPlatformError } from "./packs.js";
 import { insideRoot, relForward } from "./paths.js";
 import type { CatalogFile, CatalogItem, QueueFile, QueueJob } from "./types.js";
 import { QUEUE_SCHEMA } from "./types.js";
-import { appendManifest } from "./verify.js";
+import { appendManifest, recordPackDownload } from "./verify.js";
 
 export function emptyQueue(): QueueFile {
   return { schema: QUEUE_SCHEMA, concurrency: 2, jobs: [] };
@@ -666,7 +666,10 @@ async function runJob(root: string, job: QueueJob, runner: Runner, note: () => v
       });
       job.bytes_downloaded = result.bytes;
       await verifyPublishedChecksum(job, dest, result.sha256, runner, slot.abort.signal);
-      await appendManifest(root, [{ absolute: dest }]);
+      await appendManifest(root, [{
+        absolute: dest,
+        trust: job.pack_id ? (job.sha256_url || job.md5_url ? "publisher" : "first-download") : undefined,
+      }]);
       return;
     }
     if (job.argv.length === 0) throw new Error(`job ${job.id} has no command`);
@@ -719,6 +722,7 @@ async function runJob(root: string, job: QueueJob, runner: Runner, note: () => v
       clearInterval(timer);
       await sampleNow(true);
     }
+    if (job.pack_id) await recordPackDownload(root, job.target);
   } finally {
     running.delete(job.id);
   }

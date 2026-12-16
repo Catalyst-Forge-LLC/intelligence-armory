@@ -84,8 +84,8 @@ export function bannerExplanation(report: Report): string {
   switch (verdictOf(report)) {
     case "not_baselined":
       return onDisk
-        ? `No checksums are recorded yet, so this is not a verified baseline. Record a baseline to hash ${countLabel(onDisk, "file")} under weights/ and runtimes/.`
-        : "No checksums are recorded yet. Record a baseline after files are archived under weights/ or runtimes/.";
+        ? `No checksums are recorded yet, so this is not a verified baseline. Record a baseline to hash ${countLabel(onDisk, "file")} under weights/, runtimes/, and knowledge/.`
+        : "No checksums are recorded yet. Record a baseline after files are archived under weights/, runtimes/, or knowledge/.";
     case "clean":
       return `All ${countLabel(report.passed, "recorded file")} match.`;
     case "changed": {
