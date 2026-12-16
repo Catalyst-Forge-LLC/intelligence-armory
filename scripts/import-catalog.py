@@ -439,6 +439,177 @@ def selects(item: dict, preset: str, ram: int | None, ceiling: int | None, pract
     return False
 
 
+def go_bag_item(
+    repo: str,
+    filename: str,
+    revision: str,
+    sha256: str,
+    size: int,
+    name: str,
+    params: float,
+    memory: float,
+    quant: str,
+    license_id: str,
+    review: bool,
+    notes: str,
+    embedding: bool = False,
+) -> dict:
+    return {
+        "id": f"hf:{repo}",
+        "name": name,
+        "family": repo.split("/")[-1].replace("-GGUF", "").lower(),
+        "kind": "model",
+        "category": "go-bag",
+        "tier": "T2",
+        "recommended": False,
+        "held": 0,
+        "source": {
+            "type": "hf",
+            "repo": repo,
+            "revision": revision,
+            "include": [filename],
+            "exclude": [],
+            "gated": False,
+            "sha256": sha256,
+        },
+        "format": "gguf",
+        "quant": quant,
+        "role": "run-copy",
+        "bytes": size,
+        "bytes_estimated": False,
+        "params": {"total_b": params, "active_b": params, "moe": False},
+        "memory_gb": {"min": memory, "comfortable": round(memory * 1.25, 2)},
+        "runtimes": ["llama.cpp"],
+        "license": {"id": license_id, "review": review},
+        "presets": [],
+        "alternatives": [],
+        "notes": ("Embedding. " if embedding else "") + notes,
+        "cloud_proxy": False,
+        "ollama_cloud_proxy": False,
+        "checked": "2026-12-16",
+        "survey_id": f"go-bag:{repo}",
+    }
+
+
+def go_bag_items() -> list[dict]:
+    """Small chat GGUFs for a live USB. File sizes and sha256 are Hugging Face LFS oids."""
+    return [
+        go_bag_item(
+            "Qwen/Qwen3-0.6B-GGUF",
+            "Qwen3-0.6B-Q8_0.gguf",
+            "23749fefcc72300e3a2ad315e1317431b06b590a",
+            "9465e63a22add5354d9bb4b99e90117043c7124007664907259bd16d043bb031",
+            639446688,
+            "Qwen3 0.6B Q8_0",
+            0.6,
+            1.0,
+            "Q8_0",
+            "apache-2.0",
+            False,
+            "Official Qwen GGUF. This repo publishes Q8_0 for the 0.6B, not a Q4. Apache-2.0, redistribution allowed.",
+        ),
+        go_bag_item(
+            "unsloth/SmolLM2-1.7B-Instruct-GGUF",
+            "SmolLM2-1.7B-Instruct-Q4_K_M.gguf",
+            "e933f1cdf73cc87cb67915bf5dd6ea81d36080ca",
+            "61b6f90dd515fd3bffbd0f6ba716e87555dde77d9b0573a562c2c5e62afc4909",
+            1055609504,
+            "SmolLM2 1.7B Instruct Q4_K_M",
+            1.7,
+            1.6,
+            "Q4_K_M",
+            "apache-2.0",
+            False,
+            "Unsloth GGUF of HuggingFaceTB SmolLM2-1.7B-Instruct. Apache-2.0, redistribution allowed.",
+        ),
+        go_bag_item(
+            "unsloth/gemma-3-1b-it-GGUF",
+            "gemma-3-1b-it-Q4_K_M.gguf",
+            "f0b45be0aac41bd6a100a4b5734cad5f67255bfb",
+            "8270790f3ab69fdfe860b7b64008d9a19986d8df7e407bb018184caa08798ebd",
+            806058272,
+            "Gemma 3 1B Instruct Q4_K_M",
+            1.0,
+            1.2,
+            "Q4_K_M",
+            "gemma",
+            True,
+            "Unsloth GGUF. Gemma Terms of Use allow redistribution and restrict some uses.",
+        ),
+        go_bag_item(
+            "unsloth/Llama-3.2-1B-Instruct-GGUF",
+            "Llama-3.2-1B-Instruct-Q4_K_M.gguf",
+            "b69aef112e9f895e6f98d7ae0949f72ff09aa401",
+            "3f5a22426976ab26cfe84dba63c1d08391717abb1af893e10f1b2968d862dcc1",
+            807694368,
+            "Llama 3.2 1B Instruct Q4_K_M",
+            1.0,
+            1.2,
+            "Q4_K_M",
+            "llama3.2",
+            True,
+            "Unsloth GGUF. The Llama 3.2 Community License allows redistribution only with that license and its acceptable-use policy.",
+        ),
+        go_bag_item(
+            "unsloth/Phi-4-mini-instruct-GGUF",
+            "Phi-4-mini-instruct-Q4_K_M.gguf",
+            "78eb92a46fc37e6b524df991ed9aca9bc6aa7b80",
+            "88c00229914083cd112853aab84ed51b87bdf6b9ce42f532d8c85c7c63b1730a",
+            2491874272,
+            "Phi-4-mini Instruct Q4_K_M",
+            3.8,
+            3.2,
+            "Q4_K_M",
+            "mit",
+            False,
+            "Unsloth GGUF of Microsoft Phi-4-mini-instruct. MIT, redistribution allowed.",
+        ),
+        go_bag_item(
+            "Qwen/Qwen3-4B-GGUF",
+            "Qwen3-4B-Q4_K_M.gguf",
+            "bc640142c66e1fdd12af0bd68f40445458f3869b",
+            "7485fe6f11af29433bc51cab58009521f205840f5b4ae3a32fa7f92e8534fdf5",
+            2497280256,
+            "Qwen3 4B Q4_K_M",
+            4.0,
+            3.2,
+            "Q4_K_M",
+            "apache-2.0",
+            False,
+            "Official Qwen GGUF. Apache-2.0, redistribution allowed.",
+        ),
+        go_bag_item(
+            "bartowski/Qwen2.5-7B-Instruct-GGUF",
+            "Qwen2.5-7B-Instruct-IQ4_XS.gguf",
+            "8911e8a47f92bac19d6f5c64a2e2095bd2f7d031",
+            "5695bf4927ce4a1548abb0f818da42c5ba5bf4b8578fed3d60a68d01ac48d698",
+            4218473152,
+            "Qwen2.5 7B Instruct IQ4_XS",
+            7.0,
+            5.2,
+            "IQ4_XS",
+            "apache-2.0",
+            False,
+            "Bartowski GGUF. Q4_K_M is 4,683,074,240 bytes, past the ISO 9660 single-file limit, so the go-bag pins IQ4_XS (4-bit, 4,218,473,152 bytes). Apache-2.0, redistribution allowed.",
+        ),
+        go_bag_item(
+            "Qwen/Qwen3-Embedding-0.6B-GGUF",
+            "Qwen3-Embedding-0.6B-Q8_0.gguf",
+            "370f27d7550e0def9b39c1f16d3fbaa13aa67728",
+            "06507c7b42688469c4e7298b0a1e16deff06caf291cf0a5b278c308249c3e439",
+            639150592,
+            "Qwen3 Embedding 0.6B Q8_0",
+            0.6,
+            1.0,
+            "Q8_0",
+            "apache-2.0",
+            False,
+            "Official Qwen embedding GGUF for a later local search index. Apache-2.0, redistribution allowed.",
+            embedding=True,
+        ),
+    ]
+
+
 def kiwix_tools_item() -> dict:
     """Pinned kiwix-tools archives. Sizes are Content-Length on 2026-12-16."""
     files = [
@@ -564,6 +735,17 @@ def main() -> None:
             if selects(item, preset, ram, ceiling, practical):
                 chosen.append(preset)
         item["presets"] = chosen
+
+    # Go-bag GGUFs for ia usb. recommended is false, so they stay out of the
+    # 128 GB practical plan. Sizes and sha256 are the Hugging Face LFS oids
+    # read on 2026-12-16. Each file is under 4 GiB so a Mint ISO can hold it.
+    for extra in go_bag_items():
+        if any(i["id"] == extra["id"] for i in items):
+            continue
+        items.append(extra)
+        for preset, ram, ceiling, practical in PRESETS:
+            if selects(extra, preset, ram, ceiling, practical) and preset not in extra["presets"]:
+                extra["presets"].append(preset)
 
     # Not part of the 132-row December survey. download.kiwix.org publishes the
     # binaries; the GitHub release has none. Kept off the practical presets so

@@ -23,9 +23,10 @@ describe("units and paths", () => {
 describe("planner", () => {
   it("reproduces the 128 GB Practical selection near 1.81 TB", async () => {
     const catalog = await loadBundledCatalog();
-    assert.equal(catalog.items.length, 133);
+    assert.equal(catalog.items.length, 141);
     const plan = makePlan(catalog, { preset: "128gb", budgetBytes: BUDGET, masters: "keep", targetRoot: "/armory" });
     assert.equal(plan.totals.selected_bytes, 1_806_660_000_000);
+    assert.equal(plan.selected.some((row) => row.id === "hf:Qwen/Qwen3-0.6B-GGUF"), false);
     assert.equal(formatBytes(plan.totals.selected_bytes), "1.81 TB");
     assert.equal(plan.preset_totals["128gb"], 1_806_660_000_000);
     const selected = new Set(plan.selected.map((row) => row.id));
@@ -92,5 +93,8 @@ describe("planner", () => {
     assert.equal(flux?.source.gated, true);
     assert.deepEqual(kimi?.license, { id: "other", review: true });
     assert.equal(catalog.items.find((item) => item.id === "hf:deepseek-ai/DeepSeek-V4-Pro-0813")?.ollama_cloud_proxy, true);
+    assert.equal(catalog.items.find((item) => item.id === "hf:unsloth/gemma-3-1b-it-GGUF")?.license.review, true);
+    assert.equal(catalog.items.find((item) => item.id === "hf:unsloth/Llama-3.2-1B-Instruct-GGUF")?.license.review, true);
+    assert.equal(catalog.items.find((item) => item.id === "hf:Qwen/Qwen3-4B-GGUF")?.license.review, false);
   });
 });

@@ -326,7 +326,7 @@ ESP_MOUNTED=0
 if "\${SUDO[@]}" mount "\${LOOP}p2" "$MNT/boot/efi"; then
   ESP_MOUNTED=1
 else
-  echo "ia usb: this kernel cannot mount vfat. BIOS boot is installed; EFI boot needs vfat." >&2
+  echo "ia usb: this kernel cannot mount vfat. The EFI partition is written with mtools." >&2
 fi
 KERNEL=""
 INITRD=""
@@ -378,6 +378,30 @@ if [ "$ESP_MOUNTED" = 1 ]; then "\${SUDO[@]}" umount "$MNT/boot/efi"; fi
 "\${SUDO[@]}" umount "$MNT"
 "\${SUDO[@]}" losetup -d "$LOOP"
 LOOP=
+echo "ia usb: writing the EFI system partition with mtools" >&2
+EFI_CFG=$(mktemp)
+EFI_BIN=$(mktemp)
+ESP_IMG=$(mktemp)
+cat > "$EFI_CFG" <<EFI_EOF
+search --label IA-ROOT --set root
+set timeout=1
+menuentry "Intelligence Armory" {
+  linux $krel root=LABEL=IA-ROOT rw console=tty0 console=ttyS0,115200 systemd.gpt_auto=0 panic=10
+  initrd $irel
+}
+EFI_EOF
+grub-mkstandalone -O x86_64-efi -o "$EFI_BIN" --locales="" --fonts="" \\
+  --modules="part_gpt ext2 fat search search_label normal linux" \\
+  --install-modules="part_gpt ext2 fat search search_label normal linux" \\
+  "boot/grub/grub.cfg=$EFI_CFG"
+dd if=/dev/zero of="$ESP_IMG" bs=1M count=64 status=none
+mkfs.vfat -F 32 -n IA-ESP "$ESP_IMG" >/dev/null
+mmd -i "$ESP_IMG" ::/EFI
+mmd -i "$ESP_IMG" ::/EFI/BOOT
+mcopy -i "$ESP_IMG" "$EFI_BIN" ::/EFI/BOOT/BOOTX64.EFI
+mcopy -i "$ESP_IMG" "$EFI_CFG" ::/EFI/BOOT/grub.cfg
+dd if="$ESP_IMG" of="$IMG" bs=1M seek=2 conv=notrunc status=none
+rm -f "$EFI_CFG" "$EFI_BIN" "$ESP_IMG"
 trap - EXIT
 rmdir "$MNT" || true
 `;

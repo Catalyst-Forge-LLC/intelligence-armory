@@ -42,7 +42,8 @@ describe("ia usb", () => {
       const body = JSON.parse(plan.out);
       assert.equal(body.schema, "ia.usb.recipe/1");
       assert.equal(body.stick, "16gb");
-      assert.equal(body.models.length, 0);
+      assert.equal(body.models.length, 3);
+      assert.equal(body.models[0].id, "hf:bartowski/Qwen2.5-7B-Instruct-GGUF");
       assert.ok(body.totals.used_bytes <= body.stick_bytes);
       const saved = JSON.parse(await readFile(path.join(root, "usb-recipe.json"), "utf8"));
       assert.equal(saved.schema, "ia.usb.recipe/1");

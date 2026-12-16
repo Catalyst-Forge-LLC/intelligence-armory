@@ -61,6 +61,8 @@ export interface CatalogSource {
   /** Directory name under runtimes/bin for `files`. */
   dest?: string;
   files?: HttpArchiveFile[];
+  /** sha256 of the single file named in `include`, when the entry pins one GGUF. */
+  sha256?: string;
 }
 
 export interface CatalogItem {
