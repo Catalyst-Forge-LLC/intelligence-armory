@@ -2,7 +2,7 @@
   import { onMount } from "svelte";
   import { api } from "$lib/api";
   import CopyText from "$lib/CopyText.svelte";
-  import { formatBytes } from "$lib/format";
+  import { formatBytes, licenseLimitFlags } from "$lib/format";
 
   interface Entry {
     id: string;
@@ -44,10 +44,13 @@
     snapshot: string | null;
     targets: string[];
     verify: { status: string; detail: string; trust: string } | null;
+    limits?: string[];
+    freshness?: { status: string; upstream: string | null; age_days: number | null; delta_bytes: number | null; detail: string } | null;
   }
   interface Held {
     items: Holding[];
     totals: { bytes_on_disk: number; count: number; present: number; partial: number };
+    freshness?: { checked_at: string; online: boolean; offline_reason: string | null } | null;
   }
 
   let inventory = $state<Inventory | null>(null);
@@ -156,6 +159,13 @@
   <div class="section-head">
     <h2 id="held-heading">Knowledge</h2>
     <p class="lede">Packs in the armory's knowledge folder. Status is the last verify report when that pack is in it. Otherwise it follows the queue.</p>
+    {#if held?.freshness && !held.freshness.online}
+      <p class="notice">Last upstream check did not reach the network. {held.freshness.offline_reason ?? ""}</p>
+    {:else if held?.freshness}
+      <p class="meta">Upstream check {held.freshness.checked_at}. An update badge is a newer snapshot. The file on disk stays until you queue it.</p>
+    {:else if held}
+      <p class="meta">Upstream freshness is not checked from the browser. Run ia packs outdated.</p>
+    {/if}
   </div>
   {#if held && held.items.length}
     <section class="stats">
@@ -200,8 +210,14 @@
               <td class="num">{formatBytes(item.bytes_on_disk)}<div class="meta">of {formatBytes(item.bytes)}</div></td>
               <td>
                 <div class="flags">
-                  <span class="flag" class:warn={item.license.review}>{item.license.id}</span>
+                  <span class="flag" class:warn={item.license.review || (item.limits ?? licenseLimitFlags(item.license.id)).length > 0}>{item.license.id}</span>
+                  {#each item.limits ?? licenseLimitFlags(item.license.id) as limit}
+                    <span class="flag warn">{limit}</span>
+                  {/each}
                   {#if item.license.review}<span class="flag warn">review</span>{/if}
+                  {#if item.freshness?.status === "outdated"}
+                    <span class="badge warn" title={item.freshness.detail}>Update{item.freshness.upstream ? ` ${item.freshness.upstream}` : ""}</span>
+                  {/if}
                 </div>
                 {#if item.license.attribution}<div class="meta">{item.license.attribution}</div>{/if}
               </td>

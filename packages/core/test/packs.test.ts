@@ -25,12 +25,12 @@ import { armoryRelative } from "../src/paths.js";
 import { parseManifest } from "../src/verify.js";
 import type { PackItem, PacksFile, PackTier } from "../src/types.js";
 
-/** Seed totals from before the map packs, plus the packs those tiers actually keep. */
+/** Seed totals from before the map packs, including the pinned doc bundles. */
 const PRIOR_TIER = {
-  K0: 35_591_417_338,
-  K1: 447_038_243_792,
-  K2: 1_619_126_097_751,
-  K3: 4_411_455_829_929,
+  K0: 35_621_841_798,
+  K1: 447_103_884_540,
+  K2: 1_619_191_738_499,
+  K3: 4_411_521_470_677,
 } as const;
 
 function packBytes(packs: PacksFile, id: string): number {
@@ -141,6 +141,26 @@ describe("pack catalog", () => {
     const stack = packs.items.find((item) => item.id === "dataset:the-stack-v2-dedup");
     assert.equal(stack?.source.gated, true);
     assert.equal(stack?.license.review, true);
+    const ifixit = packs.items.find((item) => item.id === "zim:ifixit_en_all");
+    assert.equal(ifixit?.license.id, "cc-by-nc-sa-3.0");
+    assert.equal(ifixit?.license.review, false);
+    for (const id of ["doc-bundle:rust-docs", "doc-bundle:postgresql-docs", "doc-bundle:zeal"]) {
+      const pack = packs.items.find((item) => item.id === id);
+      assert.equal(pack?.tier, "K0", id);
+      assert.equal(pack?.provenance.resolution, "pinned", id);
+      assert.equal(pack?.snapshot == null, false, id);
+    }
+    const go = packs.items.find((item) => item.id === "doc-bundle:go-src");
+    assert.equal(go?.tier, "K1");
+    assert.equal(go?.snapshot, "go1.27.5");
+    assert.equal(go?.provenance.resolution, "pinned");
+    for (const item of packs.items) {
+      const maps = item.use.includes("maps") || item.id.startsWith("dump:geofabrik") || item.id.startsWith("pmtiles:") || item.id === "dump:osm-planet";
+      if (!maps) continue;
+      assert.equal(item.license.id, "odbl-1.0", item.id);
+      assert.match(item.license.attribution ?? "", /OpenStreetMap/, item.id);
+      assert.equal(item.license.review, false, item.id);
+    }
     for (const item of packs.items) {
       assert.equal(item.provenance.publisher.length > 0, true, item.id);
       assert.equal(item.license.id.length > 0, true, item.id);
@@ -513,8 +533,8 @@ describe("planner knowledge selection", () => {
     const heldQueued = await handleApi(root, "GET", "/api/packs/held", new URLSearchParams(), {});
     const queuedItem = (heldQueued.body as { items: Array<{ id: string; status: string; license: { id: string; review: boolean }; bytes_on_disk: number }> }).items.find((item) => item.id === "zim:ifixit_en_all");
     assert.equal(queuedItem?.status, "queued");
-    assert.equal(queuedItem?.license.id, "cc-by-nc-sa-4.0");
-    assert.equal(queuedItem?.license.review, true);
+    assert.equal(queuedItem?.license.id, "cc-by-nc-sa-3.0");
+    assert.equal(queuedItem?.license.review, false);
     assert.equal(queuedItem?.bytes_on_disk, 0);
 
     const dest = path.join(root, written.jobs[0]?.target ?? "");

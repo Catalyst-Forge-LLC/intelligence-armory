@@ -233,8 +233,8 @@
       "snapshot": "2026-12",
       "supersedes": null,
       "license": {
-        "id": "cc-by-nc-sa-4.0",
-        "review": true,
+        "id": "cc-by-nc-sa-3.0",
+        "review": false,
         "attribution": "iFixit"
       },
       "provenance": {
@@ -245,8 +245,8 @@
       "serves": [
         "kiwix-serve"
       ],
-      "checked": "2026-12-14",
-      "notes": "Repair guides. The iFixit content license is CC BY-NC-SA; review is set because non-commercial terms limit reuse."
+      "checked": "2026-12-16",
+      "notes": "Repair guides. Verified 2026-12-16 from https://www.ifixit.com/Info/Licensing: CC BY-NC-SA 3.0. Non-commercial and share-alike. Credit iFixit and link to ifixit.com."
     },
     {
       "id": "zim:appropedia",
@@ -2012,6 +2012,105 @@
       },
       "serves": [],
       "checked": "2026-12-14"
+    },
+    {
+      "id": "doc-bundle:rust-docs",
+      "kind": "doc-bundle",
+      "name": "Rust docs, official HTML",
+      "tier": "K0",
+      "use": [
+        "reference"
+      ],
+      "source": {
+        "type": "http",
+        "url": "https://static.rust-lang.org/dist/2026-11-27/rust-docs-1.100.1-x86_64-unknown-linux-gnu.tar.xz",
+        "directory": "https://static.rust-lang.org/dist/channel-rust-stable.toml",
+        "match": "rust-docs-1.100.1-x86_64-unknown-linux-gnu.tar.xz"
+      },
+      "bytes": 24353992,
+      "bytes_estimated": false,
+      "snapshot": "1.100.1",
+      "supersedes": null,
+      "license": {
+        "id": "mit-or-apache-2.0",
+        "review": false,
+        "attribution": "The Rust Project Developers"
+      },
+      "provenance": {
+        "publisher": "Rust Project",
+        "source_url": "https://static.rust-lang.org/dist/channel-rust-stable.toml",
+        "resolution": "pinned",
+        "checksum": "sha256:c6ad763d795e1d6ad98c824e33380e5e334d541dc05746da1ca9292826de7f91",
+        "note": "Pinned from channel-rust-stable.toml on 2026-12-16, manifest date 2026-11-27, version 1.100.1. The channel file moves; this dated URL does not. sha256 is xz_hash for x86_64-unknown-linux-gnu. Docs are dual-licensed MIT or Apache-2.0. No .sha256 sidecar."
+      },
+      "serves": [],
+      "checked": "2026-12-16",
+      "notes": "Official rust-docs component. This pin is the Linux x86_64 xz archive, 24353992 bytes."
+    },
+    {
+      "id": "doc-bundle:postgresql-docs",
+      "kind": "doc-bundle",
+      "name": "PostgreSQL 19.0 docs, official HTML",
+      "tier": "K0",
+      "use": [
+        "reference"
+      ],
+      "source": {
+        "type": "http",
+        "url": "https://ftp.postgresql.org/pub/source/v19.0/postgresql-19.0-docs.tar.gz",
+        "directory": "https://ftp.postgresql.org/pub/source/v19.0/",
+        "match": "postgresql-19.0-docs.tar.gz"
+      },
+      "bytes": 3959772,
+      "bytes_estimated": false,
+      "snapshot": "19.0",
+      "supersedes": null,
+      "license": {
+        "id": "postgresql",
+        "review": false,
+        "attribution": "PostgreSQL Global Development Group"
+      },
+      "provenance": {
+        "publisher": "PostgreSQL Global Development Group",
+        "source_url": "https://www.postgresql.org/docs/19/",
+        "resolution": "pinned",
+        "note": "Content-Length 3959772 on 2026-12-16. Last-Modified 16 Nov 2026. The PostgreSQL licence covers the documentation. No .sha256 sidecar on that URL."
+      },
+      "serves": [],
+      "checked": "2026-12-16"
+    },
+    {
+      "id": "doc-bundle:zeal",
+      "kind": "doc-bundle",
+      "name": "Zeal 0.9.2 source",
+      "tier": "K0",
+      "use": [
+        "reference"
+      ],
+      "source": {
+        "type": "http",
+        "url": "https://github.com/zealdocs/zeal/releases/download/v0.9.2/zeal-0.9.2.tar.xz",
+        "directory": "https://api.github.com/repos/zealdocs/zeal/releases/latest",
+        "match": "zeal-"
+      },
+      "bytes": 2110696,
+      "bytes_estimated": false,
+      "snapshot": "v0.9.2",
+      "supersedes": null,
+      "license": {
+        "id": "gpl-3.0",
+        "review": false,
+        "attribution": "Zeal contributors"
+      },
+      "provenance": {
+        "publisher": "Zeal",
+        "source_url": "https://github.com/zealdocs/zeal/releases/tag/v0.9.2",
+        "resolution": "pinned",
+        "note": "GitHub release v0.9.2 asset zeal-0.9.2.tar.xz, 2110696 bytes, published 2026-10-31. The repository SPDX id is GPL-3.0. GitHub does not publish a sha256 for the asset. Kapeli docset feeds move, so they are not pinned. DevDocs ZIMs cover most of the same documents."
+      },
+      "serves": [],
+      "checked": "2026-12-16",
+      "notes": "Source of the offline docset reader. Not a dump of Dash docsets."
     },
     {
       "id": "zim:mankier",
@@ -4277,6 +4376,40 @@
       "serves": [],
       "notes": "git clone --mirror into knowledge/git-mirror/. The mirror can be larger than the GitHub size figure.",
       "checked": "2026-12-14"
+    },
+    {
+      "id": "doc-bundle:go-src",
+      "kind": "doc-bundle",
+      "name": "Go 1.27.5 source archive",
+      "tier": "K1",
+      "use": [
+        "code",
+        "reference"
+      ],
+      "source": {
+        "type": "http",
+        "url": "https://go.dev/dl/go1.27.5.src.tar.gz",
+        "directory": "https://go.dev/dl/?mode=json",
+        "match": "go1.27.5.src.tar.gz"
+      },
+      "bytes": 35216288,
+      "bytes_estimated": false,
+      "snapshot": "go1.27.5",
+      "supersedes": null,
+      "license": {
+        "id": "bsd-3-clause",
+        "review": false,
+        "attribution": "The Go Authors"
+      },
+      "provenance": {
+        "publisher": "Go",
+        "source_url": "https://go.dev/dl/",
+        "resolution": "pinned",
+        "checksum": "sha256:72b8bac669666b1a72706f0703babf8936f316183afd4cdc479adb2a59b34779",
+        "note": "Pinned from go.dev/dl/?mode=json on 2026-12-16. Go does not publish a separate docs zip; the source archive includes doc/. sha256 is the digest on that JSON. git:go is the full history and is not a release pin."
+      },
+      "serves": [],
+      "checked": "2026-12-16"
     },
     {
       "id": "git:node",

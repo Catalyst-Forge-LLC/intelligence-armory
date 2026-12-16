@@ -6,7 +6,7 @@ Facts a local model or bot needs to drive `ia` without guessing.
 name: ia
 version: 1.0.0
 offline: true
-network_only_when: [queue start, catalog sync of a remote file you pass, packs sync of a remote file you pass]
+network_only_when: [queue start, packs outdated, outdated, catalog sync of a remote file you pass, packs sync of a remote file you pass]
 deletes: never
 writes_outside_armory: never
 stdout_with_json_flag: a single JSON document
@@ -89,7 +89,7 @@ Reads `packs.json` in the armory, or the bundled `ia.packs/1` catalog when that 
 
 Read-only. Selects every pack at or below the tier, drops packs named by `supersedes`, then fits the rest into the bytes left after the model plan. The model plan is the saved `plan.json` selection when `selected` is non-empty. Otherwise the active preset is computed in memory and `plan.json` is not written. The result includes `totals.selected_bytes`, `totals.combined_bytes`, and `totals.free_bytes` against the drive budget.
 
-On the bundled seed, with an open budget, the knowledge totals are K0 `36166391691` (36.17 GB), K1 `454951745589`, K2 `1623239599548` (1.62 TB), K3 `4415569331726` (4.42 TB). K0 includes the go-bag survival packs (mdwiki, Wikipedia Medicine, MedlinePlus, ready.gov, iFixit, Wikivoyage, Appropedia, energypedia, zimgit water, Low-tech Magazine solar) plus the zoom 0–8 world map and the OSMNames top 100k.
+On the bundled seed, with an open budget, the knowledge totals are K0 `36196816151` (36.20 GB), K1 `455017386337`, K2 `1623305240296` (1.62 TB), K3 `4415634972474` (4.42 TB). K0 includes the go-bag survival packs plus pinned Rust and PostgreSQL docs, Zeal 0.9.2 source, the zoom 0–8 world map, and the OSMNames top 100k. K1 adds the pinned Go 1.27.5 source archive, the zoom 0–10 world map, the Luxembourg, Rhode Island, and New Zealand tiles and Geofabrik PBFs, and the OSMNames street and house-number files. Map packs are `odbl-1.0` with attribution `OpenStreetMap contributors`.
 
 ### `ia packs import <path> [--json]`
 
@@ -120,6 +120,18 @@ Runs `pmtiles extract` for a pack whose source has `extract`. `--dry-run` prints
 ### `ia packs sync --file feed.json [--sig file] [--public-key pem] [--accept] [--json]`
 
 Same ed25519 rule as catalog sync. Writes `packs.json` only with `--accept` and a valid signature. Never writes `packs.local.json`.
+
+### `ia packs outdated [--queue] [--json]`
+
+Contacts upstream for a newer snapshot. Does not download the pack. Kiwix checks are a directory listing, then the OPDS feed at `opds.library.kiwix.org` when the listing does not answer. Geofabrik checks the region directory for a newer dated `.osm.pbf`. The Protomaps planet checks `builds.json`. An extract pack (`source.extract`) compares that same build list and is not queued: `ia maps extract` range-reads the build. OSMNames and other GitHub release assets check `releases/latest`. Hugging Face checks the dataset API sha. `go.dev/dl/?mode=json` is read as JSON. `--queue` adds a new filename beside the one you have. A same-name asset, a Hub revision, a git mirror, or a Protomaps extract is reported and not queued. When the network fails, stdout says `Offline. Upstream was not checked.` and a previous online `logs/freshness-packs.json` is left in place.
+
+### `ia outdated [--all] [--json]`
+
+Same check for the saved model plan plus runtimes. `--all` checks the whole model catalog. It does not queue. A newer GitHub release or Hub sha is reported against the catalog pin. Offline output matches `ia packs outdated`. The report is `logs/freshness-catalog.json`.
+
+### `ia licenses [--tier K0] [--from-plan] [--usb] [--all] [--write] [--json]`
+
+Read-only unless `--write`. The default scope is what is on disk: knowledge packs present or partial, and inventory entries that match the catalog. `--tier` is the pack plan plus the model plan. `--from-plan` is the saved model plan. `--usb` is `usb-recipe.json`. `--all` is both catalogs. The text groups items by license, prints attribution, and flags non-commercial, no-derivatives, share-alike, use-restriction, and unverified licenses. iFixit is `cc-by-nc-sa-3.0`. `--write` saves `NOTICE` and `ATTRIBUTION` in the armory root. `ia usb build` writes those two files into the image payload and the armory root for the recipe. IA records licenses. It does not grant them.
 
 ### `ia queue add <catalog-id>`
 

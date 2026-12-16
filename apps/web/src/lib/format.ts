@@ -22,6 +22,17 @@ export function formatLocalTime(iso: string | undefined, locales?: Intl.LocalesA
   }).format(date);
 }
 
+/** Display flags for redistribution limits. Review stays separate. */
+export function licenseLimitFlags(id: string): string[] {
+  const text = id.toLowerCase();
+  const flags: string[] = [];
+  if (/(^|-)nc($|-)/.test(text)) flags.push("non-commercial");
+  if (/(^|-)nd($|-)/.test(text)) flags.push("no-derivatives");
+  if (/(^|-)sa($|-)/.test(text) || text === "gfdl" || text.startsWith("gpl") || text.startsWith("agpl") || text === "odbl-1.0") flags.push("share-alike");
+  if (text === "gemma" || text === "nvidia-open") flags.push("use restriction");
+  return flags;
+}
+
 export function budgetLabel(bytes: number): string {
   if (bytes % 1e12 === 0) return `${bytes / 1e12}tb`;
   if (bytes % 1e9 === 0) return `${bytes / 1e9}gb`;

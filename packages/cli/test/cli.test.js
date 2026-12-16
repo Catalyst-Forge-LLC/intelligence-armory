@@ -113,7 +113,7 @@ describe("ia cli", () => {
       const body = JSON.parse(plan.out);
       assert.equal(body.schema, "ia.packs.plan/1");
       assert.equal(body.tier, "K0");
-      assert.equal(body.totals.selected_bytes, 36166391691);
+      assert.equal(body.totals.selected_bytes, 36196816151);
       assert.equal(body.selected.some((row) => row.id === "zim:ifixit_en_all"), true);
       assert.equal(body.selected.some((row) => row.id === "zim:ready_gov"), true);
       assert.equal(body.totals.combined_bytes, body.model_selected_bytes + body.totals.selected_bytes);
@@ -420,6 +420,31 @@ describe("ia cli", () => {
       const refused = await run(["read", "http://example.com/article", "--root", root, "--json"]);
       assert.equal(refused.code, 1);
       assert.match(refused.out, /loopback/);
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  });
+
+  it("writes a license notice for a planned tier without using the network", async () => {
+    const root = await mkdtemp(path.join(tmpdir(), "ia-cli-licenses-"));
+    try {
+      const init = await run(["init", "--root", root]);
+      assert.equal(init.code, 0, init.err);
+      const report = await run(["licenses", "--tier", "K0", "--json", "--root", root]);
+      assert.equal(report.code, 0, report.err);
+      const body = JSON.parse(report.out);
+      assert.equal(body.schema, "ia.licenses/1");
+      assert.equal(body.scope, "planned K0");
+      const ifixit = body.items.find((item) => item.id === "zim:ifixit_en_all");
+      assert.equal(ifixit.license_id, "cc-by-nc-sa-3.0");
+      assert.equal(ifixit.review, false);
+      assert.ok(body.flags.some((flag) => flag.limit === "non-commercial" && flag.ids.includes("zim:ifixit_en_all")));
+      assert.match(body.notice, /NOTICE/);
+      const written = await run(["licenses", "--tier", "K0", "--write", "--root", root]);
+      assert.equal(written.code, 0, written.err);
+      assert.match(written.out, /non-commercial/);
+      assert.match(await readFile(path.join(root, "NOTICE"), "utf8"), /iFixit/);
+      assert.match(await readFile(path.join(root, "ATTRIBUTION"), "utf8"), /Wikipedia contributors/);
     } finally {
       await rm(root, { recursive: true, force: true });
     }

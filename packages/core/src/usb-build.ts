@@ -3,8 +3,12 @@ import { once } from "node:events";
 import { constants } from "node:fs";
 import { access, chmod, cp, link, mkdir, readdir, readFile, readlink, rm, stat, symlink, writeFile } from "node:fs/promises";
 import path from "node:path";
+import { readLocal } from "./armory.js";
+import { mergeCatalog, readCatalog } from "./catalog.js";
 import { hashFile } from "./download.js";
 import { nowIso, writeJson } from "./jsonfile.js";
+import { buildLicenseReport, subjectFromCatalog, subjectFromPack, writeLicenseFiles, type LicenseSubject } from "./licenses.js";
+import { openPacks } from "./packs.js";
 import { insideRoot, relForward } from "./paths.js";
 import {
   burnInstructions,
@@ -501,6 +505,44 @@ async function stagePayload(dir: string, resolved: ResolvedPayload, recipe: UsbR
   await writeFile(path.join(dir, "recipe.json"), JSON.stringify(recipe, null, 2) + "\n");
 }
 
+/** Credits for the files on the stick. The same text is kept at the armory root. */
+async function writeUsbNotices(root: string, recipe: UsbRecipe, dir: string): Promise<void> {
+  const catalog = mergeCatalog(await readCatalog(path.join(root, "catalog.json")), await readLocal(root));
+  const packs = (await openPacks(root)).packs;
+  const subjects: LicenseSubject[] = [];
+  for (const model of recipe.models) {
+    const item = catalog.items.find((row) => row.id === model.id);
+    subjects.push(item ? subjectFromCatalog(item) : {
+      kind: "model",
+      id: model.id,
+      name: model.name,
+      license_id: "unknown",
+      review: true,
+      attribution: "",
+      bytes: model.bytes,
+      source_url: "",
+      snapshot: null,
+    });
+  }
+  for (const pack of recipe.packs) {
+    const item = packs.items.find((row) => row.id === pack.id);
+    subjects.push(item ? subjectFromPack(item) : {
+      kind: "pack",
+      id: pack.id,
+      name: pack.name,
+      license_id: "unknown",
+      review: true,
+      attribution: "",
+      bytes: pack.bytes,
+      source_url: "",
+      snapshot: null,
+    });
+  }
+  const report = buildLicenseReport(subjects, `usb ${recipe.stick}`, recipe.created_at);
+  await writeLicenseFiles(dir, report);
+  await writeLicenseFiles(root, report);
+}
+
 async function dirBytes(dir: string): Promise<number> {
   const result = await runQuiet(["du", "-sb", dir]);
   if (result.code !== 0) throw new Error(`du failed for ${dir}`);
@@ -575,6 +617,7 @@ export async function buildUsb(opts: BuildOptions): Promise<{ record: UsbBuildRe
       lines.push("Missing files:");
       for (const line of resolved.missing) lines.push(`- ${line}`);
     }
+    lines.push("NOTICE and ATTRIBUTION are written into the image with the payload.");
     lines.push("Dry run. No image was written and no disk was touched.");
     return {
       record: {
@@ -601,6 +644,7 @@ export async function buildUsb(opts: BuildOptions): Promise<{ record: UsbBuildRe
   await mkdir(work, { recursive: true });
   const staging = path.join(work, "payload");
   await stagePayload(staging, resolved, recipe, opts.smoke === true);
+  await writeUsbNotices(opts.root, recipe, staging);
   const payloadBytes = await dirBytes(staging);
 
   if (recipe.base.id === "payload") {
