@@ -89,10 +89,13 @@ async function dispatch(root: string, method: string, pathname: string, search: 
     if (!body.from_plan) {
       const item = findItem(catalog, String(body.id));
       if (!item) return { status: 404, body: { error: `Unknown catalog id ${body.id}` } };
+      let added = 0;
       const queue = await editQueue(root, (live) => {
+        const before = live.jobs.length;
         addCatalogJob(live, root, item);
+        added = live.jobs.length - before;
       });
-      return { status: 200, body: { ...queue, added: 1, planned: 1 } };
+      return { status: 200, body: { ...queue, added, planned: 1 } };
     }
     const plan = await resolveQueuePlan(root);
     const ids = plan.selected.map((item) => item.id);

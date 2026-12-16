@@ -35,7 +35,7 @@ Lists `queue.json`. Add by catalog id or from the current plan. `ia init` writes
 
 ### Runtimes (`/runtimes`)
 
-Catalog items whose kind is `runtime` or `repo`: llama.cpp, Ollama, vLLM, ComfyUI, whisper.cpp, the wheelhouse, and the mirrored apps. Above that list, the page shows running processes from `runs.json` and registered remotes from `endpoints.json`. Start takes a catalog id and calls `POST /api/runs/start`. Stop calls `POST /api/runs/stop` with the run id. A stopped or failed run can be started again. Registered servers are remote: the page does not start them. There is no chat box.
+Catalog items whose kind is `runtime` or `repo`: llama.cpp, Ollama, vLLM, ComfyUI, whisper.cpp, kiwix-tools, the wheelhouse, and the mirrored apps. Above that list, the page shows running processes from `runs.json` and registered remotes from `endpoints.json`. Start takes a catalog id and calls `POST /api/runs/start`. Stop calls `POST /api/runs/stop` with the run id. A stopped or failed model run can be started again. A Kiwix row is listed there too; `ia kiwix` starts it, and Stop calls the same runs endpoint. Registered servers are remote: the page does not start them. There is no chat box.
 
 The page polls `GET /api/endpoints` about every 1.5 seconds while a run is `starting`.
 

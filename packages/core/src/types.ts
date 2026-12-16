@@ -13,7 +13,7 @@ export const PACK_PLAN_SCHEMA = "ia.packs.plan/1" as const;
 export type Kind = "model" | "runtime" | "repo" | "note";
 export type Role = "master" | "run-copy" | "runtime" | "repo" | "note";
 export type Tier = "T1" | "T2" | "T3" | "RT";
-export type SourceType = "hf" | "ollama" | "git" | "release" | "pip" | "inventory-note";
+export type SourceType = "hf" | "ollama" | "git" | "release" | "pip" | "http" | "inventory-note";
 export type PresetId = "12gb" | "24gb" | "64gb" | "128gb" | "unlimited";
 export type MastersMode = "keep" | "drop";
 export type SortMode = "default" | "largest" | "smallest";
@@ -37,6 +37,15 @@ export interface ReleaseSpec {
   dest: string;
 }
 
+/** One archive fetched over HTTP into runtimes/bin. */
+export interface HttpArchiveFile {
+  url: string;
+  filename: string;
+  bytes: number;
+  sha256_url?: string;
+  md5_url?: string;
+}
+
 export interface CatalogSource {
   type: SourceType;
   repo?: string;
@@ -49,6 +58,9 @@ export interface CatalogSource {
   git?: GitSpec[];
   releases?: ReleaseSpec[];
   pip?: string[];
+  /** Directory name under runtimes/bin for `files`. */
+  dest?: string;
+  files?: HttpArchiveFile[];
 }
 
 export interface CatalogItem {
@@ -424,8 +436,10 @@ export const RUNS_SCHEMA = "ia.runs/1" as const;
 export const ENDPOINTS_SCHEMA = "ia.endpoints/1" as const;
 
 export type RunState = "starting" | "running" | "stopped" | "exited" | "failed";
-export type RunRuntime = "llama.cpp" | "ollama";
+export type RunRuntime = "llama.cpp" | "ollama" | "kiwix";
 export type EndpointBackend = "openai" | "ollama";
+/** Chat backends ollanet accepts, plus `kiwix` for a ZIM server in runs.json. */
+export type RunBackend = EndpointBackend | "kiwix";
 export type VerifyCheck = "sha256" | "size";
 
 /** One launched runtime. The binary path is relative to the armory. argv[0] is absolute. */
@@ -447,7 +461,7 @@ export interface RunRecord {
   port: number;
   /** OpenAI-compatible base, including /v1. */
   endpoint: string;
-  backend: EndpointBackend;
+  backend: RunBackend;
   kind: string;
   pid: number | null;
   state: RunState;

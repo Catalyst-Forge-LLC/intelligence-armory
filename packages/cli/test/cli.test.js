@@ -160,6 +160,25 @@ describe("ia cli", () => {
     }
   });
 
+  it("refuses to start kiwix when the binary is not in the armory", async () => {
+    const root = await mkdtemp(path.join(tmpdir(), "ia-cli-kiwix-"));
+    try {
+      const init = await run(["init", "--root", root]);
+      assert.equal(init.code, 0, init.err);
+      const preview = await run(["kiwix", "--dry-run", "--root", root, "--json"]);
+      assert.equal(preview.code, 1, preview.out);
+      const body = JSON.parse(preview.out);
+      assert.match(body.error, /not downloaded: no \.zim files under knowledge\//);
+      const listed = await run(["kiwix", "--list", "--root", root, "--json"]);
+      assert.equal(listed.code, 0, listed.err);
+      const runs = JSON.parse(listed.out);
+      assert.equal(runs.schema, "ia.runs/1");
+      assert.deepEqual(runs.runs, []);
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  });
+
   it("queues the active preset from the empty plan written by init", async () => {
     const root = await mkdtemp(path.join(tmpdir(), "ia-cli-q-"));
     try {

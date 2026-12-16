@@ -17,5 +17,6 @@ export * from "./queue.js";
 export * from "./run.js";
 export * from "./endpoints.js";
 export * from "./armory.js";
+export * from "./kiwix.js";
 export * from "./api.js";
 export * from "./mcp.js";

@@ -30,6 +30,29 @@ export function powershellJoin(argv: string[], env: Record<string, string>): str
 /** Build the reviewable commands for one catalog item. Nothing is executed. */
 export function commandsForItem(root: string, item: CatalogItem): ShellCommand[] {
   const source = item.source;
+  if (source.files?.length) {
+    const destName = source.dest ?? "http";
+    assertSafeSegment("archive dest", destName);
+    if (destName.includes("/") || destName.includes("\\")) {
+      throw new Error(`archive dest is not a single path segment: ${destName}`);
+    }
+    const destDir = path.join(root, "runtimes", "bin", destName);
+    if (!insideRoot(root, destDir)) throw new Error(`archive destination escapes the armory: ${destDir}`);
+    return source.files.map((file) => {
+      assertSafeSegment("archive file", file.filename);
+      if (file.filename.includes("/") || file.filename.includes("\\")) {
+        throw new Error(`archive file name is not a single path segment: ${file.filename}`);
+      }
+      const abs = path.join(destDir, file.filename);
+      if (!insideRoot(root, abs)) throw new Error(`archive file escapes the armory: ${file.filename}`);
+      const comment = file.sha256_url ? `sha256 ${file.sha256_url}` : file.md5_url ? `md5 ${file.md5_url}` : `Download ${file.filename}`;
+      return {
+        argv: ["curl", "-L", "--continue-at", "-", "-o", abs, file.url],
+        env: {},
+        comment,
+      };
+    });
+  }
   if (source.type === "hf" && source.repo) {
     const repos = [
       { repo: source.repo, revision: source.revision ?? "main", include: source.include ?? [], exclude: source.exclude ?? [] },

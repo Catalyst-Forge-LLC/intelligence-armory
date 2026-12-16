@@ -11,7 +11,7 @@ import { armoryRelative, insideRoot, manifestCompareKey } from "./paths.js";
 import { findItem } from "./plan.js";
 import { ensureOllamaListening, ollamaListenTarget, QueuePaused, tcpOpen, waitForTcp } from "./queue.js";
 import { isCloudProxyTag } from "./scan.js";
-import type { CatalogFile, CatalogItem, CheckedFile, RunPlan, RunRecord, RunRuntime, RunsFile, VerifyCheck } from "./types.js";
+import type { CatalogFile, CatalogItem, CheckedFile, RunBackend, RunPlan, RunRecord, RunRuntime, RunsFile, VerifyCheck } from "./types.js";
 import { RUNS_SCHEMA } from "./types.js";
 import { parseManifest, type ManifestRow } from "./verify.js";
 
@@ -111,44 +111,71 @@ export async function planRun(root: string, opts: RunOptions): Promise<RunPlan> 
   return runtime;
 }
 
-export async function startRun(root: string, opts: RunOptions): Promise<RunPlan | RunRecord> {
-  const plan = await planRun(root, opts);
-  if (opts.dryRun) return plan;
+/** Fields shared by ia run and ia kiwix when a verified binary is spawned and recorded in runs.json. */
+export interface TrackedRunInput {
+  catalog_id: string;
+  model: string;
+  alias: string | null;
+  runtime: RunRuntime;
+  runtime_catalog_id: string;
+  binary: string;
+  binary_absolute: string;
+  argv: string[];
+  env: Record<string, string>;
+  host: string;
+  port: number;
+  endpoint: string;
+  backend: RunBackend;
+  kind: string;
+  checked: CheckedFile[];
+  cwd?: string;
+}
+
+/**
+ * Spawn `input.argv`, record it in runs.json, and wait until the port accepts connections.
+ * ia run and ia kiwix both use this. The binary and the files in `checked` must already be verified.
+ */
+export async function startTrackedRun(
+  root: string,
+  input: TrackedRunInput,
+  opts: { readyTimeoutMs?: number; signal?: AbortSignal; now?: string; wait?: boolean } = {},
+): Promise<RunRecord> {
+  assertLoopback(input.host);
   if (opts.signal?.aborted) throw new Error("aborted");
   await reconcileRuns(root);
-  await assertNotActive(root, plan);
-  if (await tcpOpen(plan.host, plan.port, 250)) {
-    throw new Error(`${plan.host}:${plan.port} is already accepting connections. ia run will not start a second server on that port. Pass --port, or ia run --stop the run that holds it.`);
+  await assertNotActive(root, input);
+  if (await tcpOpen(input.host, input.port, 250)) {
+    throw new Error(`${input.host}:${input.port} is already accepting connections. ia run will not start a second server on that port. Pass --port, or ia run --stop the run that holds it.`);
   }
   const now = opts.now ?? nowIso();
-  const id = runId(plan.catalog_id, plan.port);
+  const id = runId(input.catalog_id, input.port);
   const logRel = `logs/runs/${id}.log`;
   const logAbs = path.join(root, ...logRel.split("/"));
   await mkdir(path.dirname(logAbs), { recursive: true });
   const record: RunRecord = {
     id,
-    catalog_id: plan.catalog_id,
-    model: plan.model,
-    alias: plan.alias,
-    runtime: plan.runtime,
-    runtime_catalog_id: plan.runtime_catalog_id,
-    binary: plan.binary,
-    argv: plan.argv,
-    env: plan.env,
-    host: plan.host,
-    port: plan.port,
-    endpoint: plan.endpoint,
-    backend: plan.backend,
-    kind: plan.kind,
+    catalog_id: input.catalog_id,
+    model: input.model,
+    alias: input.alias,
+    runtime: input.runtime,
+    runtime_catalog_id: input.runtime_catalog_id,
+    binary: input.binary,
+    argv: input.argv,
+    env: input.env,
+    host: input.host,
+    port: input.port,
+    endpoint: input.endpoint,
+    backend: input.backend,
+    kind: input.kind,
     pid: null,
     state: "starting",
     started_at: now,
     stopped_at: null,
     error: null,
     log: logRel,
-    checked: plan.checked,
+    checked: input.checked,
   };
-  const launched = launch(plan, root, logAbs);
+  const launched = launch(input.argv, input.env, input.binary_absolute, input.cwd ?? root, logAbs);
   record.pid = launched.pid;
   try {
     await insertRun(root, record);
@@ -162,6 +189,33 @@ export async function startRun(root: string, opts: RunOptions): Promise<RunPlan 
     return { ...record };
   }
   return ready;
+}
+
+export async function startRun(root: string, opts: RunOptions): Promise<RunPlan | RunRecord> {
+  const plan = await planRun(root, opts);
+  if (opts.dryRun) return plan;
+  return startTrackedRun(root, {
+    catalog_id: plan.catalog_id,
+    model: plan.model,
+    alias: plan.alias,
+    runtime: plan.runtime,
+    runtime_catalog_id: plan.runtime_catalog_id,
+    binary: plan.binary,
+    binary_absolute: plan.binary_absolute,
+    argv: plan.argv,
+    env: plan.env,
+    host: plan.host,
+    port: plan.port,
+    endpoint: plan.endpoint,
+    backend: plan.backend,
+    kind: plan.kind,
+    checked: plan.checked,
+  }, opts);
+}
+
+/** Re-hash a binary, or size-check a larger archived file, against manifests/SHA256SUMS. */
+export async function requireArchived(root: string, absolute: string, mode: "binary" | "weight"): Promise<CheckedFile> {
+  return assertArchived(root, absolute, await manifestMap(root), mode);
 }
 
 export async function listRuns(root: string): Promise<RunsFile> {
@@ -200,6 +254,7 @@ export async function readRuns(root: string): Promise<RunsFile> {
 function binaryName(runtime: RunRuntime, platform: NodeJS.Platform): string {
   const exe = platform === "win32";
   if (runtime === "llama.cpp") return exe ? "llama-server.exe" : "llama-server";
+  if (runtime === "kiwix") return exe ? "kiwix-serve.exe" : "kiwix-serve";
   return exe ? "ollama.exe" : "ollama";
 }
 
@@ -649,7 +704,7 @@ async function assertArchived(
   if (!info.isFile()) throw new Error(`not downloaded: ${rel} is not a file`);
   const row = map.get(manifestCompareKey(rel));
   if (!row) {
-    throw new Error(`not verified: ${rel} has no row in manifests/SHA256SUMS. Run ia verify --baseline. ia run does not start an unverified file.`);
+    throw new Error(`not verified: ${rel} has no row in manifests/SHA256SUMS. Run ia verify --baseline before starting it.`);
   }
   if (row.size != null && info.size !== row.size) {
     throw new Error(`not verified: ${rel} is ${info.size} bytes; manifests/SHA256SUMS records ${row.size}.`);
@@ -690,14 +745,14 @@ interface Launched {
   error: () => Error | null;
 }
 
-function launch(plan: RunPlan, cwd: string, logAbs: string): Launched {
+function launch(argv: string[], env: Record<string, string>, binary: string, cwd: string, logAbs: string): Launched {
   const fd = openSync(logAbs, "a");
   let child: ChildProcess;
   let spawnError: Error | null = null;
   try {
-    child = spawn(plan.argv[0] ?? plan.binary_absolute, plan.argv.slice(1), {
+    child = spawn(argv[0] ?? binary, argv.slice(1), {
       cwd,
-      env: { ...process.env, ...plan.env },
+      env: { ...process.env, ...env },
       detached: true,
       stdio: ["ignore", fd, fd],
       windowsHide: true,
@@ -710,7 +765,7 @@ function launch(plan: RunPlan, cwd: string, logAbs: string): Launched {
   });
   child.unref();
   const pid = child.pid;
-  if (!pid) throw new Error(`failed to start ${plan.binary}`);
+  if (!pid) throw new Error(`failed to start ${binary}`);
   return {
     pid,
     kill: () => killPid(pid),
@@ -737,7 +792,8 @@ async function waitUntilReady(root: string, record: RunRecord, launched: Launche
       });
       if (!ready) {
         const detail = await logTail(path.join(root, ...record.log.split("/")));
-        throw new Error(detail ? `llama-server is not accepting connections on ${record.host}:${record.port}: ${detail}` : `llama-server is not accepting connections on ${record.host}:${record.port}`);
+        const label = record.runtime === "kiwix" ? "kiwix-serve" : "llama-server";
+        throw new Error(detail ? `${label} is not accepting connections on ${record.host}:${record.port}: ${detail}` : `${label} is not accepting connections on ${record.host}:${record.port}`);
       }
     }
     const updated = await updateRun(root, record.id, (run) => {
@@ -772,7 +828,7 @@ async function logTail(file: string): Promise<string> {
   }
 }
 
-async function assertNotActive(root: string, plan: RunPlan): Promise<void> {
+async function assertNotActive(root: string, plan: { catalog_id: string; host: string; port: number }): Promise<void> {
   const file = await readRunsFile(root);
   const same = file.runs.find((run) => run.catalog_id === plan.catalog_id && (run.state === "running" || run.state === "starting"));
   if (same) {
