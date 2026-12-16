@@ -171,6 +171,22 @@ With no `--pack` and no `--zim`, every `.zim` under `knowledge/` is served. `--p
 
 Prints a reviewable script. Does not run it. The default shell is bash. Pass `--shell pwsh` for PowerShell.
 
+### `ia usb plan --stick 16gb|32gb|64gb [--ram 32] [--runtime llama.cpp|ollama] [--base debian-live|mint-xfce|payload] [--packs K0|off] [--models 2] [--model id] [--model-file path] [--json]`
+
+Writes `usb-recipe.json` (`ia.usb.recipe/1`). Does not download and does not write a disk. The default base is a Debian bookworm disk image. `mint-xfce` remasters the pinned Linux Mint 22.3 Xfce ISO and cannot hold a file of 4 GiB or larger. `payload` is an ext4 filesystem that does not boot. Details and the burn steps are in `docs/usb.md`.
+
+### `ia usb build [--dry-run] [--smoke] [--output file]`
+
+Reads `usb-recipe.json`. Writes the image, `image.sha256`, and `usb-build.json`. Refuses when a selected file is not on disk. Does not write a physical device.
+
+### `ia usb update [--replan] [--smoke]`
+
+Rebuilds from the recipe. `--replan` selects again with the same stick, RAM, runtime, and base. A payload-only change rewrites the payload partition, or relinks the Mint ISO, and does not run debootstrap again when the base cache matches.
+
+### `ia usb write --device /dev/sdX --confirm`
+
+Runs `dd` onto that whole disk. Refuses a partition, a disk that holds `/`, a mounted disk, and a request without `--confirm`.
+
 ### `ia serve [--host 127.0.0.1] [--port 7788] [--token secret] [--api-only]`
 
 Local web UI and the JSON API in `APP_FACTS.md`. Non-loopback hosts require a token. `--api-only` serves the JSON API without the static UI, so a dev server can proxy `/api` before `apps/web/build` exists. `pnpm dev` uses that mode.
