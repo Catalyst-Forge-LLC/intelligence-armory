@@ -147,11 +147,25 @@ Stops one running process, or every running process when the id is omitted. Does
 
 ### `ia endpoints remove <name>`
 
-Lists running local endpoints and `endpoints.json`. `--json` is one document, schema `ia.endpoints/1`, with `endpoints`, `ollanet.hosts`, `ollanet.aliases`, `runs`, and `registered`. `ollanet.hosts` entries are `{ name, host, port, backend }` where `backend` is `openai` or `ollama`, matching ollanet's config. oMLX on port 8000 is `kind: "omlx"` and `backend: "openai"`. Paste `ollanet` into ollanet's config; ollanet does not read this file. Alias names cannot contain `:`.
+Lists running local endpoints and `endpoints.json`. `--json` is one document, schema `ia.endpoints/1`, with `endpoints`, `ollanet.hosts`, `ollanet.aliases`, `runs`, and `registered`. `ollanet.hosts` entries are `{ name, host, port, backend }` where `backend` is `openai` or `ollama`, matching ollanet's config. oMLX on port 8000 is `kind: "omlx"` and `backend: "openai"`. A running row with `kind` `kiwix` is listed and left out of `ollanet.hosts`. Paste `ollanet` into ollanet's config; ollanet does not read this file. Alias names cannot contain `:`.
 
 ### `ia verify [--json] [--failed] [--baseline] [--scope weights,runtimes,knowledge] [--quick] [--sample]`
 
 Re-hashes `manifests/SHA256SUMS`, including `knowledge/`. Writes `logs/verify-last.json`. Exit 3 when a listed file is missing or changed. Extra files, partial downloads, and packs marked `trust_on_first_download` are reported and do not by themselves set exit 3. An empty manifest is not a failure and is not a clean baseline: `verdict` is `not_baselined`. `--baseline` rewrites `SHA256SUMS` for the files currently under `weights/`, `runtimes/`, and `knowledge/`, then verifies. With `--scope`, only those trees are replaced. It does not delete files. `--quick` compares sizes. `--sample` hashes files up to 1 MiB and one in sixteen larger files. `--json` includes a `packs` array: `verified`, `trust_on_first_download`, `changed`, `missing`, `partial`, or `unverified`.
+
+### `ia kiwix [--port 8080] [--pack id;id] [--zim path;path] [--no-library] [--dry-run] [--json]`
+
+### `ia kiwix --list` and `ia kiwix status`
+
+### `ia kiwix --stop [run-id]`
+
+Serves ZIM files already under `knowledge/` with the archived `kiwix-serve`. The binary is taken from `runtimes/bin` after it matches `manifests/SHA256SUMS`. A file on `PATH` is not used. An archive (`.tar.gz`, `.zip`) is not launched; extract the build for this machine first. `ia verify --baseline` records `weights/`, `runtimes/`, and `knowledge/`. A file with no manifest row is `not verified`.
+
+The listen address is `127.0.0.1`. Any other `--host` is refused. The default port is 8080 because kiwix-serve's own default is 80. Flags match kiwix-tools 3.8.2: `--address=127.0.0.1`, `--port=8080`, and either `--library <file>` or the ZIM paths. `--library` is the default: `kiwix-manage LIBRARY add ZIM...` rewrites `logs/kiwix-library.xml`, then kiwix-serve is started with `--library`. `--no-library` passes the ZIM paths instead.
+
+With no `--pack` and no `--zim`, every `.zim` under `knowledge/` is served. `--pack` limits that to one or more pack ids (`zim:wikipedia_en_all_mini;zim:ifixit_en_all`). `--dry-run` prints the commands and does not start a process. A missing binary or ZIM is `not downloaded`. A file with no manifest row, a size mismatch, or a bad hash is `not verified`. The server binary is re-hashed. A ZIM larger than 64 MB is checked by size.
+
+`runs.json` (`ia.runs/1`) records the process, including runs started by `ia run`. `ia kiwix --list` prints the Kiwix rows. `ia kiwix --stop` stops them and leaves other runtimes alone. `kind` and `backend` are `kiwix`.
 
 ### `ia export-script --shell bash|pwsh`
 

@@ -439,6 +439,64 @@ def selects(item: dict, preset: str, ram: int | None, ceiling: int | None, pract
     return False
 
 
+def kiwix_tools_item() -> dict:
+    """Pinned kiwix-tools archives. Sizes are Content-Length on 2026-12-16."""
+    files = [
+        ("kiwix-tools_linux-x86_64-3.8.2.tar.gz", 21661067),
+        ("kiwix-tools_linux-aarch64-3.8.2.tar.gz", 20507463),
+        ("kiwix-tools_macos-arm64-3.8.2.tar.gz", 10283222),
+        ("kiwix-tools_macos-x86_64-3.8.2.tar.gz", 10817537),
+        ("kiwix-tools_win-x86_64-3.8.1.zip", 18301924),
+    ]
+    base = "https://download.kiwix.org/release/kiwix-tools/"
+    return {
+        "id": "http:kiwix.org/kiwix-tools",
+        "name": "kiwix-tools 3.8.2 (kiwix-serve, kiwix-manage)",
+        "family": "kiwix-tools",
+        "kind": "runtime",
+        "category": "runtime",
+        "tier": "RT",
+        "recommended": False,
+        "held": 0,
+        "source": {
+            "type": "http",
+            "gated": False,
+            "dest": "kiwix-tools",
+            "files": [
+                {
+                    "url": base + name,
+                    "filename": name,
+                    "bytes": size,
+                    "md5_url": base + name + ".md5",
+                }
+                for name, size in files
+            ],
+        },
+        "format": "binary",
+        "quant": None,
+        "role": "runtime",
+        "bytes": sum(size for _, size in files),
+        "bytes_estimated": False,
+        "params": {"total_b": None, "active_b": None, "moe": False},
+        "memory_gb": {"min": 0.08, "comfortable": 0.1},
+        "runtimes": [],
+        "license": {"id": "gpl-3.0-or-later", "review": False},
+        "presets": [],
+        "alternatives": [],
+        "notes": (
+            "Linux x86_64 and aarch64, macOS arm64 and x86_64, all 3.8.2, from download.kiwix.org. "
+            "Windows x86_64 is 3.8.1; the 3.8.2 directory has no Windows archive (checked 2026-12-16). "
+            "GitHub release 3.8.2 has no binaries. Extract the archive for this machine under "
+            "runtimes/bin/kiwix-tools, then ia verify --baseline. ia kiwix serves ZIMs from knowledge/ "
+            "on 127.0.0.1. Queued only when you ask; it is not in the practical model selection."
+        ),
+        "cloud_proxy": False,
+        "ollama_cloud_proxy": False,
+        "checked": "2026-12-16",
+        "survey_id": "kiwix.org/kiwix-tools",
+    }
+
+
 def main() -> None:
     rows = json.loads(SOURCE.read_text())
     if len(rows) != 132:
@@ -506,6 +564,16 @@ def main() -> None:
             if selects(item, preset, ram, ceiling, practical):
                 chosen.append(preset)
         item["presets"] = chosen
+
+    # Not part of the 132-row December survey. download.kiwix.org publishes the
+    # binaries; the GitHub release has none. Kept off the practical presets so
+    # the 1.81 TB selection stays the survey total. Queue the id to download it.
+    if not any(i["id"] == "http:kiwix.org/kiwix-tools" for i in items):
+        items.append(kiwix_tools_item())
+        for preset, ram, ceiling, practical in PRESETS:
+            item = items[-1]
+            if selects(item, preset, ram, ceiling, practical) and preset not in item["presets"]:
+                item["presets"].append(preset)
 
     selected = [i for i in items if "128gb" in i["presets"]]
     total = sum(i["bytes"] for i in selected)

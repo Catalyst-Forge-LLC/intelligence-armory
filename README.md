@@ -96,10 +96,24 @@ ia verify --json
 ia run hf:unsloth/Qwen4-35B-A3B-GGUF --alias qwen4 --dry-run
 ia run --list
 ia run --stop
+ia kiwix --dry-run
+ia kiwix
+ia kiwix --list
+ia kiwix --stop
 ia endpoints add sam-macbook http://sams-macbook-pro:8000/v1 --model qwen4 --kind omlx
 ia endpoints --json
 ia serve --host 127.0.0.1 --port 7788
 ia mcp
+```
+
+`ia kiwix` serves ZIM packs from `knowledge/` on `127.0.0.1:8080`. It runs `kiwix-serve` from `runtimes/bin` only after that binary matches `manifests/SHA256SUMS`. Queue `http:kiwix.org/kiwix-tools` and extract the archive for this machine. `ia verify --baseline` records `weights/`, `runtimes/`, and `knowledge/`. `--dry-run` prints the command. `--pack` chooses a subset. A running server is a `runs.json` row with `kind` `kiwix`: `ia endpoints` lists it and leaves it out of `ollanet.hosts`, and the Runtimes page shows it with the other runs.
+
+```bash
+ia queue add http:kiwix.org/kiwix-tools
+ia kiwix --pack zim:wikipedia_en_all_mini --dry-run
+ia kiwix --port 8080
+ia kiwix --list
+ia kiwix --stop
 ```
 
 `ia serve` binds to `127.0.0.1` unless you pass another host. Any non-loopback bind, including a Tailscale address, requires `--token`. Clients then send `Authorization: Bearer <token>`.

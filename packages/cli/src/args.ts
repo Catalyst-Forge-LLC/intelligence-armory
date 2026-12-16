@@ -16,6 +16,7 @@ const BOOL_FLAGS = new Set([
   "stop",
   "queue",
   "hash",
+  "no-library",
 ]);
 
 export interface ParsedArgs {

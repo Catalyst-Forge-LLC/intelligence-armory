@@ -6924,6 +6924,81 @@
       "ollama_cloud_proxy": false,
       "checked": "2026-12-11",
       "survey_id": "wheelhouse"
+    },
+    {
+      "id": "http:kiwix.org/kiwix-tools",
+      "name": "kiwix-tools 3.8.2 (kiwix-serve, kiwix-manage)",
+      "family": "kiwix-tools",
+      "kind": "runtime",
+      "category": "runtime",
+      "tier": "RT",
+      "recommended": false,
+      "held": 0,
+      "source": {
+        "type": "http",
+        "gated": false,
+        "dest": "kiwix-tools",
+        "files": [
+          {
+            "url": "https://download.kiwix.org/release/kiwix-tools/kiwix-tools_linux-x86_64-3.8.2.tar.gz",
+            "filename": "kiwix-tools_linux-x86_64-3.8.2.tar.gz",
+            "bytes": 21661067,
+            "md5_url": "https://download.kiwix.org/release/kiwix-tools/kiwix-tools_linux-x86_64-3.8.2.tar.gz.md5"
+          },
+          {
+            "url": "https://download.kiwix.org/release/kiwix-tools/kiwix-tools_linux-aarch64-3.8.2.tar.gz",
+            "filename": "kiwix-tools_linux-aarch64-3.8.2.tar.gz",
+            "bytes": 20507463,
+            "md5_url": "https://download.kiwix.org/release/kiwix-tools/kiwix-tools_linux-aarch64-3.8.2.tar.gz.md5"
+          },
+          {
+            "url": "https://download.kiwix.org/release/kiwix-tools/kiwix-tools_macos-arm64-3.8.2.tar.gz",
+            "filename": "kiwix-tools_macos-arm64-3.8.2.tar.gz",
+            "bytes": 10283222,
+            "md5_url": "https://download.kiwix.org/release/kiwix-tools/kiwix-tools_macos-arm64-3.8.2.tar.gz.md5"
+          },
+          {
+            "url": "https://download.kiwix.org/release/kiwix-tools/kiwix-tools_macos-x86_64-3.8.2.tar.gz",
+            "filename": "kiwix-tools_macos-x86_64-3.8.2.tar.gz",
+            "bytes": 10817537,
+            "md5_url": "https://download.kiwix.org/release/kiwix-tools/kiwix-tools_macos-x86_64-3.8.2.tar.gz.md5"
+          },
+          {
+            "url": "https://download.kiwix.org/release/kiwix-tools/kiwix-tools_win-x86_64-3.8.1.zip",
+            "filename": "kiwix-tools_win-x86_64-3.8.1.zip",
+            "bytes": 18301924,
+            "md5_url": "https://download.kiwix.org/release/kiwix-tools/kiwix-tools_win-x86_64-3.8.1.zip.md5"
+          }
+        ]
+      },
+      "format": "binary",
+      "quant": null,
+      "role": "runtime",
+      "bytes": 81571213,
+      "bytes_estimated": false,
+      "params": {
+        "total_b": null,
+        "active_b": null,
+        "moe": false
+      },
+      "memory_gb": {
+        "min": 0.08,
+        "comfortable": 0.1
+      },
+      "runtimes": [],
+      "license": {
+        "id": "gpl-3.0-or-later",
+        "review": false
+      },
+      "presets": [
+        "unlimited"
+      ],
+      "alternatives": [],
+      "notes": "Linux x86_64 and aarch64, macOS arm64 and x86_64, all 3.8.2, from download.kiwix.org. Windows x86_64 is 3.8.1; the 3.8.2 directory has no Windows archive (checked 2026-12-16). GitHub release 3.8.2 has no binaries. Extract the archive for this machine under runtimes/bin/kiwix-tools, then ia verify --baseline. ia kiwix serves ZIMs from knowledge/ on 127.0.0.1. Queued only when you ask; it is not in the practical model selection.",
+      "cloud_proxy": false,
+      "ollama_cloud_proxy": false,
+      "checked": "2026-12-16",
+      "survey_id": "kiwix.org/kiwix-tools"
     }
   ]
 }

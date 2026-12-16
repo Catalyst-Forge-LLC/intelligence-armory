@@ -18,9 +18,13 @@ import {
   listRuns,
   fitReport,
   formatBytes,
+  formatKiwixPlan,
+  formatKiwixRuns,
+  isKiwixPlan,
   handleMcpMessage,
   initArmory,
   resolveQueuePlan,
+  listKiwix,
   loadArmory,
   makePlan,
   makePackPlan,
@@ -41,8 +45,10 @@ import {
   removeEndpoint,
   resumeQueue,
   scan,
+  startKiwix,
   startQueue,
   startRun,
+  stopKiwix,
   stopRuns,
   syncCatalog,
   syncPacks,
@@ -93,6 +99,9 @@ const HELP = `Intelligence Armory (ia) — local archive for open weights.
   ia run <catalog-id> [--runtime llama.cpp|ollama] [--alias name] [--port n] [--file path] [--dry-run]
   ia run --list [--json]
   ia run --stop [run-id|catalog-id]
+  ia kiwix [--port 8080] [--pack id] [--zim path] [--dry-run]
+  ia kiwix --list | ia kiwix status
+  ia kiwix --stop [run-id]
   ia endpoints [--json]
   ia endpoints add <name> <url> [--model name] [--kind omlx] [--backend openai|ollama]
   ia endpoints remove <name>
@@ -207,6 +216,10 @@ async function run(command: string, args: string[], flags: Record<string, string
     await runCommand(root, args, flags, json);
     return;
   }
+  if (command === "kiwix") {
+    await kiwixCommand(root, args, flags, json);
+    return;
+  }
   if (command === "endpoints") {
     await endpointsCommand(root, args, flags, json);
     return;
@@ -240,6 +253,44 @@ async function run(command: string, args: string[], flags: Record<string, string
     return;
   }
   throw new Error(`Unknown command ${command}\n\n${HELP}`);
+}
+
+async function kiwixCommand(root: string, args: string[], flags: Record<string, string | boolean>, json: boolean): Promise<void> {
+  const sub = args[0];
+  const listing = flags.list === true || sub === "list" || sub === "status";
+  const stopping = flags.stop === true || sub === "stop";
+  if (listing && stopping) throw new Error("ia kiwix --list and --stop are separate commands");
+  if (listing) {
+    const runs = await listKiwix(root);
+    emit(json, runs, formatKiwixRuns(runs.runs));
+    return;
+  }
+  if (stopping) {
+    const id = sub === "stop" ? args[1] : args.find((arg) => arg !== "kiwix");
+    const result = await stopKiwix(root, id);
+    const text = result.stopped.length
+      ? result.stopped.map((run) => `Stopped ${run.id}`).join("\n")
+      : "No running Kiwix server";
+    emit(json, result, text);
+    return;
+  }
+  const result = await startKiwix(root, {
+    port: flagString(flags, "port"),
+    host: flagString(flags, "host"),
+    packs: splitList(flagString(flags, "pack")),
+    zims: splitList(flagString(flags, "zim")),
+    library: flags["no-library"] === true ? false : undefined,
+    dryRun: flags["dry-run"] === true,
+  });
+  if (isKiwixPlan(result)) {
+    emit(json, result, formatKiwixPlan(result));
+    return;
+  }
+  emit(
+    json,
+    result,
+    [`Started ${result.id}`, `endpoint: ${result.endpoint}`, `pid: ${result.pid ?? ""}`, `binary: ${result.binary}`].join("\n"),
+  );
 }
 
 async function buildPlan(root: string, flags: Record<string, string | boolean>): Promise<PlanFile> {
@@ -474,9 +525,12 @@ async function queueCommand(root: string, sub: string, args: string[], flags: Re
     if (!id) throw new Error("ia queue add <catalog-id>");
     const item = findItem(catalog, id);
     if (!item) throw new Error(`Unknown catalog id ${id}`);
+    const before = queue.jobs.length;
     const job = addCatalogJob(queue, root, item);
+    const addedJobs = queue.jobs.slice(before);
     await writeJson(path.join(root, "queue.json"), queue);
-    emit(json, job, `Queued ${job.id}`);
+    const summary = addedJobs.length === 1 ? `Queued ${job.id}` : `Queued ${addedJobs.length} jobs for ${item.id}`;
+    emit(json, addedJobs.length === 1 ? job : { added: addedJobs, queue: queueStatus(queue) }, summary);
     return 0;
   }
   if (sub === "list" || sub === "status") {

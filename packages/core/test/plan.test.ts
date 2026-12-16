@@ -23,7 +23,7 @@ describe("units and paths", () => {
 describe("planner", () => {
   it("reproduces the 128 GB Practical selection near 1.81 TB", async () => {
     const catalog = await loadBundledCatalog();
-    assert.equal(catalog.items.length, 132);
+    assert.equal(catalog.items.length, 133);
     const plan = makePlan(catalog, { preset: "128gb", budgetBytes: BUDGET, masters: "keep", targetRoot: "/armory" });
     assert.equal(plan.totals.selected_bytes, 1_806_660_000_000);
     assert.equal(formatBytes(plan.totals.selected_bytes), "1.81 TB");

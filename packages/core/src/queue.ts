@@ -53,6 +53,13 @@ export function addCatalogJob(queue: QueueFile, root: string, item: CatalogItem,
   if (item.kind === "note" || item.source.type === "inventory-note") {
     throw new Error(`${item.id} is an inventory note, not a download`);
   }
+  if (item.source.files?.length) {
+    const jobs = catalogFileJobs(root, item, now);
+    for (const job of jobs) queue.jobs.push(job);
+    const first = jobs[0];
+    if (!first) throw new Error(`${item.id} has no download`);
+    return first;
+  }
   const commands = commandsForItem(root, item);
   const targetAbs = targetForItem(root, item);
   const job: QueueJob = {
@@ -103,6 +110,39 @@ export function addHttpJob(queue: QueueFile, root: string, opts: { url: string; 
   };
   queue.jobs.push(job);
   return job;
+}
+
+function catalogFileJobs(root: string, item: CatalogItem, now: string): QueueJob[] {
+  const commands = commandsForItem(root, item);
+  const files = item.source.files ?? [];
+  return commands.map((command, index) => {
+    const file = files[index];
+    if (!file) throw new Error(`${item.id} is missing archive metadata`);
+    const output = command.argv[command.argv.indexOf("-o") + 1];
+    if (!output) throw new Error(`${item.id} is missing an output path`);
+    return {
+      id: `job-${++jobCounter}-${file.filename.replace(/[^a-z0-9]+/gi, "-").replace(/^-|-$/g, "").slice(0, 48)}`,
+      catalog_id: item.id,
+      state: "queued" as const,
+      kind: "http" as const,
+      bytes_expected: file.bytes,
+      bytes_downloaded: 0,
+      target: relForward(root, output),
+      commands: [shellJoin(command.argv, command.env)],
+      argv: [],
+      env: {},
+      url: file.url,
+      filename: file.filename,
+      sha256_url: file.sha256_url,
+      md5_url: file.md5_url,
+      gated: false,
+      last_output: null,
+      error: null,
+      attempts: 0,
+      created_at: now,
+      updated_at: now,
+    };
+  });
 }
 
 /** Pause changes `job.state` while a command is in flight. Re-read it so that stays visible. */
@@ -787,7 +827,9 @@ export function addFromPlan(queue: QueueFile, root: string, catalog: CatalogFile
     if (queue.jobs.some((job) => job.catalog_id === id && job.state !== "failed")) continue;
     const item = catalog.items.find((candidate) => candidate.id === id);
     if (!item) throw new Error(`Unknown catalog id ${id}`);
-    added.push(addCatalogJob(queue, root, item));
+    const before = queue.jobs.length;
+    addCatalogJob(queue, root, item);
+    added.push(...queue.jobs.slice(before));
   }
   return added;
 }
