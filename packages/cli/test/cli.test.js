@@ -395,4 +395,33 @@ describe("ia cli", () => {
       await rm(root, { recursive: true, force: true });
     }
   });
+
+  it("searches with json and does not start kiwix when asked not to", async () => {
+    const root = await mkdtemp(path.join(tmpdir(), "ia-cli-search-"));
+    try {
+      const init = await run(["init", "--root", root]);
+      assert.equal(init.code, 0, init.err);
+      const doc = path.join(root, "knowledge", "doc-bundle", "sqlite-doc", "solar-still.md");
+      await mkdir(path.dirname(doc), { recursive: true });
+      await writeFile(doc, "# Solar still\n\nA basin still makes drinking water.\n");
+      const found = await run(["search", "drinking water", "--root", root, "--no-start", "--json"]);
+      assert.equal(found.code, 0, found.err);
+      const report = JSON.parse(found.out);
+      assert.equal(report.schema, "ia.search/1");
+      assert.equal(report.started, false);
+      assert.equal(report.results[0].pack_id, "doc-bundle:sqlite-doc");
+      assert.equal(report.results[0].license.id, "public-domain");
+      assert.match(report.results[0].citation, /solar-still\.md$/);
+      const quoted = await run(["read", report.results[0].citation, "--root", root, "--json"]);
+      assert.equal(quoted.code, 0, quoted.err);
+      const article = JSON.parse(quoted.out);
+      assert.equal(article.schema, "ia.read/1");
+      assert.match(article.text, /drinking water/);
+      const refused = await run(["read", "http://example.com/article", "--root", root, "--json"]);
+      assert.equal(refused.code, 1);
+      assert.match(refused.out, /loopback/);
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  });
 });

@@ -17,6 +17,7 @@ const BOOL_FLAGS = new Set([
   "queue",
   "hash",
   "no-library",
+  "no-start",
   "confirm",
   "replan",
   "smoke",
