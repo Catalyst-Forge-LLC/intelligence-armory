@@ -2,6 +2,7 @@
   import { onMount } from "svelte";
   import { api } from "$lib/api";
   import CopyText from "$lib/CopyText.svelte";
+  import KnowledgePlan from "$lib/KnowledgePlan.svelte";
   import { budgetLabel, formatBytes } from "$lib/format";
 
   interface Item {
@@ -139,7 +140,7 @@
 <div class="page-head">
   <div>
     <h1>Planner</h1>
-    <p class="lede">Pick a hardware ceiling and a disk budget. The 128 GB Practical preset keeps Tier 1 BF16 masters and recommended files up to twice that memory. Larger frontier weights stay visible, with the reason they were cut.</p>
+    <p class="lede">Pick a hardware ceiling and a disk budget. The 128 GB Practical preset keeps Tier 1 BF16 masters and recommended files up to twice that memory. Knowledge packs share that budget. Larger frontier weights stay visible, with the reason they were cut.</p>
   </div>
 </div>
 
@@ -177,6 +178,12 @@
       <span>{formatBytes(plan.totals.selected_bytes)} selected</span>
       <span>budget {formatBytes(plan.budget_bytes)}{plan.free_bytes != null ? ` · free ${formatBytes(plan.free_bytes)}` : ""}{plan.totals.already_held_bytes ? ` · held ${formatBytes(plan.totals.already_held_bytes)}` : ""}</span>
     </div>
+  </div>
+
+  <KnowledgePlan budgetBytes={plan.budget_bytes} modelBytes={plan.totals.selected_bytes} />
+
+  <div class="section-head">
+    <h2 id="models-heading">Models</h2>
   </div>
 
   <div class="controls">

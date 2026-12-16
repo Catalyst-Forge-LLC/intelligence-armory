@@ -19,6 +19,8 @@ Reads `inventory.json` via `GET /api/inventory`. Shows unique bytes, the logical
 
 Flags are shown as written: duplicates, format overlaps, cloud proxies, broken symlinks, datasets. Unreadable paths are listed with their error code and are not shown as 0 bytes.
 
+A Knowledge section lists packs already under `knowledge/`, from `GET /api/packs/held`. Each row shows the size on disk, the catalog size, and the license id. Packs with `license.review` are badged, including iFixit (`cc-by-nc-sa-4.0`). When `logs/verify-last.json` has a `packs` row for that id, the status is that verify status (`verified`, `trust_on_first_download`, `changed`, `missing`, `partial`, `unverified`). The list does not hash the files again. A pack that is only queued still shows queued, downloading, paused, or failed. The scan button reloads the list. It does not move files.
+
 `POST /api/scan` scans `armory.json` `roots.scan` and rewrites `inventory.json`. It does not modify the stores.
 
 ### Planner (`/planner`)
@@ -28,6 +30,14 @@ Hardware presets, with the selection size on each toggle: 12 GB, 24 GB, 64 GB, 1
 Deferred rows stay in the table with their reason. Badges: gated, license review, estimate, Ollama cloud proxy, master, quant.
 
 `POST /api/plan` writes `plan.json`. PowerShell and bash buttons call `GET /api/script?shell=pwsh|bash` and show the script. The page does not run it.
+
+### Knowledge, on the Planner
+
+Tier buttons K0 Pocket, K1 Practical, K2 Deep, and K3 Archive. Each tier includes the one below it. Sizes on the buttons are the full tier, before the disk budget cuts anything. None clears the selection. Checking or unchecking a pack switches to that explicit list.
+
+The combined bar is the model plan plus the knowledge selection, drawn against the same disk budget. It also shows free space on the armory volume and the reserve. K3 plus the 128 GB Practical model plan fits an 8 TB budget. License ids are badged on every pack. `license.review` is flagged. iFixit is `cc-by-nc-sa-4.0` and needs review.
+
+Queue knowledge calls `POST /api/packs/queue` with the tier or the explicit ids. The server refuses when the bytes still to download, plus `budget.reserve_bytes`, are larger than the free space it can see. The button does not download. Start stays on the Queue page and still requires confirm. Jobs land in `queue.json` with `pack_id` set, and the queue shows that id.
 
 ### Queue (`/queue`)
 
@@ -75,7 +85,9 @@ All bodies are JSON. Errors are `{ "error": "..." }` with a 4xx status.
 | POST | `/api/endpoints/remove` | endpoints.json | endpoints.json. Requires `name` |
 | GET | `/api/script?shell=bash` | plan, catalog | nothing |
 | GET | `/api/packs` | packs.json + packs.local.json, or the bundled packs catalog when packs.json is missing | nothing |
-| GET | `/api/packs/plan?tier=K0` | packs, plan.json or the active preset, armory budget | nothing. `tier` defaults to K0. `budget` accepts the same sizes as `ia plan` |
+| GET, POST | `/api/packs/plan` | packs, plan.json or the active preset, armory budget, free space, files under knowledge/ | nothing. `tier` defaults to K0. `budget` accepts the same sizes as `ia plan`. POST `{ "ids": ["zim:ifixit_en_all"] }` plans that list instead of a tier. The body adds `selection`, `tier_totals`, `disk_free_bytes`, `reserve_bytes`, `space`, and `on_disk`. `tier_totals` are the full tier sizes, not the budget-fitted ones. `space.fits` is false when the selection still needs more than the free space plus reserve |
+| GET | `/api/packs/held` | packs, queue.json, files under knowledge/, logs/verify-last.json | nothing. Packs with nothing on disk, no queue job, and no verify row are omitted. `verify` is the saved per-pack status when the last report has one. It does not re-hash |
+| POST | `/api/packs/queue` | packs, plan, queue, free space | queue.json, unless `dry_run` is true or free space is short. Body is `{ "tier": "K1" }` or `{ "ids": ["zim:ifixit_en_all"] }`, optional `budget`. Missing both is 400. Not enough free space is 409 and does not write the queue. `{}` is 400 |
 
 `POST /api/plan` body fields: `preset`, `budget` (`5tb`, `20gb`, or a byte count), `masters` (`keep` or `drop`), `sort` (`default`, `largest`, `smallest`).
 

@@ -274,6 +274,12 @@ button.group:hover { color: var(--brass); }
 }
 .btn.primary { background: var(--brass); color: #1a140c; border-color: transparent; font-weight: 650; }
 .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+.btn.primary:disabled {
+  background: var(--bg-sink);
+  color: var(--faint);
+  border-color: var(--line);
+  opacity: 1;
+}
 label.field { display: flex; flex-direction: column; gap: 4px; color: var(--faint); font-size: 12px; letter-spacing: 0.04em; }
 label.field.grow { flex: 1 1 220px; min-width: 0; }
 input[type="text"], input[type="search"] {
@@ -300,7 +306,35 @@ input:focus, button:focus-visible, a:focus-visible, .copy-text:focus-visible {
 }
 .bar > span { display: block; height: 100%; background: linear-gradient(90deg, var(--brass-dim), var(--brass)); }
 .bar.over > span { background: var(--bad); }
-.bar-meta { display: flex; justify-content: space-between; gap: 12px; color: var(--muted); font-family: var(--mono); font-size: 12px; margin-top: 6px; }
+.bar.combined { display: flex; }
+.bar.combined > span { flex: none; }
+.bar.combined > span.part-combined {
+  background: linear-gradient(90deg, var(--brass-dim), var(--brass) var(--split), var(--good) var(--split), #8aa56e);
+}
+.bar.combined.over > span { background: var(--bad); }
+.bar-meta { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 16px; color: var(--muted); font-family: var(--mono); font-size: 12px; margin-top: 6px; }
+.swatch {
+  display: inline-block;
+  width: 0.7rem;
+  height: 0.7rem;
+  border-radius: 2px;
+  margin-right: 4px;
+  vertical-align: -1px;
+  font-style: normal;
+}
+.swatch.models { background: var(--brass); }
+.swatch.knowledge { background: var(--good); }
+.bar-meta.legend { justify-content: flex-start; }
+.section-head { margin: 28px 0 12px; }
+.section-head h2 {
+  font-size: 22px;
+  font-weight: 560;
+  letter-spacing: -0.03em;
+  margin: 0;
+}
+.plan.knowledge col.c-mark { width: 8.5rem; }
+.pack-check { align-items: flex-start; }
+a.btn { display: inline-flex; align-items: center; text-decoration: none; }
 
 .table-wrap {
   overflow: auto;

@@ -1,4 +1,4 @@
-import { readFile } from "node:fs/promises";
+import { lstat, readdir, readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
 import { signCatalog, verifyCatalogSignature, type CatalogDiff, type SyncResult } from "./catalog.js";
@@ -8,6 +8,7 @@ import { assertHfRepo, assertSafeSegment, insideRoot, relForward } from "./paths
 import type {
   LocalPacks,
   PackItem,
+  PackKind,
   PackPlanFile,
   PackSource,
   PackTier,
@@ -225,6 +226,40 @@ export function makePackPlan(packs: PacksFile, input: PackPlanInput): PackPlanFi
   const candidates = packs.items
     .map((item, index) => ({ item, index }))
     .filter((row) => tierRank(row.item.tier) <= limit);
+  return finishPackPlan(input.tier, candidates, input, "tier");
+}
+
+export interface PackSelectionInput extends Omit<PackPlanInput, "tier"> {
+  ids: readonly string[];
+}
+
+/**
+ * Fit an explicit pack list into the bytes left after the model plan.
+ * A pack named by `supersedes` is dropped when the pack that replaces it is also requested.
+ * `tier` on the result is the highest tier among the requested ids.
+ */
+export function selectPacks(packs: PacksFile, input: PackSelectionInput): PackPlanFile {
+  const byId = new Map(packs.items.map((item, index) => [item.id, { item, index }]));
+  const seen = new Set<string>();
+  const candidates: Array<{ item: PackItem; index: number }> = [];
+  for (const id of input.ids) {
+    if (seen.has(id)) continue;
+    seen.add(id);
+    const row = byId.get(id);
+    if (!row) throw new Error(`Unknown pack id ${id}`);
+    candidates.push(row);
+  }
+  candidates.sort((a, b) => a.index - b.index);
+  const highest = candidates.reduce<PackTier>((max, row) => (tierRank(row.item.tier) > tierRank(max) ? row.item.tier : max), "K0");
+  return finishPackPlan(highest, candidates, input, "ids");
+}
+
+function finishPackPlan(
+  tier: PackTier,
+  candidates: Array<{ item: PackItem; index: number }>,
+  input: Omit<PackPlanInput, "tier">,
+  mode: "tier" | "ids",
+): PackPlanFile {
   const byId = new Map(candidates.map((row) => [row.item.id, row.item]));
   const replacedBy = new Map<string, string>();
   for (const row of candidates) {
@@ -270,13 +305,13 @@ export function makePackPlan(packs: PacksFile, input: PackPlanInput): PackPlanFi
   });
   return {
     schema: PACK_PLAN_SCHEMA,
-    tier: input.tier,
+    tier,
     budget_bytes: input.budgetBytes,
     model_selected_bytes: modelBytes,
     model_preset: input.modelPreset ?? "",
     model_plan: input.modelPlan ?? "computed",
     knowledge_budget_bytes: knowledgeBudget,
-    selected: selected.map((row) => ref(row, row.item.tier === input.tier ? `included in ${input.tier}` : `kept from ${row.item.tier}`)),
+    selected: selected.map((row) => ref(row, reasonFor(row.item, tier, mode))),
     deferred: deferred.map((row) => ref(row, row.reason)),
     replaced: [...replacedBy.entries()]
       .map(([id, by]) => ({ id, by }))
@@ -289,6 +324,161 @@ export function makePackPlan(packs: PacksFile, input: PackPlanInput): PackPlanFi
     },
     created_at: input.now ?? nowIso(),
   };
+}
+
+function reasonFor(item: PackItem, tier: PackTier, mode: "tier" | "ids"): string {
+  if (mode === "ids") return "chosen individually";
+  return item.tier === tier ? `included in ${tier}` : `kept from ${item.tier}`;
+}
+
+export type PackDiskStatus = "present" | "partial" | "queued" | "running" | "paused" | "failed";
+
+export interface PackHolding {
+  id: string;
+  name: string;
+  tier: PackTier;
+  kind: PackKind;
+  bytes: number;
+  bytes_on_disk: number;
+  status: PackDiskStatus;
+  license: PackItem["license"];
+  snapshot: string | null;
+  targets: string[];
+}
+
+/** Disk and queue status for one pack. `missing` means it is not on disk and not in the queue. */
+export function holdingStatus(input: {
+  fileComplete: boolean;
+  bytesOnDisk: number;
+  jobs: ReadonlyArray<{ state: QueueJob["state"] }>;
+}): PackDiskStatus | "missing" {
+  const states = input.jobs.map((job) => job.state);
+  if (input.fileComplete) return "present";
+  if (states.includes("running")) return "running";
+  if (states.includes("paused")) return "paused";
+  if (states.includes("done") && input.bytesOnDisk > 0) return "present";
+  if (input.bytesOnDisk > 0) return "partial";
+  if (states.includes("queued")) return "queued";
+  if (states.includes("failed") || states.includes("done")) return "failed";
+  return "missing";
+}
+
+/** Packs that are on disk or have a queue job. Missing packs are omitted. */
+export async function measurePackHoldings(root: string, items: readonly PackItem[], jobs: readonly QueueJob[]): Promise<PackHolding[]> {
+  const holdings: PackHolding[] = [];
+  for (const item of items) {
+    const measured = await measureOnePack(root, item);
+    const mine = jobs.filter((job) => job.pack_id === item.id);
+    const status = holdingStatus({ fileComplete: measured.complete, bytesOnDisk: measured.bytes, jobs: mine });
+    if (status === "missing") continue;
+    holdings.push({
+      id: item.id,
+      name: item.name,
+      tier: item.tier,
+      kind: item.kind,
+      bytes: item.bytes,
+      bytes_on_disk: measured.bytes,
+      status,
+      license: item.license,
+      snapshot: item.snapshot,
+      targets: measured.targets,
+    });
+  }
+  return holdings;
+}
+
+async function measureOnePack(root: string, item: PackItem): Promise<{ bytes: number; complete: boolean; targets: string[] }> {
+  if (item.source.type === "http") {
+    const files = packDownloadFiles(item);
+    const dir = packRelativeDir(item);
+    let bytes = 0;
+    let complete = files.length > 0;
+    const targets: string[] = [];
+    for (const file of files) {
+      const rel = `${dir}/${file.name}`;
+      targets.push(rel);
+      const abs = path.join(root, ...rel.split("/"));
+      const size = await fileBytes(root, abs);
+      if (size != null) {
+        bytes += size;
+        if (size < file.bytes) complete = false;
+      } else {
+        complete = false;
+        const partial = await fileBytes(root, `${abs}.partial`);
+        if (partial != null) bytes += partial;
+      }
+    }
+    return { bytes, complete, targets };
+  }
+  const targets = directoryTargets(item);
+  let bytes = 0;
+  let any = false;
+  for (const rel of targets) {
+    const found = await treeBytes(root, path.join(root, ...rel.split("/")));
+    bytes += found;
+    if (found > 0) any = true;
+  }
+  const complete = item.bytes > 0 && bytes >= item.bytes && any;
+  return { bytes, complete, targets };
+}
+
+function directoryTargets(item: PackItem): string[] {
+  if (item.source.type === "git") {
+    return (item.source.git ?? []).map((repo) => `knowledge/git-mirror/${repo.name}`);
+  }
+  return [packRelativeDir(item)];
+}
+
+async function fileBytes(root: string, abs: string): Promise<number | null> {
+  if (!insideRoot(root, abs)) return null;
+  try {
+    const info = await lstat(abs);
+    if (!info.isFile()) return null;
+    return info.size;
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === "ENOENT") return null;
+    throw error;
+  }
+}
+
+/** Bytes under `abs`, skipping symbolic links. Missing paths are zero. */
+async function treeBytes(root: string, abs: string): Promise<number> {
+  if (!insideRoot(root, abs)) return 0;
+  let info;
+  try {
+    info = await lstat(abs);
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === "ENOENT") return 0;
+    throw error;
+  }
+  if (info.isSymbolicLink()) return 0;
+  if (info.isFile()) return info.size;
+  if (!info.isDirectory()) return 0;
+  let total = 0;
+  const pending = [abs];
+  while (pending.length > 0) {
+    const dir = pending.pop();
+    if (!dir) break;
+    let entries;
+    try {
+      entries = await readdir(dir, { withFileTypes: true });
+    } catch {
+      continue;
+    }
+    for (const entry of entries) {
+      const child = path.join(dir, entry.name);
+      if (!insideRoot(root, child) || entry.isSymbolicLink()) continue;
+      if (entry.isDirectory()) pending.push(child);
+      else if (entry.isFile()) {
+        try {
+          total += (await lstat(child)).size;
+        } catch {
+          // An unreadable file stays out of the total.
+        }
+      }
+    }
+  }
+  return total;
 }
 
 export function packSlug(id: string): string {

@@ -32,7 +32,26 @@
     { id: "cloud", label: "Cloud" },
   ];
 
+  interface Holding {
+    id: string;
+    name: string;
+    tier: string;
+    kind: string;
+    bytes: number;
+    bytes_on_disk: number;
+    status: string;
+    license: { id: string; review: boolean; attribution?: string };
+    snapshot: string | null;
+    targets: string[];
+    verify: { status: string; detail: string; trust: string } | null;
+  }
+  interface Held {
+    items: Holding[];
+    totals: { bytes_on_disk: number; count: number; present: number; partial: number };
+  }
+
   let inventory = $state<Inventory | null>(null);
+  let held = $state<Held | null>(null);
   let error = $state("");
   let status = $state("");
   let busy = $state(false);
@@ -40,10 +59,19 @@
   let query = $state("");
   let only = $state("all");
 
+  async function loadHeld(): Promise<void> {
+    held = await api<Held>("/api/packs/held");
+  }
+
   async function load(): Promise<void> {
     error = "";
     try {
-      inventory = await api<Inventory | null>("/api/inventory");
+      const [next, packs] = await Promise.all([
+        api<Inventory | null>("/api/inventory"),
+        api<Held>("/api/packs/held"),
+      ]);
+      inventory = next;
+      held = packs;
     } catch (err) {
       error = err instanceof Error ? err.message : String(err);
     } finally {
@@ -57,14 +85,43 @@
     status = "";
     try {
       inventory = await api<Inventory>("/api/scan", { method: "POST", body: "{}" });
+      await loadHeld();
       const entries = inventory?.entries.length ?? 0;
       const locked = inventory?.unreadable.length ?? 0;
-      status = `Scan finished. ${entries} entries, ${locked} unreadable path${locked === 1 ? "" : "s"}.`;
+      const packs = held?.items.length ?? 0;
+      status = `Scan finished. ${entries} entries, ${locked} unreadable path${locked === 1 ? "" : "s"}, ${packs} knowledge pack${packs === 1 ? "" : "s"}.`;
     } catch (err) {
       error = err instanceof Error ? err.message : String(err);
     } finally {
       busy = false;
     }
+  }
+
+  function shownStatus(item: Holding): string {
+    return item.verify?.status ?? item.status;
+  }
+
+  function packStatusLabel(state: string): string {
+    if (state === "present") return "On disk";
+    if (state === "verified") return "Verified";
+    if (state === "trust_on_first_download") return "Recorded";
+    if (state === "unverified") return "Unverified";
+    if (state === "changed") return "Changed";
+    if (state === "missing") return "Missing";
+    if (state === "partial") return "Partial";
+    if (state === "running") return "Downloading";
+    if (state === "paused") return "Paused";
+    if (state === "failed") return "Failed";
+    if (state === "queued") return "Queued";
+    return state;
+  }
+
+  function statusTone(state: string): string {
+    if (state === "verified" || state === "present") return "good";
+    if (state === "running") return "running";
+    if (state === "changed" || state === "missing" || state === "failed") return "bad";
+    if (state === "partial" || state === "paused" || state === "unverified" || state === "trust_on_first_download") return "warn";
+    return "";
   }
 
   onMount(load);
@@ -94,6 +151,76 @@
 
 {#if error}<p class="banner bad" role="alert">{error}</p>{/if}
 {#if status}<p class="notice" role="status">{status}</p>{/if}
+
+<section class="knowledge" aria-labelledby="held-heading">
+  <div class="section-head">
+    <h2 id="held-heading">Knowledge</h2>
+    <p class="lede">Packs in the armory's knowledge folder. Status is the last verify report when that pack is in it. Otherwise it follows the queue.</p>
+  </div>
+  {#if held && held.items.length}
+    <section class="stats">
+      <div class="stat"><div class="k">On disk</div><div class="v">{formatBytes(held.totals.bytes_on_disk)}</div></div>
+      <div class="stat"><div class="k">Present</div><div class="v">{held.totals.present}</div></div>
+      <div class="stat"><div class="k">Partial</div><div class="v">{held.totals.partial}</div></div>
+      <div class="stat"><div class="k">Packs</div><div class="v">{held.totals.count}</div></div>
+    </section>
+    <div class="table-wrap follow">
+      <table class="data inventory">
+        <caption class="sr-only">Downloaded knowledge packs</caption>
+        <colgroup>
+          <col class="c-name" />
+          <col class="c-store" />
+          <col class="c-size" />
+          <col class="c-flags" />
+          <col class="c-path" />
+        </colgroup>
+        <thead>
+          <tr>
+            <th scope="col">Pack</th>
+            <th scope="col">Status</th>
+            <th scope="col">Size</th>
+            <th scope="col">License</th>
+            <th scope="col">Path</th>
+          </tr>
+        </thead>
+        <tbody>
+          {#each held.items as item (item.id)}
+            <tr>
+              <td>
+                {item.name}
+                <div class="meta">{item.tier} · {item.kind}{#if item.snapshot} · snapshot {item.snapshot}{/if}</div>
+                <CopyText text={item.id} label="Copy pack id" />
+              </td>
+              <td>
+                <span class="badge {statusTone(shownStatus(item))}" title={item.verify?.detail || ""}>
+                  {#if shownStatus(item) === "running"}<span class="dot" aria-hidden="true"></span>{/if}
+                  {packStatusLabel(shownStatus(item))}
+                </span>
+              </td>
+              <td class="num">{formatBytes(item.bytes_on_disk)}<div class="meta">of {formatBytes(item.bytes)}</div></td>
+              <td>
+                <div class="flags">
+                  <span class="flag" class:warn={item.license.review}>{item.license.id}</span>
+                  {#if item.license.review}<span class="flag warn">review</span>{/if}
+                </div>
+                {#if item.license.attribution}<div class="meta">{item.license.attribution}</div>{/if}
+              </td>
+              <td><CopyText text={item.targets[0] ?? ""} label="Copy path" /></td>
+            </tr>
+          {/each}
+        </tbody>
+      </table>
+    </div>
+  {:else if held}
+    <p class="empty-panel">No knowledge packs on disk yet. Pick a tier in the Planner and queue it. Nothing downloads until you start the queue.</p>
+  {:else if !loaded}
+    <p class="empty-panel">Reading downloaded packs…</p>
+  {/if}
+</section>
+
+<div class="section-head">
+  <h2>Models and stores</h2>
+</div>
 
 {#if inventory?.ollama.mismatch}
   <div class="banner">
