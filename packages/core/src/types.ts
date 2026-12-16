@@ -359,17 +359,59 @@ export interface VerifyIssue {
  */
 export type VerifyVerdict = "not_baselined" | "clean" | "changed" | "missing" | "untracked";
 
+export type VerifyMode = "full" | "quick" | "sample";
+
+/**
+ * Per downloaded pack. Packs that were never started are omitted.
+ * `trust_on_first_download` matches the manifest and is not a failure:
+ * the publisher did not provide a sha256 or md5.
+ */
+export type PackVerifyStatus =
+  | "verified"
+  | "trust_on_first_download"
+  | "changed"
+  | "missing"
+  | "partial"
+  | "unverified";
+
+export type PackVerifyTrust = "publisher" | "first-download";
+
+export interface PackVerify {
+  id: string;
+  kind: PackKind;
+  /** Armory-relative directory for the pack. */
+  path: string;
+  status: PackVerifyStatus;
+  /** `publisher` when a .sha256 or .md5 sidecar exists. `first-download` when the manifest hash is our own. */
+  trust: PackVerifyTrust;
+  files: number;
+  bytes: number;
+  /** `.partial`, `.tmp`, and `.incomplete` files under the pack. They are not hashed. */
+  partial: number;
+  /** Publisher checksum that is not sha256 or md5, such as Protomaps BLAKE3. Not compared. */
+  published_checksum?: string;
+  detail: string;
+}
+
 export interface VerifyReport {
   schema: "ia.verify/1";
   checked_at: string;
-  /** True when no recorded file is missing or changed. Extras and an empty manifest do not clear this. */
+  /** True when no recorded file is missing or changed. Extras, partials, and an empty manifest do not clear this. */
   ok: boolean;
   verdict: VerifyVerdict;
+  /** `full` re-hashes. `quick` compares sizes. `sample` re-hashes small files and a fraction of the rest. */
+  mode: VerifyMode;
+  /** Top-level directories walked. Default is weights, runtimes, and knowledge. */
+  scope: string[];
   checked: number;
+  /** Files whose bytes were read. Quick mode leaves this at 0. */
+  hashed: number;
   missing: VerifyIssue[];
   changed: VerifyIssue[];
   extra: VerifyIssue[];
   passed: number;
+  /** Downloaded knowledge packs. The same array is returned by `ia verify --json` and `ia_verify`. */
+  packs: PackVerify[];
 }
 
 export interface ShellCommand {

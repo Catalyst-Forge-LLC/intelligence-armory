@@ -139,7 +139,7 @@ The scanner never renames, moves, or deletes.
 
 HTTP downloads resume from a `.partial` file. Gated repos fail preflight until `HF_TOKEN` is set. A target path that escapes the armory root is rejected.
 
-`ia verify` re-hashes `manifests/SHA256SUMS` and writes `logs/verify-last.json`. `ia init` starts that manifest empty. `ia verify --baseline` records checksums for the files currently under `weights/` and `runtimes/`.
+`ia verify` re-hashes `manifests/SHA256SUMS` and writes `logs/verify-last.json`. The check covers `weights/`, `runtimes/` (including an extracted `runtimes/bin/kiwix-tools` archive), and `knowledge/` (including a pack recorded by copy, with no separate trust mark). `ia init` starts that manifest empty. `ia verify --baseline` records checksums for the files currently under those three trees. `--scope knowledge` limits the walk. `--quick` compares sizes and does not re-hash. `--sample` re-hashes files up to 1 MiB and one in sixteen larger files. A pack whose publisher has no `.sha256` or `.md5` (Protomaps publishes BLAKE3 only) is `trust_on_first_download` when that recorded hash still matches. It is not a failure. The JSON report includes a `packs` array, and `ia_verify` returns the same report.
 
 ## Run
 
@@ -182,7 +182,7 @@ Kiwix filenames carry a month. The seed stores the newest match from each direct
 
 `ia packs queue --tier K0` adds download jobs. HTTP packs resume from `dest.partial`, the same way loose files do. On completion IA fetches the publisher's `.sha256` when the pack has one, or the `.md5` when that is what was published, and records the file in `manifests/SHA256SUMS` only when the hash matches. A mismatch leaves the file in place and marks the job failed. `--dry-run` prints the commands and does not write `queue.json`. `ia queue start` runs the jobs.
 
-The Gutenberg main collection is an rsync job into `knowledge/dump/`. The command is `rsync -avHS --timeout 600 --partial`. rsync is not included with Windows; WSL can run it. The Kiwix Gutenberg ZIM is the HTTP download. Dataset packs use `hf download --repo-type dataset` at a pinned revision. Gated packs, including The Stack v2, fail preflight until `HF_TOKEN` is set.
+The Gutenberg main collection is an rsync job into `knowledge/dump/`. The command is `rsync -avHS --timeout 600 --partial`. rsync is not included with Windows; WSL can run it. The Kiwix Gutenberg ZIM is the HTTP download. Dataset packs use `hf download --repo-type dataset` at a pinned revision. Gated packs, including The Stack v2, fail preflight until `HF_TOKEN` is set. When an rsync, dataset, or git pack job finishes, IA writes one `SHA256SUMS` row per file. `.partial` files and `knowledge/**/.cache` are left out.
 
 `packs.local.json` hides ids, overrides fields, or adds private packs. `ia packs sync` uses the same ed25519 check as `ia catalog sync` and never writes `packs.local.json`.
 

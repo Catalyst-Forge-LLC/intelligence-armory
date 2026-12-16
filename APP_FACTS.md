@@ -43,7 +43,7 @@ Verify runs `POST /api/verify` and shows the report in `logs/verify-last.json`.
 
 The verdict is `not_baselined` when `manifests/SHA256SUMS` has no entries (that file starts empty). `clean` means every recorded file matched. Extras alone, after a baseline exists, are `untracked`. `changed` and `missing` are failures. The page shows those four counts separately, groups untracked files by folder, and formats `checked_at` in local time.
 
-`POST /api/verify/baseline` with `{"confirm": true}` rewrites `manifests/SHA256SUMS` for the files currently under `weights/` and `runtimes/`, then verifies. Without `confirm: true` it returns 400 and does not write. Files are not deleted.
+`POST /api/verify/baseline` with `{"confirm": true}` rewrites `manifests/SHA256SUMS` for the files currently under `weights/`, `runtimes/`, and `knowledge/`, then verifies. Without `confirm: true` it returns 400 and does not write. Files are not deleted. `POST /api/verify` accepts optional `scope` (`"knowledge"` or `"weights,runtimes,knowledge"`), `quick`, and `sample`. Pass one of `quick` or `sample`. The report's `packs` array is one row per downloaded knowledge pack.
 
 ## HTTP API
 
@@ -66,7 +66,7 @@ All bodies are JSON. Errors are `{ "error": "..." }` with a 4xx status.
 | POST | `/api/queue/resume` | queue | queue.json |
 | GET | `/api/verify` | logs/verify-last.json | nothing. The response adds `verdict` when the saved report predates that field |
 | POST | `/api/verify` | manifests/SHA256SUMS and archived files | logs/verify-last.json |
-| POST | `/api/verify/baseline` | archived files under weights/ and runtimes/ | manifests/SHA256SUMS and logs/verify-last.json. Requires `{"confirm": true}` |
+| POST | `/api/verify/baseline` | archived files under weights/, runtimes/, and knowledge/ | manifests/SHA256SUMS and logs/verify-last.json. Requires `{"confirm": true}` |
 | GET | `/api/runs` | runs.json | updates a dead pid to `exited` |
 | POST | `/api/runs/start` | catalog, manifests/SHA256SUMS, runtimes/bin, weights | runs.json and a loopback process. Requires `catalog_id`. `{"dry_run": true}` does not spawn. Without dry_run the response is 202 while the process is `starting` |
 | POST | `/api/runs/stop` | runs.json | runs.json. `{"id": "<run-id>"}` stops one. An empty body stops every running process. Does not delete files |

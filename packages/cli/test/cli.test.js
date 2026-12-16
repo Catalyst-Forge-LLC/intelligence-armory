@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { once } from "node:events";
 import { existsSync } from "node:fs";
-import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { describe, it } from "node:test";
@@ -270,6 +270,38 @@ describe("ia cli", () => {
       const off = await run(["run", "hf:unsloth/Qwen4-35B-A3B-GGUF", "--host", "10.0.0.1", "--root", root]);
       assert.equal(off.code, 1);
       assert.match(`${off.err}${off.out}`, /loopback only/);
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  });
+
+  it("baselines a knowledge pack and reports trust-on-first-download", async () => {
+    const root = await mkdtemp(path.join(tmpdir(), "ia-cli-verify-"));
+    try {
+      const init = await run(["init", "--root", root]);
+      assert.equal(init.code, 0, init.err);
+      const rel = path.join(root, "knowledge", "pmtiles", "protomaps-planet", "20261214.pmtiles");
+      await mkdir(path.dirname(rel), { recursive: true });
+      await writeFile(rel, "pmap");
+      const baselined = await run(["verify", "--baseline", "--json", "--root", root]);
+      assert.equal(baselined.code, 0, baselined.err);
+      const report = JSON.parse(baselined.out);
+      assert.equal(report.verdict, "clean");
+      const row = report.packs.find((item) => item.id === "pmtiles:protomaps-planet");
+      assert.equal(row.status, "trust_on_first_download");
+      assert.match(row.published_checksum, /^blake3:/);
+      await writeFile(rel, "XXXX");
+      const quick = await run(["verify", "--quick", "--json", "--root", root]);
+      assert.equal(quick.code, 0, quick.err);
+      assert.equal(JSON.parse(quick.out).verdict, "clean");
+      const full = await run(["verify", "--json", "--root", root]);
+      assert.equal(full.code, 3, full.out);
+      const failed = JSON.parse(full.out);
+      assert.equal(failed.verdict, "changed");
+      assert.equal(failed.packs.find((item) => item.id === "pmtiles:protomaps-planet").status, "changed");
+      const both = await run(["verify", "--quick", "--sample", "--root", root]);
+      assert.equal(both.code, 1);
+      assert.match(both.err, /either quick or sample/);
     } finally {
       await rm(root, { recursive: true, force: true });
     }

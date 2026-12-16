@@ -133,9 +133,9 @@ Stops one running process, or every running process when the id is omitted. Does
 
 Lists running local endpoints and `endpoints.json`. `--json` is one document, schema `ia.endpoints/1`, with `endpoints`, `ollanet.hosts`, `ollanet.aliases`, `runs`, and `registered`. `ollanet.hosts` entries are `{ name, host, port, backend }` where `backend` is `openai` or `ollama`, matching ollanet's config. oMLX on port 8000 is `kind: "omlx"` and `backend: "openai"`. Paste `ollanet` into ollanet's config; ollanet does not read this file. Alias names cannot contain `:`.
 
-### `ia verify [--json] [--failed] [--baseline]`
+### `ia verify [--json] [--failed] [--baseline] [--scope weights,runtimes,knowledge] [--quick] [--sample]`
 
-Re-hashes `manifests/SHA256SUMS`. Writes `logs/verify-last.json`. Exit 3 when a listed file is missing or changed. Extra files are reported and do not by themselves set exit 3. An empty manifest is not a failure and is not a clean baseline: `verdict` is `not_baselined`. `--baseline` rewrites `SHA256SUMS` for the files currently under `weights/` and `runtimes/`, then verifies. It does not delete files.
+Re-hashes `manifests/SHA256SUMS`, including `knowledge/`. Writes `logs/verify-last.json`. Exit 3 when a listed file is missing or changed. Extra files, partial downloads, and packs marked `trust_on_first_download` are reported and do not by themselves set exit 3. An empty manifest is not a failure and is not a clean baseline: `verdict` is `not_baselined`. `--baseline` rewrites `SHA256SUMS` for the files currently under `weights/`, `runtimes/`, and `knowledge/`, then verifies. With `--scope`, only those trees are replaced. It does not delete files. `--quick` compares sizes. `--sample` hashes files up to 1 MiB and one in sixteen larger files. `--json` includes a `packs` array: `verified`, `trust_on_first_download`, `changed`, `missing`, `partial`, or `unverified`.
 
 ### `ia export-script --shell bash|pwsh`
 
@@ -158,7 +158,7 @@ MCP stdio. Content-Length framed JSON-RPC. Tools:
 | `ia_queue_add` | queue only | no |
 | `ia_queue_start` | download | `confirm: true` required, otherwise an error and no download |
 | `ia_queue_status` | read queue | no |
-| `ia_verify` | re-hash | no |
+| `ia_verify` | re-hash, including knowledge packs. Optional `scope`, `quick`, `sample` | no |
 | `ia_endpoints` | read runs and registered endpoints | no |
 
 `ia_queue_start` also accepts `dry_run: true` together with `confirm: true`. `ia_endpoints` does not start or stop a runtime.

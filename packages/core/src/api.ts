@@ -22,7 +22,7 @@ import { filterInventory, scan } from "./scan.js";
 import { exportScript } from "./script.js";
 import type { ArmoryConfig, InventoryFile, MastersMode, PlanFile, PresetId, QueueFile, SortMode, VerifyReport } from "./types.js";
 import { parseBytes } from "./units.js";
-import { recordBaseline, verifyArmory, verifyVerdict } from "./verify.js";
+import { parseVerifyOptions, recordBaseline, verifyArmory, verifyVerdict } from "./verify.js";
 
 export interface ApiResult {
   status: number;
@@ -153,14 +153,14 @@ async function dispatch(root: string, method: string, pathname: string, search: 
     if (body.confirm !== true) {
       return { status: 400, body: { error: "Recording a baseline rewrites manifests/SHA256SUMS. Pass confirm: true." } };
     }
-    return { status: 200, body: await recordBaseline(root) };
+    return { status: 200, body: await recordBaseline(root, parseVerifyOptions(payload)) };
   }
   if ((method === "POST" || method === "GET") && pathname === "/api/verify") {
     if (method === "GET") {
       const last = await readOptional<VerifyReport>(path.join(root, "logs", "verify-last.json"));
       return { status: 200, body: last ? { ...last, verdict: verifyVerdict(last) } : null };
     }
-    const report = await verifyArmory(root);
+    const report = await verifyArmory(root, parseVerifyOptions(payload));
     return { status: 200, body: report };
   }
   if (method === "GET" && pathname === "/api/runs") {
