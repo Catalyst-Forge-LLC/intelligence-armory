@@ -8,7 +8,7 @@ version: 1.0.0
 offline: true
 network_only_when: [queue start, packs outdated, outdated, catalog sync of a remote file you pass, packs sync of a remote file you pass]
 deletes: never
-writes_outside_armory: never
+writes_outside_armory: [ia bag --to, ia usb write --confirm]
 stdout_with_json_flag: a single JSON document
 logs: stderr
 ```
@@ -17,6 +17,7 @@ logs: stderr
 
 - `ia scan` reads. It does not rename, move, or delete files in a model store.
 - Downloads and script export write only inside the armory root.
+- `ia bag --to` copies a selection into the directory you name. It does not delete files there or in the armory. `ia usb write --confirm` is the only command that writes a disk.
 - Cloud-proxy Ollama tags (`:cloud`, `-cloud`, or a manifest with a remote host) are not counted as local weights.
 - Gated Hugging Face repos are badged. The download fails preflight until `HF_TOKEN` or `HUGGING_FACE_HUB_TOKEN` is set. The token is not copied into `armory.json`.
 - `ia queue start` is the command that fetches weights. `--dry-run` prints commands and does not run them.
@@ -131,7 +132,7 @@ Same check for the saved model plan plus runtimes. `--all` checks the whole mode
 
 ### `ia licenses [--tier K0] [--from-plan] [--usb] [--all] [--write] [--json]`
 
-Read-only unless `--write`. The default scope is what is on disk: knowledge packs present or partial, and inventory entries that match the catalog. `--tier` is the pack plan plus the model plan. `--from-plan` is the saved model plan. `--usb` is `usb-recipe.json`. `--all` is both catalogs. The text groups items by license, prints attribution, and flags non-commercial, no-derivatives, share-alike, use-restriction, and unverified licenses. iFixit is `cc-by-nc-sa-3.0`. `--write` saves `NOTICE` and `ATTRIBUTION` in the armory root. `ia usb build` writes those two files into the image payload and the armory root for the recipe. IA records licenses. It does not grant them.
+Read-only unless `--write`. The default scope is what is on disk: knowledge packs present or partial, and inventory entries that match the catalog. `--tier` is the pack plan plus the model plan. `--from-plan` is the saved model plan. `--usb` is `usb-recipe.json`. `--all` is both catalogs. The text groups items by license, prints attribution, and flags non-commercial, no-derivatives, share-alike, use-restriction, and unverified licenses. iFixit is `cc-by-nc-sa-3.0`. `--write` saves `NOTICE` and `ATTRIBUTION` in the armory root. `--usb` uses the same report as `ia usb build` and `ia bag` (`usb <stick>`, the recipe timestamp). `ia usb build` writes those two files into the image payload and the armory root. IA records licenses. It does not grant them.
 
 ### `ia queue add <catalog-id>`
 
@@ -211,13 +212,27 @@ Reads one citation from `ia search` and returns plain text, schema `ia.read/1`, 
 
 Prints a reviewable script. Does not run it. The default shell is bash. Pass `--shell pwsh` for PowerShell.
 
+### `ia bag plan [--tier K0] [--stick 16gb|32gb|64gb | --budget 500mb] [--runtime llama.cpp|ollama] [--models n] [--model id] [--model-file path] [--packs K0|off] [--json]`
+
+Writes `bag.json` (`ia.bag/1`) in the armory. The `recipe` field is an `ia.usb.recipe/1` document from the same planner as `ia usb plan`. `--stick` keeps the live-image reserves. `--budget` uses the payload reserve (no Debian rootfs). Does not copy and does not download.
+
+### `ia bag --tier K0 --to <dir> [--stick 64gb | --budget 500mb] [--dry-run] [--json]`
+
+Copies the selection into `<dir>`, keeping armory-relative paths. Writes `SHA256SUMS` (hash, size, relative path), `README.md`, `start.sh`, `start.ps1`, `NOTICE`, `ATTRIBUTION`, and `bag.json`. Hashes the copy again before it returns. A file that already matches is left in place. Refuses when a selected file is not in the armory, and refuses to write onto the armory root. With no `--stick` and no `--budget`, the size is the free space on the filesystem that holds `<dir>`. `--dry-run` prints the plan and does not copy.
+
+`NOTICE` and `ATTRIBUTION` are the files `ia licenses --write --usb` and `ia usb build` write for the same recipe (`usb <stick>`, recipe timestamp). They are not a license grant.
+
+### `ia bag verify --to <dir>`
+
+Re-hashes the files named in that folder's `SHA256SUMS`. Exit 3 when a file is missing or changed. Extra files are left alone.
+
 ### `ia usb plan --stick 16gb|32gb|64gb [--ram 32] [--runtime llama.cpp|ollama] [--base debian-live|mint-xfce|payload] [--packs K0|off] [--models 2] [--model id] [--model-file path] [--json]`
 
 Writes `usb-recipe.json` (`ia.usb.recipe/1`). Does not download and does not write a disk. The default base is a Debian bookworm disk image. `mint-xfce` remasters the pinned Linux Mint 22.3 Xfce ISO and cannot hold a file of 4 GiB or larger. `payload` is an ext4 filesystem that does not boot. Details and the burn steps are in `docs/usb.md`.
 
-### `ia usb build [--dry-run] [--smoke] [--output file]`
+### `ia usb build [--dry-run] [--smoke] [--output file] [--bag dir]`
 
-Reads `usb-recipe.json`. Writes the image, `image.sha256`, and `usb-build.json`. Refuses when a selected file is not on disk. Does not write a physical device.
+Reads `usb-recipe.json`, or `bag.json` inside `--bag`. The bag's files are the payload; the image is still written under the armory. Refuses when a selected file is not on disk. Does not write a physical device.
 
 ### `ia usb update [--replan] [--smoke]`
 

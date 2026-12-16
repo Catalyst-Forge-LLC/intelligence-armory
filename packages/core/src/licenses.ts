@@ -423,6 +423,63 @@ export function renderAttribution(report: LicenseReport): string {
   return `${lines.join("\n")}\n`;
 }
 
+export interface RecipeNoticeInput {
+  stick: string;
+  created_at: string;
+  models: ReadonlyArray<{ id: string; name: string; bytes: number }>;
+  packs: ReadonlyArray<{ id: string; name: string; bytes: number }>;
+}
+
+/**
+ * The items `ia licenses --usb`, `ia usb build`, and `ia bag` name in NOTICE.
+ * A model or pack that is not in the catalog is recorded as unknown and still under review.
+ */
+export function subjectsForRecipe(
+  catalog: { items: readonly CatalogItem[] },
+  packs: { items: readonly PackItem[] },
+  recipe: RecipeNoticeInput,
+): LicenseSubject[] {
+  const subjects: LicenseSubject[] = [];
+  for (const model of recipe.models) {
+    const item = catalog.items.find((row) => row.id === model.id);
+    subjects.push(item ? subjectFromCatalog(item) : {
+      kind: "model",
+      id: model.id,
+      name: model.name,
+      license_id: "unknown",
+      review: true,
+      attribution: "",
+      bytes: model.bytes,
+      source_url: "",
+      snapshot: null,
+    });
+  }
+  for (const pack of recipe.packs) {
+    const item = packs.items.find((row) => row.id === pack.id);
+    subjects.push(item ? subjectFromPack(item) : {
+      kind: "pack",
+      id: pack.id,
+      name: pack.name,
+      license_id: "unknown",
+      review: true,
+      attribution: "",
+      bytes: pack.bytes,
+      source_url: "",
+      snapshot: null,
+    });
+  }
+  return subjects;
+}
+
+/** NOTICE and ATTRIBUTION for one USB recipe. `ia usb build` and `ia bag` both write this report. */
+export function licenseReportForRecipe(
+  catalog: { items: readonly CatalogItem[] },
+  packs: { items: readonly PackItem[] },
+  recipe: RecipeNoticeInput,
+): LicenseReport {
+  return buildLicenseReport(subjectsForRecipe(catalog, packs, recipe), `usb ${recipe.stick}`, recipe.created_at);
+}
+
 /** Write NOTICE and ATTRIBUTION into a directory. Creates the directory. */
 export async function writeLicenseFiles(dir: string, report: LicenseReport): Promise<string[]> {
   await mkdir(dir, { recursive: true });

@@ -27,3 +27,4 @@ export * from "./usb-live.js";
 export * from "./usb-build.js";
 export * from "./licenses.js";
 export * from "./freshness.js";
+export * from "./bag.js";
