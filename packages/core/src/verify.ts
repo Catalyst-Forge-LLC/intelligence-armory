@@ -337,6 +337,60 @@ export async function recordPackDownload(root: string, target: string): Promise<
   else await appendManifest(root, [{ absolute: dest, trust: "first-download" }]);
 }
 
+/**
+ * The status `ia verify` would report for the pack that contains `file`.
+ * Reads the manifest already on disk and does not write `verify-last.json`.
+ * `hash` re-hashes that pack's files; otherwise only sizes are compared, as `--quick` does.
+ */
+export async function packStatus(root: string, file: string, opts: { hash?: boolean } = {}): Promise<PackVerify | null> {
+  const windows = process.platform === "win32";
+  const roots = await compareRoots(root);
+  const rel = firstArmoryRelative(roots, file, windows);
+  if (!rel) return null;
+  const dirKey = packDirKey(rel, windows);
+  if (!dirKey) return null;
+  const index = await packIndex(root, windows);
+  if (!index.has(dirKey)) return null;
+
+  const stored = await readManifest(path.join(root, MANIFEST), windows);
+  const listed = await listArchived(root, roots, windows, ["knowledge"]);
+  const inPack = (value: string) => packDirKey(value, windows) === dirKey;
+  const files = listed.files.filter((item) => inPack(item.path));
+  const partials = listed.partials.filter(inPack);
+  const mode: VerifyMode = opts.hash ? "full" : "quick";
+  const expected = new Map<string, ManifestRow>();
+  const missing: VerifyIssue[] = [];
+  const changed: VerifyIssue[] = [];
+
+  for (const row of stored.rows) {
+    const rowRel = firstArmoryRelative(roots, row.path, windows) ?? looseRel(row.path);
+    if (!inPack(rowRel)) continue;
+    const key = manifestCompareKey(rowRel, windows);
+    expected.set(key, { ...row, path: rowRel });
+    const disk = files.find((item) => manifestCompareKey(item.path, windows) === key);
+    if (!disk) {
+      const issue = await checkByStat(root, rowRel, row, mode, { mode });
+      if (issue.kind === "missing") missing.push(issue.issue);
+      else if (issue.kind === "changed") changed.push(issue.issue);
+      continue;
+    }
+    const result = await compareFile(path.join(root, ...rowRel.split("/")), rowRel, disk.size, row, mode, { mode });
+    if (result.issue) changed.push(result.issue);
+  }
+
+  const reports = await packStatuses({
+    root,
+    windows,
+    files,
+    partials,
+    missing,
+    changed,
+    expected,
+    marks: stored.marks,
+  });
+  return reports[0] ?? null;
+}
+
 async function compareFile(
   abs: string,
   rel: string,
@@ -616,6 +670,11 @@ function renderManifest(rows: ManifestRow[], marks: Map<string, PackVerifyTrust>
   const body = formatManifest(rows);
   if (!comments.length) return body;
   return `${comments.join("\n")}\n${body}`;
+}
+
+/** Trust comments in SHA256SUMS: `# publisher-checked path` and `# trust-on-first-download path`. */
+export function readTrustMarks(text: string, windows = process.platform === "win32"): Map<string, PackVerifyTrust> {
+  return trustMarks(text, windows);
 }
 
 function trustMarks(text: string, windows: boolean): Map<string, PackVerifyTrust> {

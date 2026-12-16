@@ -43,6 +43,16 @@ Creates the directory layout, copies the bundled catalog, and writes empty inven
 
 Mutates: the new armory root only.
 
+### `ia setup [--root <dir>] [--preset 12gb|24gb|64gb|128gb|unlimited] [--tier K0|K1|K2|K3] [--budget 8tb] [--masters keep|drop] [--ram 64gb] [--free 8tb] [--scan a;b] [--queue] [--json]`
+
+First run. Creates the armory when `--root` has no `armory.json`. Reads free space and installed memory, or a discrete GPU memory size when `nvidia-smi` reports one. Suggests the largest knowledge tier that fits in the free space left after the model plan and the reserve. `--queue` writes `plan.json` and adds those jobs. It does not download. Exit 1 when `--queue` was asked and the selection does not fit; the plan and the queue are left unchanged. `--ram` and `--free` replace the measured memory and free space so a script can describe another disk. In a terminal, with no `--json` and no `--queue`, it asks for the directory, the preset, the tier, and whether to queue.
+
+On first create, `armory.json` stores the detected preset and a budget capped by free space minus `reserve_bytes`. An existing armory is not rewritten.
+
+### `ia check <file> [--hash] [--json]`
+
+Read-only. Names the pack or catalog item a file matches by path or file name, and the checksum from `manifests/SHA256SUMS` or a `.sha256` sidecar. For a file under `knowledge/`, `verdict` and `pack_status` are the same status `ia verify` puts in `packs`: `verified`, `trust_on_first_download`, `changed`, `missing`, `partial`, or `unverified`. `trust_on_first_download` means the recorded checksum matches and the publisher did not provide a sha256 or md5. It is not a failure. `--hash` re-hashes that pack's files. A file that is not in the armory yet uses `mismatch`, `unchecked`, or `unknown`. A completed report exits 0, including a mismatch or a missing file.
+
 ### `ia scan [--json] [--roots a;b]`
 
 Reads Ollama stores, Hugging Face hub caches, LM Studio folders, and loose weight files. Writes `inventory.json`. Prints it with `--json`.
@@ -80,6 +90,12 @@ Reads `packs.json` in the armory, or the bundled `ia.packs/1` catalog when that 
 Read-only. Selects every pack at or below the tier, drops packs named by `supersedes`, then fits the rest into the bytes left after the model plan. The model plan is the saved `plan.json` selection when `selected` is non-empty. Otherwise the active preset is computed in memory and `plan.json` is not written. The result includes `totals.selected_bytes`, `totals.combined_bytes`, and `totals.free_bytes` against the drive budget.
 
 On the bundled seed, with an open budget, the knowledge totals are K0 `35591417338` (35.59 GB), K1 `447038243792`, K2 `1619126097751` (1.62 TB), K3 `4411455829929` (4.41 TB). K0 includes the go-bag survival packs (mdwiki, Wikipedia Medicine, MedlinePlus, ready.gov, iFixit, Wikivoyage, Appropedia, energypedia, zimgit water, Low-tech Magazine solar).
+
+### `ia packs import <path> [--json]`
+
+Copies a file, or the files in a directory, into `knowledge/<kind>/<pack>/` when the file name and size match a pack. A `.sha256` next to the file, or `SHA256SUMS` at the root of a copied archive, must match before the copy. A mismatch or a size mismatch leaves the source and any existing armory file untouched. An unmatched name, including a Lastbook library zip, is reported and not copied. A copied archive laid out as `knowledge/<kind>/<id>/` is adopted for packs that are not a single HTTP file (a dataset or a git mirror).
+
+Matching files are recorded with `appendManifest` as `sha256  size  path`. A publisher checksum that matched adds `# publisher-checked <path>`. A pack with no sha256 or md5 adds `# trust-on-first-download <path>`. `ia verify` then reports the pack as `verified` or `trust_on_first_download`. A queue job whose target is that path is marked done, or a done job is added, so `ia queue start` does not download it again. The source file is not deleted.
 
 ### `ia packs queue --tier K0 | <pack-id> [--dry-run] [--json]`
 
