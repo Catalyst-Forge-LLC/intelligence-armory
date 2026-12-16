@@ -1,0 +1,16 @@
+{
+	// Cloudflare Pages — static output only (no Worker script).
+	// Deploy:  pnpm run deploy   (= build + wrangler pages deploy build --project-name=intelligence-armory)
+	//
+	// No Pages project and no domain exist yet. Do not ship until both do,
+	// and until `url` in filepress.config.ts is that hostname.
+	// Prefer one pipeline. Git-connected Pages can build this folder
+	// (root directory `site`, output `build`). Do not also wrangler-deploy.
+	"$schema": "node_modules/wrangler/config-schema.json",
+	"name": "intelligence-armory",
+	"compatibility_date": "2026-08-10",
+	"pages_build_output_dir": "build",
+	"observability": {
+		"enabled": true
+	}
+}

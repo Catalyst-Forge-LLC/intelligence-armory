@@ -17,6 +17,10 @@
     "typecheck": "pnpm --filter @ia/core run typecheck && pnpm --filter @ia/cli run typecheck && pnpm --filter @ia/web run typecheck",
     "test": "pnpm --filter @ia/core run test && node --test scripts/dev.test.js",
     "test:cli": "pnpm --filter @ia/cli run test",
-    "ia": "node packages/cli/dist/main.js"
+    "ia": "node packages/cli/dist/main.js",
+    "ship": "pnpm --dir site run ship",
+    "site:dev": "pnpm --dir site dev",
+    "site:build": "pnpm --dir site build",
+    "site:deploy": "pnpm --dir site run ship"
   }
 }
