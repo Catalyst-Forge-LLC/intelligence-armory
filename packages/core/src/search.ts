@@ -4,6 +4,7 @@ import zlib from "node:zlib";
 import { isKiwixPlan, listKiwix, startKiwix } from "./kiwix.js";
 import { findPack, openPacks, packRelativeDir, parsePackTier } from "./packs.js";
 import { armoryRelative, insideRoot } from "./paths.js";
+import { querySemantic } from "./semantic-index.js";
 import type { PackItem, PackTier } from "./types.js";
 
 /**
@@ -27,7 +28,8 @@ import type { PackItem, PackTier } from "./types.js";
  * pack directory. Scores are comparable across the two sources: a kiwix hit
  * starts at 150 and drops by 5 per rank, a keyword title that contains the
  * whole query scores 120, and a body hit scores 30 to 70. Higher is better.
- * Nothing is embedded. sqlite-vec is a later index, not this command.
+ * When indexes/semantic.sqlite exists, those hits are fused with the semantic
+ * index (reciprocal rank). No index means this path is unchanged.
  */
 
 export const SEARCH_SCHEMA = "ia.search/1" as const;
@@ -88,7 +90,7 @@ export interface SearchHit {
   license: SearchLicense;
   citation: string;
   score: number;
-  source: "kiwix" | "keyword";
+  source: "kiwix" | "keyword" | "semantic" | "hybrid";
 }
 
 export interface SearchReport {
@@ -103,6 +105,7 @@ export interface SearchReport {
   notes: string[];
   kiwix_error: string | null;
   keyword_truncated: boolean;
+  index: { enabled: boolean; stale: boolean; hits: number };
 }
 
 export interface ReadReport {
@@ -134,8 +137,12 @@ export interface SearchOptions {
   /** Start kiwix-serve on 127.0.0.1 when ZIMs are on disk and no server is running. Default true. */
   start?: boolean;
   port?: number | string;
-  /** Use this loopback server instead of runs.json. Does not start one. */
+  /** Use this loopback Kiwix server instead of runs.json. Does not start one. */
   endpoint?: string;
+  /** Use this loopback embedding server. Does not start llama-server. */
+  embedEndpoint?: string;
+  /** When false, ignore indexes/semantic.sqlite. Default true. */
+  semantic?: boolean;
   fetch?: typeof fetch;
 }
 
@@ -281,6 +288,38 @@ export async function searchPacks(root: string, opts: SearchOptions): Promise<Se
     throw new Error(kiwixError);
   }
 
+  const index = { enabled: false, stale: false, hits: 0 };
+  if (opts.semantic !== false) {
+    const semantic = await querySemantic(root, {
+      query,
+      packs: ids,
+      limit,
+      endpoint: opts.embedEndpoint,
+      fetch: opts.fetch,
+      start: !opts.embedEndpoint,
+    });
+    index.enabled = semantic.enabled;
+    index.stale = semantic.stale;
+    index.hits = semantic.hits.length;
+    if (semantic.note) notes.push(semantic.note);
+    if (semantic.hits.length > 0) {
+      const semanticHits: SearchHit[] = semantic.hits.map((hit) => {
+        const item = findPack(packs, hit.pack_id);
+        return {
+          title: hit.title,
+          snippet: hit.snippet,
+          pack_id: hit.pack_id,
+          kind: item?.kind ?? "zim",
+          license: item ? licenseOf(item) : { id: "unknown", review: true, attribution: null },
+          citation: publicCitation(hit.citation, endpoint),
+          score: 0,
+          source: "semantic",
+        };
+      });
+      budget.hits = fuseHits(budget.hits, semanticHits);
+    }
+  }
+
   const seen = new Set<string>();
   const results = budget.hits
     .sort((a, b) => b.score - a.score || (a.pack_id < b.pack_id ? -1 : a.pack_id > b.pack_id ? 1 : 0) || (a.title < b.title ? -1 : a.title > b.title ? 1 : 0))
@@ -302,12 +341,25 @@ export async function searchPacks(root: string, opts: SearchOptions): Promise<Se
     notes,
     kiwix_error: kiwixError,
     keyword_truncated: budget.truncated,
+    index,
   };
 }
 
 export async function readCitation(root: string, opts: ReadOptions): Promise<ReadReport> {
   const citation = opts.citation.trim();
   if (!citation) throw new Error("ia read requires a citation");
+  if (citation.startsWith("kiwix/")) {
+    const parsed = parseKiwixCitation(citation);
+    if (!parsed) throw new Error("citation is not a kiwix article");
+    const running = (await listKiwix(root)).runs.find((run) => run.state === "running" && isLoopbackHost(run.host));
+    let endpoint = running?.endpoint ?? null;
+    if (!endpoint) {
+      const started = await startKiwix(root, { packs: [parsed.packId] });
+      if (isKiwixPlan(started)) throw new Error("kiwix-serve was not started");
+      endpoint = started.endpoint;
+    }
+    return readCitation(root, { ...opts, citation: publicCitation(citation, endpoint) });
+  }
   const { packs } = await openPacks(root);
   if (/^https?:\/\//i.test(citation)) {
     const fetched = await fetchLoopback(opts.fetch ?? fetch, citation, READ_BYTES);
@@ -697,6 +749,48 @@ function parseLimit(value: number | undefined): number {
     throw new Error(`limit must be an integer from 1 to ${MAX_LIMIT}`);
   }
   return value;
+}
+
+function publicCitation(citation: string, endpoint: string | null): string {
+  const parsed = parseKiwixCitation(citation);
+  if (!parsed || !endpoint) return citation;
+  const base = endpoint.endsWith("/") ? endpoint.slice(0, -1) : endpoint;
+  const article = parsed.article.split("/").map((part) => encodeURIComponent(part)).join("/");
+  return `${base}/content/${encodeURIComponent(parsed.book)}/${article}`;
+}
+
+function parseKiwixCitation(citation: string): { packId: string; book: string; article: string } | null {
+  if (!citation.startsWith("kiwix/")) return null;
+  const body = citation.slice("kiwix/".length);
+  const slash = body.indexOf("/");
+  if (slash < 0) return null;
+  const packId = body.slice(0, slash);
+  const rest = body.slice(slash + 1);
+  const bookSlash = rest.indexOf("/");
+  if (!packId || bookSlash < 0) return null;
+  return { packId, book: rest.slice(0, bookSlash), article: rest.slice(bookSlash + 1) };
+}
+
+/** Reciprocal rank fusion. Used only when the semantic index returned hits. */
+function fuseHits(lexical: SearchHit[], semantic: SearchHit[]): SearchHit[] {
+  const k = 60;
+  const by = new Map<string, { hit: SearchHit; score: number }>();
+  const add = (list: SearchHit[]) => {
+    list.forEach((hit, index) => {
+      const prev = by.get(hit.citation);
+      const part = 1 / (k + index + 1);
+      if (!prev) {
+        by.set(hit.citation, { hit: { ...hit }, score: part });
+        return;
+      }
+      prev.score += part;
+      if (prev.hit.source !== hit.source) prev.hit.source = "hybrid";
+      if (hit.snippet.length > prev.hit.snippet.length) prev.hit.snippet = hit.snippet;
+    });
+  };
+  add(lexical);
+  add(semantic);
+  return [...by.values()].map((row) => ({ ...row.hit, score: Math.round(row.score * 1000) }));
 }
 
 function licenseOf(item: PackItem): SearchLicense {
