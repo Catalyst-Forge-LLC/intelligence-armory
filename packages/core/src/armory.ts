@@ -1,6 +1,7 @@
 import { access, mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { emptyLocalCatalog, loadBundledCatalog } from "./catalog.js";
+import { emptyLocalPacks, loadBundledPacks } from "./packs.js";
 import { nowIso, readJson, writeJson } from "./jsonfile.js";
 import { forward } from "./paths.js";
 import type { ArmoryConfig, InventoryFile, LocalCatalog, PlanFile, QueueFile } from "./types.js";
@@ -16,6 +17,13 @@ const DIRS = [
   "runtimes/wheels",
   "manifests",
   "logs",
+  "knowledge/zim",
+  "knowledge/docset",
+  "knowledge/dataset",
+  "knowledge/git-mirror",
+  "knowledge/pmtiles",
+  "knowledge/dump",
+  "knowledge/doc-bundle",
 ];
 
 export function defaultConfig(root: string, scanRoots: string[] = []): ArmoryConfig {
@@ -59,6 +67,8 @@ export async function initArmory(root: string, opts: { scanRoots?: string[]; for
   const catalog = await loadBundledCatalog();
   await writeJson(path.join(resolved, "catalog.json"), catalog);
   await writeJson(path.join(resolved, "catalog.local.json"), emptyLocalCatalog());
+  await writeJson(path.join(resolved, "packs.json"), await loadBundledPacks());
+  await writeJson(path.join(resolved, "packs.local.json"), emptyLocalPacks());
   await writeJson(path.join(resolved, "inventory.json"), emptyInventory(config.roots.scan));
   await writeJson(path.join(resolved, "plan.json"), emptyPlan(resolved, config));
   await writeJson(path.join(resolved, "queue.json"), emptyQueue());

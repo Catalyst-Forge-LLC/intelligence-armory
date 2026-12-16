@@ -6,7 +6,7 @@ Facts a local model or bot needs to drive `ia` without guessing.
 name: ia
 version: 1.0.0
 offline: true
-network_only_when: [queue start, catalog sync of a remote file you pass]
+network_only_when: [queue start, catalog sync of a remote file you pass, packs sync of a remote file you pass]
 deletes: never
 writes_outside_armory: never
 stdout_with_json_flag: a single JSON document
@@ -71,6 +71,24 @@ Read-only diff against the current catalog, or against itself when `--file` is o
 
 Verifies an ed25519 signature when a public key is provided. Writes `catalog.json` only with `--accept` and a valid signature. Never writes `catalog.local.json`.
 
+### `ia packs list [--tier K0|K1|K2|K3] [--json]`
+
+Reads `packs.json` in the armory, or the bundled `ia.packs/1` catalog when that file is missing, then applies `packs.local.json`. `--tier` keeps packs introduced in that tier. The plan command is the one that includes lower tiers.
+
+### `ia packs plan --tier K0 [--budget 8tb] [--json]`
+
+Read-only. Selects every pack at or below the tier, drops packs named by `supersedes`, then fits the rest into the bytes left after the model plan. The model plan is the saved `plan.json` selection when `selected` is non-empty. Otherwise the active preset is computed in memory and `plan.json` is not written. The result includes `totals.selected_bytes`, `totals.combined_bytes`, and `totals.free_bytes` against the drive budget.
+
+On the bundled seed, with an open budget, the knowledge totals are K0 `35591417338` (35.59 GB), K1 `447038243792`, K2 `1619126097751` (1.62 TB), K3 `4411455829929` (4.41 TB). K0 includes the go-bag survival packs (mdwiki, Wikipedia Medicine, MedlinePlus, ready.gov, iFixit, Wikivoyage, Appropedia, energypedia, zimgit water, Low-tech Magazine solar).
+
+### `ia packs queue --tier K0 | <pack-id> [--dry-run] [--json]`
+
+Adds jobs to `queue.json`. Does not download. HTTP jobs land in `knowledge/<kind>/<pack>/` and resume from `.partial`. A published `.sha256` or `.md5` is checked when the pack names one. `--dry-run` prints the commands and does not write the queue. rsync is the Gutenberg main collection. Dataset jobs are `hf download --repo-type dataset` at the pinned revision.
+
+### `ia packs sync --file feed.json [--sig file] [--public-key pem] [--accept] [--json]`
+
+Same ed25519 rule as catalog sync. Writes `packs.json` only with `--accept` and a valid signature. Never writes `packs.local.json`.
+
 ### `ia queue add <catalog-id>`
 
 ### `ia queue add --from-plan`
@@ -120,4 +138,4 @@ MCP stdio. Content-Length framed JSON-RPC. Tools:
 
 ## JSON shapes
 
-Catalog item, inventory entry, plan, and armory config are documented by the files themselves and by `packages/core/src/types.ts`. The schemas are `ia.catalog/1`, `ia.inventory/1`, `ia.plan/1`, `ia.armory/1`, `ia.queue/1`, `ia.catalog.local/1`, `ia.verify/1`.
+Catalog item, pack item, inventory entry, plan, and armory config are documented by the files themselves and by `packages/core/src/types.ts`. The schemas are `ia.catalog/1`, `ia.packs/1`, `ia.packs.local/1`, `ia.packs.plan/1`, `ia.inventory/1`, `ia.plan/1`, `ia.armory/1`, `ia.queue/1`, `ia.catalog.local/1`, `ia.verify/1`. Packs stay out of `ia.catalog/1`.

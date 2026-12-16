@@ -64,6 +64,8 @@ All bodies are JSON. Errors are `{ "error": "..." }` with a 4xx status.
 | POST | `/api/verify` | manifests/SHA256SUMS and archived files | logs/verify-last.json |
 | POST | `/api/verify/baseline` | archived files under weights/ and runtimes/ | manifests/SHA256SUMS and logs/verify-last.json. Requires `{"confirm": true}` |
 | GET | `/api/script?shell=bash` | plan, catalog | nothing |
+| GET | `/api/packs` | packs.json + packs.local.json, or the bundled packs catalog when packs.json is missing | nothing |
+| GET | `/api/packs/plan?tier=K0` | packs, plan.json or the active preset, armory budget | nothing. `tier` defaults to K0. `budget` accepts the same sizes as `ia plan` |
 
 `POST /api/plan` body fields: `preset`, `budget` (`5tb`, `20gb`, or a byte count), `masters` (`keep` or `drop`), `sort` (`default`, `largest`, `smallest`).
 

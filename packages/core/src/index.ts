@@ -3,6 +3,7 @@ export * from "./units.js";
 export * from "./paths.js";
 export * from "./jsonfile.js";
 export * from "./catalog.js";
+export * from "./packs.js";
 export * from "./plan.js";
 export * from "./scan.js";
 export * from "./commands.js";
