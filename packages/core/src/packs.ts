@@ -638,6 +638,42 @@ export function addPackJobs(queue: QueueFile, root: string, item: PackItem, now 
   throw new Error(`${item.id} has no download`);
 }
 
+/**
+ * Queue one newer snapshot beside the files already in the pack directory.
+ * The old file stays. A target that is already queued is skipped.
+ */
+export function addPackUpdateJob(
+  queue: QueueFile,
+  root: string,
+  item: PackItem,
+  file: { url: string; name: string; bytes: number | null; sha256_url?: string; md5_url?: string },
+  now = nowIso(),
+): QueueJob | null {
+  assertFileName(file.name);
+  const abs = path.join(root, ...packRelativeDir(item).split("/"), file.name);
+  if (!insideRoot(root, abs)) throw new Error(`target is outside the armory: ${file.name}`);
+  const target = relForward(root, abs);
+  if (queue.jobs.some((existing) => existing.target === target && existing.state !== "failed")) return null;
+  const commands = [shellJoin(["curl", "-L", "--continue-at", "-", "-o", abs, file.url], {})];
+  if (file.sha256_url) commands.push(`# sha256 ${file.sha256_url}`);
+  else if (file.md5_url) commands.push(`# md5 ${file.md5_url}`);
+  const job = baseJob(item, now, {
+    kind: "http",
+    target,
+    bytes: file.bytes ?? 0,
+    commands,
+    argv: [],
+    url: file.url,
+    filename: file.name,
+    sha256_url: file.sha256_url,
+    md5_url: file.md5_url,
+    suffix: file.name,
+  });
+  if (file.bytes == null) job.bytes_expected = null;
+  queue.jobs.push(job);
+  return job;
+}
+
 export function rsyncPlatformError(platform: string): string | null {
   if (platform !== "win32") return null;
   return "rsync is not included with Windows. Use WSL for this job. The Kiwix Gutenberg ZIM is the HTTP download.";

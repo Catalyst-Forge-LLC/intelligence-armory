@@ -3,6 +3,8 @@ import { loadArmory, readLocal, readQueue } from "./armory.js";
 import { diffCatalog, mergeCatalog, readCatalog } from "./catalog.js";
 import { readJson, writeJson } from "./jsonfile.js";
 import { findItem, fitReport, makePlan } from "./plan.js";
+import { FRESHNESS_PACKS_FILE, type FreshnessHit, type FreshnessReport } from "./freshness.js";
+import { licenseWarnings } from "./licenses.js";
 import { addPackJobs, makePackPlan, measurePackHoldings, openPacks, PACK_TIERS, packDownloadFiles, parsePackTier, selectPacks } from "./packs.js";
 import {
   addCatalogJob,
@@ -237,7 +239,15 @@ async function dispatch(root: string, method: string, pathname: string, search: 
     const queue = liveQueue(root) ?? await readQueue(root);
     const measured = await measurePackHoldings(root, packs.items, queue.jobs);
     const verified = await lastPackVerify(root);
-    const items = measured.map((item) => ({ ...item, status: item.status as string, verify: verifyView(verified.get(item.id)) }));
+    const freshness = await lastFreshness(root);
+    const freshRows = new Map((freshness?.online ? freshness.items : []).map((row) => [row.id, row]));
+    const items = measured.map((item) => ({
+      ...item,
+      status: item.status as string,
+      verify: verifyView(verified.get(item.id)),
+      limits: licenseWarnings(item.license.id),
+      freshness: freshnessView(freshRows.get(item.id)),
+    }));
     const seen = new Set(items.map((item) => item.id));
     for (const row of verified.values()) {
       if (seen.has(row.id)) continue;
@@ -255,6 +265,8 @@ async function dispatch(root: string, method: string, pathname: string, search: 
         snapshot: catalog.snapshot,
         targets: [row.path],
         verify: verifyView(row),
+        limits: licenseWarnings(catalog.license.id),
+        freshness: freshnessView(freshRows.get(catalog.id)),
       });
     }
     const bytes = items.reduce((sum, item) => sum + item.bytes_on_disk, 0);
@@ -268,6 +280,9 @@ async function dispatch(root: string, method: string, pathname: string, search: 
           present: items.filter((item) => item.status === "present").length,
           partial: items.filter((item) => item.status === "partial").length,
         },
+        freshness: freshness
+          ? { checked_at: freshness.checked_at, online: freshness.online, offline_reason: freshness.offline_reason }
+          : null,
       },
     };
   }
@@ -458,6 +473,23 @@ async function lastPackVerify(root: string): Promise<Map<string, PackVerify>> {
   const last = await readOptional<{ packs?: PackVerify[] }>(path.join(root, "logs", "verify-last.json"));
   const rows = Array.isArray(last?.packs) ? last.packs : [];
   return new Map(rows.filter((row) => row && typeof row.id === "string").map((row) => [row.id, row]));
+}
+
+async function lastFreshness(root: string): Promise<FreshnessReport | null> {
+  const saved = await readOptional<FreshnessReport>(path.join(root, FRESHNESS_PACKS_FILE));
+  if (!saved || saved.schema !== "ia.freshness/1" || !Array.isArray(saved.items)) return null;
+  return saved;
+}
+
+function freshnessView(row: FreshnessHit | undefined): { status: string; upstream: string | null; age_days: number | null; delta_bytes: number | null; detail: string } | null {
+  if (!row || row.status === "current") return null;
+  return {
+    status: row.status,
+    upstream: row.upstream,
+    age_days: row.age_days,
+    delta_bytes: row.delta_bytes,
+    detail: row.detail,
+  };
 }
 
 function verifyView(row: PackVerify | undefined): { status: string; detail: string; trust: string } | null {

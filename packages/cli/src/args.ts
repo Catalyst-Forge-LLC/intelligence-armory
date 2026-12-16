@@ -22,6 +22,9 @@ const BOOL_FLAGS = new Set([
   "replan",
   "smoke",
   "full-stick",
+  "write",
+  "all",
+  "usb",
 ]);
 
 export interface ParsedArgs {

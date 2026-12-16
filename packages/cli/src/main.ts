@@ -77,6 +77,7 @@ import {
 } from "@ia/core";
 import { flagString, parseArgs } from "./args.js";
 import { runCheck, runImport, runSetup } from "./first-run.js";
+import { runLicenses, runOutdated, runPacksOutdated } from "./reports.js";
 import { startServer, webDist } from "./serve.js";
 import { runMapsCommand } from "./maps-cmd.js";
 import { runUsbCommand } from "./usb.js";
@@ -94,8 +95,11 @@ const HELP = `Intelligence Armory (ia) — local archive for open weights.
   ia packs list [--tier K0] [--json]
   ia packs plan --tier K0 [--budget 8tb] [--json]
   ia packs queue --tier K0 | <id> [--dry-run] [--json]
+  ia packs outdated [--queue] [--json]
   ia packs import <path>
   ia packs sync --file feed.json [--sig file] [--public-key file] [--accept]
+  ia outdated [--all] [--json]
+  ia licenses [--tier K1 | --from-plan | --usb | --all] [--write] [--json]
   ia check <file>
   ia queue add <id> | ia queue add --from-plan
   ia queue status --json
@@ -126,6 +130,8 @@ const HELP = `Intelligence Armory (ia) — local archive for open weights.
   ia mcp
 
 Scans, plans, and verifies work offline. Only queue start downloads.
+ia packs outdated and ia outdated are the commands that contact upstream.
+ia licenses does not. --write adds NOTICE and ATTRIBUTION in the armory.
 ia run launches an archived llama-server or the archive Ollama on 127.0.0.1.
 It does not chat and it does not bind any other host.
 Downloads are written only inside the armory root. Nothing is deleted.
@@ -226,6 +232,14 @@ async function run(command: string, args: string[], flags: Record<string, string
   }
   if (command === "packs") {
     await packsCommand(root, args[0] ?? "list", args.slice(1), flags, json);
+    return;
+  }
+  if (command === "outdated") {
+    await runOutdated(root, flags, json);
+    return;
+  }
+  if (command === "licenses") {
+    await runLicenses(root, flags, json);
     return;
   }
   if (command === "queue") {
@@ -488,7 +502,11 @@ async function packsCommand(root: string, sub: string, args: string[], flags: Re
     await packsSyncCommand(root, sub, opened.packs, flags, json);
     return;
   }
-  throw new Error("ia packs expects list, plan, queue, import, diff, or sync");
+  if (sub === "outdated") {
+    await runPacksOutdated(root, flags, json);
+    return;
+  }
+  throw new Error("ia packs expects list, plan, queue, outdated, import, diff, or sync");
 }
 
 async function buildPackPlan(root: string, packs: Awaited<ReturnType<typeof openPacks>>["packs"], tier: ReturnType<typeof parsePackTier>, flags: Record<string, string | boolean>): Promise<PackPlanFile> {

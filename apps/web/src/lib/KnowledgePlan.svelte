@@ -1,7 +1,7 @@
 <script lang="ts">
   import { api } from "$lib/api";
   import CopyText from "$lib/CopyText.svelte";
-  import { formatBytes } from "$lib/format";
+  import { formatBytes, licenseLimitFlags } from "$lib/format";
 
   let { budgetBytes, modelBytes }: { budgetBytes: number; modelBytes: number } = $props();
 
@@ -368,7 +368,10 @@
                 <div>{row.item.name}</div>
                 <CopyText text={row.item.id} label="Copy pack id" />
                 <div class="flags">
-                  <span class="flag" class:warn={row.item.license.review}>{row.item.license.id}</span>
+                  <span class="flag" class:warn={row.item.license.review || licenseLimitFlags(row.item.license.id).length > 0}>{row.item.license.id}</span>
+                  {#each licenseLimitFlags(row.item.license.id) as limit}
+                    <span class="flag warn">{limit}</span>
+                  {/each}
                   {#if row.item.license.review}<span class="flag warn">review</span>{/if}
                   {#if row.item.bytes_estimated}<span class="flag">estimate</span>{/if}
                   {#if row.item.source.gated}<span class="flag warn">gated</span>{/if}

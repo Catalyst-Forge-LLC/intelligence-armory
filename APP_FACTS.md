@@ -19,7 +19,7 @@ Reads `inventory.json` via `GET /api/inventory`. Shows unique bytes, the logical
 
 Flags are shown as written: duplicates, format overlaps, cloud proxies, broken symlinks, datasets. Unreadable paths are listed with their error code and are not shown as 0 bytes.
 
-A Knowledge section lists packs already under `knowledge/`, from `GET /api/packs/held`. Each row shows the size on disk, the catalog size, and the license id. Packs with `license.review` are badged, including iFixit (`cc-by-nc-sa-4.0`). When `logs/verify-last.json` has a `packs` row for that id, the status is that verify status (`verified`, `trust_on_first_download`, `changed`, `missing`, `partial`, `unverified`). The list does not hash the files again. A pack that is only queued still shows queued, downloading, paused, or failed. The scan button reloads the list. It does not move files.
+A Knowledge section lists packs already under `knowledge/`, from `GET /api/packs/held`. Each row shows the size on disk, the catalog size, and the license id. Non-commercial, no-derivatives, share-alike, and use-restriction licenses are badged. Packs with `license.review` are badged. iFixit is `cc-by-nc-sa-3.0` (non-commercial, share-alike). When `logs/freshness-packs.json` is an online check, a pack it marks outdated shows an update badge. The page does not contact upstream. When `logs/verify-last.json` has a `packs` row for that id, the status is that verify status (`verified`, `trust_on_first_download`, `changed`, `missing`, `partial`, `unverified`). The list does not hash the files again. A pack that is only queued still shows queued, downloading, paused, or failed. The scan button reloads the list. It does not move files.
 
 `POST /api/scan` scans `armory.json` `roots.scan` and rewrites `inventory.json`. It does not modify the stores.
 
@@ -35,7 +35,7 @@ Deferred rows stay in the table with their reason. Badges: gated, license review
 
 Tier buttons K0 Pocket, K1 Practical, K2 Deep, and K3 Archive. Each tier includes the one below it. Sizes on the buttons are the full tier, before the disk budget cuts anything. None clears the selection. Checking or unchecking a pack switches to that explicit list.
 
-The combined bar is the model plan plus the knowledge selection, drawn against the same disk budget. It also shows free space on the armory volume and the reserve. K3 plus the 128 GB Practical model plan fits an 8 TB budget. License ids are badged on every pack. `license.review` is flagged. iFixit is `cc-by-nc-sa-4.0` and needs review.
+The combined bar is the model plan plus the knowledge selection, drawn against the same disk budget. It also shows free space on the armory volume and the reserve. K3 plus the 128 GB Practical model plan fits an 8 TB budget. License ids are badged on every pack. `license.review` is flagged. iFixit is `cc-by-nc-sa-3.0` and is badged non-commercial and share-alike.
 
 Queue knowledge calls `POST /api/packs/queue` with the tier or the explicit ids. The server refuses when the bytes still to download, plus `budget.reserve_bytes`, are larger than the free space it can see. The button does not download. Start stays on the Queue page and still requires confirm. Jobs land in `queue.json` with `pack_id` set, and the queue shows that id.
 
