@@ -11,6 +11,8 @@ export * from "./download.js";
 export * from "./verify.js";
 export * from "./script.js";
 export * from "./queue.js";
+export * from "./run.js";
+export * from "./endpoints.js";
 export * from "./armory.js";
 export * from "./api.js";
 export * from "./mcp.js";

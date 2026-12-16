@@ -334,6 +334,11 @@ td.num, .mono { font-family: var(--mono); font-variant-numeric: tabular-nums; }
 .runtimes col.c-name { width: 30%; }
 .runtimes col.c-kind { width: 7rem; }
 .runtimes col.c-size { width: 8rem; }
+.endpoints { margin: 0 0 16px; }
+.endpoints .controls { margin: 12px 0; }
+.endpoints-table col.c-name { width: 28%; }
+.endpoints-table col.c-state { width: 8.5rem; }
+.endpoints-table col.c-act { width: 7.5rem; }
 
 .jobs { table-layout: fixed; }
 .jobs col.c-job { width: 26rem; }

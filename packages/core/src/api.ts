@@ -16,6 +16,8 @@ import {
   persistLiveQueue,
   resumeQueue,
 } from "./queue.js";
+import { addEndpoint, listEndpoints, removeEndpoint } from "./endpoints.js";
+import { listRuns, startRun, stopRuns } from "./run.js";
 import { filterInventory, scan } from "./scan.js";
 import { exportScript } from "./script.js";
 import type { ArmoryConfig, InventoryFile, MastersMode, PlanFile, PresetId, QueueFile, SortMode, VerifyReport } from "./types.js";
@@ -160,6 +162,55 @@ async function dispatch(root: string, method: string, pathname: string, search: 
     }
     const report = await verifyArmory(root);
     return { status: 200, body: report };
+  }
+  if (method === "GET" && pathname === "/api/runs") {
+    return { status: 200, body: await listRuns(root) };
+  }
+  if (method === "POST" && pathname === "/api/runs/start") {
+    const body = asRecord(payload);
+    const catalogId = body.catalog_id != null ? String(body.catalog_id).trim() : "";
+    if (!catalogId) return { status: 400, body: { error: "pass catalog_id" } };
+    const started = await startRun(root, {
+      catalogId,
+      runtime: body.runtime != null ? String(body.runtime) : undefined,
+      alias: body.alias != null ? String(body.alias) : undefined,
+      port: body.port != null ? Number(body.port) : undefined,
+      file: body.file != null ? String(body.file) : undefined,
+      dryRun: body.dry_run === true,
+      wait: false,
+    });
+    if (body.dry_run === true) return { status: 200, body: started };
+    const state = "state" in started ? started.state : "starting";
+    return { status: state === "running" ? 200 : 202, body: started };
+  }
+  if (method === "POST" && pathname === "/api/runs/stop") {
+    const body = asRecord(payload);
+    const id = body.id != null ? String(body.id).trim() : "";
+    return { status: 200, body: await stopRuns(root, id || undefined) };
+  }
+  if (method === "GET" && pathname === "/api/endpoints") {
+    return { status: 200, body: await listEndpoints(root) };
+  }
+  if (method === "POST" && pathname === "/api/endpoints/add") {
+    const body = asRecord(payload);
+    const name = body.name != null ? String(body.name) : "";
+    const url = body.url != null ? String(body.url) : "";
+    if (!name || !url) return { status: 400, body: { error: "pass name and url" } };
+    const added = await addEndpoint(root, {
+      name,
+      url,
+      model: body.model != null ? String(body.model) : undefined,
+      backend: body.backend != null ? String(body.backend) : undefined,
+      kind: body.kind != null ? String(body.kind) : undefined,
+    });
+    return { status: 200, body: { added, ...(await listEndpoints(root)) } };
+  }
+  if (method === "POST" && pathname === "/api/endpoints/remove") {
+    const body = asRecord(payload);
+    const name = body.name != null ? String(body.name).trim() : "";
+    if (!name) return { status: 400, body: { error: "pass name" } };
+    const removed = await removeEndpoint(root, name);
+    return { status: 200, body: { removed, ...(await listEndpoints(root)) } };
   }
   if (method === "GET" && pathname === "/api/script") {
     const shell = search.get("shell") === "pwsh" ? "pwsh" : "bash";

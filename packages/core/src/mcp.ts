@@ -8,6 +8,7 @@ import { addCatalogJob, addFromPlan, dryRun, liveQueue, persistLiveQueue, queueS
 import { filterInventory, scan } from "./scan.js";
 import type { InventoryFile, MastersMode, PresetId, SortMode } from "./types.js";
 import { parseBytes } from "./units.js";
+import { listEndpoints } from "./endpoints.js";
 import { verifyArmory } from "./verify.js";
 
 export const MCP_TOOLS = [
@@ -71,6 +72,11 @@ export const MCP_TOOLS = [
     name: "ia_verify",
     description: "Re-hash the armory against manifests/SHA256SUMS.",
     inputSchema: { type: "object", properties: {} },
+  },
+  {
+    name: "ia_endpoints",
+    description: "List loopback runs and registered OpenAI-compatible endpoints, including an ollanet config fragment. Does not start or stop anything.",
+    inputSchema: { type: "object", properties: {}, additionalProperties: false },
   },
 ] as const;
 
@@ -170,6 +176,7 @@ async function dispatchTool(root: string, name: string, args: Record<string, unk
   }
   if (name === "ia_queue_status") return queueStatus(liveQueue(root) ?? await readQueue(root));
   if (name === "ia_verify") return verifyArmory(root);
+  if (name === "ia_endpoints") return listEndpoints(root);
   throw new Error(`Unknown MCP tool ${name}`);
 }
 

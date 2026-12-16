@@ -5,7 +5,7 @@ import { emptyLocalPacks, loadBundledPacks } from "./packs.js";
 import { nowIso, readJson, writeJson } from "./jsonfile.js";
 import { forward } from "./paths.js";
 import type { ArmoryConfig, InventoryFile, LocalCatalog, PlanFile, QueueFile } from "./types.js";
-import { ARMORY_SCHEMA } from "./types.js";
+import { ARMORY_SCHEMA, ENDPOINTS_SCHEMA, RUNS_SCHEMA } from "./types.js";
 import { emptyQueue } from "./queue.js";
 
 const DIRS = [
@@ -72,6 +72,8 @@ export async function initArmory(root: string, opts: { scanRoots?: string[]; for
   await writeJson(path.join(resolved, "inventory.json"), emptyInventory(config.roots.scan));
   await writeJson(path.join(resolved, "plan.json"), emptyPlan(resolved, config));
   await writeJson(path.join(resolved, "queue.json"), emptyQueue());
+  await writeJson(path.join(resolved, "runs.json"), { schema: RUNS_SCHEMA, runs: [] });
+  await writeJson(path.join(resolved, "endpoints.json"), { schema: ENDPOINTS_SCHEMA, endpoints: [] });
   await writeFile(path.join(resolved, "manifests", "SHA256SUMS"), "", "utf8");
   return config;
 }

@@ -4,7 +4,7 @@
 
 Intelligence Armory (`ia`) is a local, offline-first tool for keeping a personal archive of open-weights models, the runtimes that run them, and the offline knowledge packs that sit beside them. It answers four questions from plain files on disk: what is already here, what is worth keeping for this machine, did the bytes arrive intact, and can the stack still be installed if the upstream disappears.
 
-It does not host models, run chat, fine-tune, quantize, or delete anything it finds. Duplicate cleanup is reported. Downloads go only into the armory root, and only when you ask.
+It does not run chat, fine-tune, quantize, or delete anything it finds. `ia run` launches an archived llama-server or the archive Ollama on loopback and records the endpoint. It is not an inference engine. Duplicate cleanup is reported. Downloads go only into the armory root, and only when you ask.
 
 ## Layout
 
@@ -19,6 +19,8 @@ plan.json              current selection
 queue.json             download jobs
 packs.json             knowledge packs (ia.packs/1), separate from the model catalog
 packs.local.json       your pack overrides; sync never overwrites this
+runs.json              llama-server and archive Ollama processes ia has launched
+endpoints.json         remote OpenAI-compatible servers you registered
 weights/hf/<org>/<repo>/
 weights/ollama/        archive Ollama store, not your daily one
 weights/loose/
@@ -88,6 +90,11 @@ ia queue add hf:openai/gpt-oss-120b
 ia queue start --dry-run
 ia queue start
 ia verify --json
+ia run hf:unsloth/Qwen4-35B-A3B-GGUF --alias qwen4 --dry-run
+ia run --list
+ia run --stop
+ia endpoints add sam-macbook http://sams-macbook-pro:8000/v1 --model qwen4 --kind omlx
+ia endpoints --json
 ia serve --host 127.0.0.1 --port 7788
 ia mcp
 ```
@@ -133,6 +140,20 @@ The scanner never renames, moves, or deletes.
 HTTP downloads resume from a `.partial` file. Gated repos fail preflight until `HF_TOKEN` is set. A target path that escapes the armory root is rejected.
 
 `ia verify` re-hashes `manifests/SHA256SUMS` and writes `logs/verify-last.json`. `ia init` starts that manifest empty. `ia verify --baseline` records checksums for the files currently under `weights/` and `runtimes/`.
+
+## Run
+
+`ia run <catalog-id>` starts a model the catalog already maps to a runtime. The model's `runtimes` field decides. `llama.cpp` runs `llama-server` from `runtimes/bin/llama.cpp` (the `git:ggml-org/llama.cpp:bin` release, extracted for this machine). `ollama` runs the `ollama` binary from `runtimes/bin/ollama` (the `git:ollama/ollama:bin` archive), with `OLLAMA_HOST=127.0.0.1:11435` and `OLLAMA_MODELS` pointed at `weights/ollama`. A binary on `PATH` is not used. The bind is `127.0.0.1` only.
+
+`--dry-run` prints the argv, the environment ia sets, the armory-relative binary path, and which files were checked. It does not spawn. The process also inherits the current environment; secrets are not copied into `runs.json`.
+
+The runtime binary is re-hashed against `manifests/SHA256SUMS`. Weight files at or under 64 MB are re-hashed. Larger weights must already have a checksum row and the size must match. `ia verify` re-hashes those. A missing file is `not downloaded`. A file with no checksum, a size mismatch, or a bad hash is `not verified`. Extract the release archive for this OS; a `.zip` in `runtimes/bin/` is not a binary.
+
+`ia run --list` reads `runs.json` and marks a dead pid as `exited`. `ia run --stop` stops every running process. `ia run --stop <id>` stops one, by run id or catalog id.
+
+## Endpoints
+
+`ia endpoints --json` lists OpenAI-compatible bases (`…/v1`) for running local processes and for servers you registered. `ia endpoints add sam-macbook http://sams-macbook-pro:8000/v1 --model qwen4 --kind omlx` records Sam's MacBook oMLX server. oMLX, llama-server, vLLM, and LM Studio are `backend: "openai"` in the `ollanet` object, which is the shape [ollanet](https://github.com/Catalyst-Forge-LLC/ollanet) stores under `config.hosts` (`name`, `host`, `port`, `backend`). Aliases match ollanet's alias map (`machine` + `model`) and skip names that contain a colon. ollanet does not read `endpoints.json`; paste `ollanet.hosts` and `ollanet.aliases` into its config. Archive Ollama is `backend: "ollama"` on port 11435, and its `url` is still the OpenAI `/v1` base. A `runs.json` row with `kind` `kiwix` is listed and left out of `ollanet.hosts`.
 
 ## Catalog
 
