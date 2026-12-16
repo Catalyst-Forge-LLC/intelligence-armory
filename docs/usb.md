@@ -9,7 +9,7 @@ ia usb update
 ia usb write --device /dev/sdX --confirm
 ```
 
-`ia usb plan` writes `usb-recipe.json` (`ia.usb.recipe/1`). `ia usb build` reads that file and writes `usb/ia-live.img` or `usb/ia-live.iso`, a sibling `.sha256`, and `usb-build.json`. The recipe is the input that makes a later build the same selection. The `.sha256` is the hash of the image you burn. Two Debian rootfs builds are not promised to be byte-identical; Debian's archive moves.
+`ia usb plan` writes `usb-recipe.json` (`ia.usb.recipe/1`). `ia bag` uses that same planner and can copy the selection into a folder; `ia usb build --bag <dir>` then reads the copy. See [bag.md](bag.md). `ia usb build` reads the recipe and writes `usb/ia-live.img` or `usb/ia-live.iso`, a sibling `.sha256`, and `usb-build.json`. The recipe is the input that makes a later build the same selection. The `.sha256` is the hash of the image you burn. Two Debian rootfs builds are not promised to be byte-identical; Debian's archive moves.
 
 ## What was chosen
 

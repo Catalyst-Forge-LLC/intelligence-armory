@@ -7,7 +7,7 @@ import { readLocal } from "./armory.js";
 import { mergeCatalog, readCatalog } from "./catalog.js";
 import { hashFile } from "./download.js";
 import { nowIso, writeJson } from "./jsonfile.js";
-import { buildLicenseReport, subjectFromCatalog, subjectFromPack, writeLicenseFiles, type LicenseSubject } from "./licenses.js";
+import { licenseReportForRecipe, writeLicenseFiles } from "./licenses.js";
 import { openPacks } from "./packs.js";
 import { insideRoot, relForward } from "./paths.js";
 import {
@@ -509,36 +509,7 @@ async function stagePayload(dir: string, resolved: ResolvedPayload, recipe: UsbR
 async function writeUsbNotices(root: string, recipe: UsbRecipe, dir: string): Promise<void> {
   const catalog = mergeCatalog(await readCatalog(path.join(root, "catalog.json")), await readLocal(root));
   const packs = (await openPacks(root)).packs;
-  const subjects: LicenseSubject[] = [];
-  for (const model of recipe.models) {
-    const item = catalog.items.find((row) => row.id === model.id);
-    subjects.push(item ? subjectFromCatalog(item) : {
-      kind: "model",
-      id: model.id,
-      name: model.name,
-      license_id: "unknown",
-      review: true,
-      attribution: "",
-      bytes: model.bytes,
-      source_url: "",
-      snapshot: null,
-    });
-  }
-  for (const pack of recipe.packs) {
-    const item = packs.items.find((row) => row.id === pack.id);
-    subjects.push(item ? subjectFromPack(item) : {
-      kind: "pack",
-      id: pack.id,
-      name: pack.name,
-      license_id: "unknown",
-      review: true,
-      attribution: "",
-      bytes: pack.bytes,
-      source_url: "",
-      snapshot: null,
-    });
-  }
-  const report = buildLicenseReport(subjects, `usb ${recipe.stick}`, recipe.created_at);
+  const report = licenseReportForRecipe(catalog, packs, recipe);
   await writeLicenseFiles(dir, report);
   await writeLicenseFiles(root, report);
 }
@@ -592,6 +563,11 @@ export interface BuildOptions {
   /** When set, a previous build can be updated instead of reassembled. */
   previous?: UsbBuildRecord | null;
   action?: UpdateAction;
+  /**
+   * Directory whose layout matches the armory paths in the recipe.
+   * `ia bag` writes that layout. The image is still written under `root`.
+   */
+  payloadRoot?: string;
 }
 
 export async function buildUsb(opts: BuildOptions): Promise<{ record: UsbBuildRecord; text: string }> {
@@ -601,7 +577,7 @@ export async function buildUsb(opts: BuildOptions): Promise<{ record: UsbBuildRe
   if (missing.length && !opts.dryRun) {
     throw new Error(hostBuildHint(process.platform, missing) ?? `Missing tools: ${missing.join(", ")}`);
   }
-  const resolved = await resolvePayload(opts.root, recipe);
+  const resolved = await resolvePayload(opts.payloadRoot ?? opts.root, recipe);
   const image = outputPath(opts.root, recipe, opts.output);
   const lines = [
     `base ${recipe.base.id}`,

@@ -3,6 +3,7 @@ import path from "node:path";
 import {
   buildLicenseReport,
   checkCatalog,
+  licenseReportForRecipe,
   checkPacks,
   FRESHNESS_CATALOG_FILE,
   FRESHNESS_PACKS_FILE,
@@ -23,6 +24,7 @@ import {
   readQueue,
   readUsbRecipe,
   subjectFromCatalog,
+  subjectsForRecipe,
   subjectFromPack,
   writeJson,
   writeLicenseFiles,
@@ -41,9 +43,9 @@ import { flagString } from "./args.js";
 
 export async function runLicenses(root: string, flags: Record<string, string | boolean>, json: boolean): Promise<void> {
   const scope = licenseScope(flags);
-  const subjects = await subjectsFor(root, scope, flags);
-  const label = scopeLabel(scope, flags);
-  const report = buildLicenseReport(subjects, label);
+  const report = scope === "usb"
+    ? await usbLicenseReport(root)
+    : buildLicenseReport(await subjectsFor(root, scope, flags), scopeLabel(scope, flags));
   const wrote = flags.write === true ? await writeLicenseFiles(root, report) : [];
   const text = formatLicenseReport(report) + (wrote.length ? `Wrote ${wrote.join(" and ")} in ${root}\n` : "");
   emit(json, wrote.length ? { ...report, wrote } : report, text);
@@ -82,6 +84,7 @@ function licenseScope(flags: Record<string, string | boolean>): Scope {
 
 function scopeLabel(scope: Scope, flags: Record<string, string | boolean>): string {
   if (scope === "all") return "full catalog";
+  // USB notices are licenseReportForRecipe, scoped `usb <stick>` at the recipe timestamp.
   if (scope === "usb") return "usb recipe";
   if (scope === "plan") {
     const tier = flagString(flags, "tier");
@@ -96,21 +99,7 @@ async function subjectsFor(root: string, scope: Scope, flags: Record<string, str
   if (scope === "all") {
     return [...opened.packs.items.map(subjectFromPack), ...catalog.items.map(subjectFromCatalog)];
   }
-  if (scope === "usb") {
-    const recipe = await readUsbRecipe(root);
-    const subjects: LicenseSubject[] = [];
-    for (const model of recipe.models) {
-      const item = catalog.items.find((row) => row.id === model.id);
-      if (item) subjects.push(subjectFromCatalog(item));
-      else subjects.push(unknownSubject("model", model.id, model.name, model.bytes));
-    }
-    for (const pack of recipe.packs) {
-      const item = opened.packs.items.find((row) => row.id === pack.id);
-      if (item) subjects.push(subjectFromPack(item));
-      else subjects.push(unknownSubject("pack", pack.id, pack.name, pack.bytes));
-    }
-    return subjects;
-  }
+  if (scope === "usb") return subjectsForRecipe(catalog, opened.packs, await readUsbRecipe(root));
   if (scope === "plan") {
     const subjects: LicenseSubject[] = [];
     const tier = flagString(flags, "tier");
@@ -230,8 +219,10 @@ function freshnessText(report: FreshnessReport, wrote: boolean, queued: number):
   return `${lines.join("\n")}\n`;
 }
 
-function unknownSubject(kind: "model" | "pack", id: string, name: string, bytes: number): LicenseSubject {
-  return { kind, id, name, license_id: "unknown", review: true, attribution: "", bytes, source_url: "", snapshot: null };
+async function usbLicenseReport(root: string): Promise<LicenseReport> {
+  const catalog = mergeCatalog(await readCatalog(path.join(root, "catalog.json")), await readLocal(root));
+  const opened = await openPacks(root);
+  return licenseReportForRecipe(catalog, opened.packs, await readUsbRecipe(root));
 }
 
 function emit(json: boolean, value: unknown, text: string): void {

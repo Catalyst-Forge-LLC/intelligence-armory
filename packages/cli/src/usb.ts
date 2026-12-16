@@ -11,6 +11,7 @@ import {
   planUsb,
   readCatalog,
   readLocal,
+  readBag,
   readUsbBuild,
   readUsbRecipe,
   writeImage,
@@ -24,8 +25,8 @@ import { flagString } from "./args.js";
 const HELP = `ia usb plan --stick 16gb|32gb|64gb [--ram 32] [--runtime llama.cpp|ollama]
             [--base debian-live|mint-xfce|payload] [--packs K0|off] [--models 2]
             [--model id] [--model-file path] [--format auto|img|iso] [--full-stick]
-ia usb build [--dry-run] [--smoke] [--output file]
-ia usb update [--replan] [--smoke]
+ia usb build [--dry-run] [--smoke] [--output file] [--bag dir]
+ia usb update [--replan] [--smoke] [--bag dir]
 ia usb write --device /dev/sdX --confirm
 
 plan writes usb-recipe.json. build writes the image, a .sha256 file, and usb-build.json.
@@ -68,15 +69,25 @@ async function planCommand(root: string, flags: Record<string, string | boolean>
 
 async function buildCommand(root: string, flags: Record<string, string | boolean>, json: boolean, update: boolean): Promise<number> {
   if (!update && flags.replan === true) throw new Error("ia usb build does not replan. Use ia usb update --replan.");
-  let recipe;
-  try {
-    recipe = await readUsbRecipe(root);
-  } catch {
-    throw new Error("No usb-recipe.json. Run ia usb plan first.");
+  const bagDir = flagString(flags, "bag");
+  if (bagDir && flags.replan === true) {
+    throw new Error("ia usb update --replan cannot run with --bag. The bag is the selection. Run ia bag again.");
   }
-  if (update && flags.replan === true) {
-    recipe = await makeRecipe(root, flagsFromRecipe(recipe, flags));
-    await writeJson(path.join(root, "usb-recipe.json"), recipe);
+  let recipe;
+  let payloadRoot: string | undefined;
+  if (bagDir) {
+    payloadRoot = path.resolve(bagDir);
+    recipe = (await readBag(payloadRoot)).recipe;
+  } else {
+    try {
+      recipe = await readUsbRecipe(root);
+    } catch {
+      throw new Error("No usb-recipe.json. Run ia usb plan first, or pass --bag <dir>.");
+    }
+    if (update && flags.replan === true) {
+      recipe = await makeRecipe(root, flagsFromRecipe(recipe, flags));
+      await writeJson(path.join(root, "usb-recipe.json"), recipe);
+    }
   }
   const built = await buildUsb({
     root,
@@ -85,6 +96,7 @@ async function buildCommand(root: string, flags: Record<string, string | boolean
     dryRun: flags["dry-run"] === true,
     output: flagString(flags, "output"),
     previous: update ? await readUsbBuild(root) : null,
+    payloadRoot,
   });
   emit(json, built.record, built.text);
   return 0;

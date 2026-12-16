@@ -79,6 +79,7 @@ import { flagString, parseArgs } from "./args.js";
 import { runCheck, runImport, runSetup } from "./first-run.js";
 import { runLicenses, runOutdated, runPacksOutdated } from "./reports.js";
 import { startServer, webDist } from "./serve.js";
+import { runBagCommand } from "./bag.js";
 import { runMapsCommand } from "./maps-cmd.js";
 import { runUsbCommand } from "./usb.js";
 
@@ -122,8 +123,11 @@ const HELP = `Intelligence Armory (ia) — local archive for open weights.
   ia endpoints add <name> <url> [--model name] [--kind omlx] [--backend openai|ollama]
   ia endpoints remove <name>
   ia export-script --shell bash|pwsh
+  ia bag plan --tier K0 [--stick 16gb|32gb|64gb | --budget 500mb]
+  ia bag --tier K0 --to <dir> [--stick 64gb | --budget 500mb] [--packs off] [--model-file path]
+  ia bag verify --to <dir>
   ia usb plan --stick 16gb|32gb|64gb [--ram 32] [--runtime llama.cpp|ollama] [--base debian-live|mint-xfce|payload] [--packs K0|off]
-  ia usb build [--dry-run] [--smoke]
+  ia usb build [--dry-run] [--smoke] [--bag dir]
   ia usb update [--replan]
   ia usb write --device /dev/sdX --confirm
   ia serve --host 127.0.0.1 --port 7788 [--api-only]
@@ -132,6 +136,7 @@ const HELP = `Intelligence Armory (ia) — local archive for open weights.
 Scans, plans, and verifies work offline. Only queue start downloads.
 ia packs outdated and ia outdated are the commands that contact upstream.
 ia licenses does not. --write adds NOTICE and ATTRIBUTION in the armory.
+ia bag --to copies a selection into that directory. It does not delete.
 ia run launches an archived llama-server or the archive Ollama on 127.0.0.1.
 It does not chat and it does not bind any other host.
 Downloads are written only inside the armory root. Nothing is deleted.
@@ -174,6 +179,11 @@ async function run(command: string, args: string[], flags: Record<string, string
   }
   if (command === "setup") {
     const code = await runSetup(args, flags, json);
+    if (code) process.exitCode = code;
+    return;
+  }
+  if (command === "bag") {
+    const code = await runBagCommand(args, flags, json);
     if (code) process.exitCode = code;
     return;
   }
