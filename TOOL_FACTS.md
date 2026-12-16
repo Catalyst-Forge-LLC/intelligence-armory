@@ -203,6 +203,12 @@ ZIM packs use the running `kiwix-serve` on `127.0.0.1`. The request is `GET /sea
 
 Other packs are a keyword scan of text under the pack directory, including `.zip`, `.tar`, and `.gz`, capped at 8 MB, 400 files, and 200 hits. `keyword_truncated` is true when the cap is hit. Map packs (`pmtiles`) are not searched. Nothing is embedded.
 
+### `ia index status [--json]`
+
+### `ia index build [--pack id;id] [--embedder id] [--max-chunks n] [--port n] [--dry-run] [--rebuild] [--json]`
+
+Builds `indexes/semantic.sqlite` (`ia.index/1`). Each chunk is the lead of one article. ZIM articles are read from the file. Docs, HTML, and jsonl are read from the pack directory. Vectors come from a loopback embedding server: `llama-server --embedding` for the default `hf:Qwen/Qwen3-Embedding-0.6B-GGUF`, or Ollama when that catalog item's runtime is `ollama`. `--dry-run` prints chunk counts and a size and time estimate and does not start a server. An unchanged sha256 is `skip`. A partial pack is `resume`. `--rebuild` replaces the file. `--max-chunks` defaults to 1024. `ia search` fuses these hits with keyword and kiwix results. With no index, search does not change.
+
 ### `ia read <citation> [--json]`
 
 Reads one citation from `ia search` and returns plain text, schema `ia.read/1`, with the pack id and license when the path or `/content/<book>/` URL matches a pack. HTML is reduced to text. An http citation must be loopback, and redirects are followed only while they stay there. A file citation must be under `knowledge/`. `#entry=` selects a file inside a zip or tar. `#line=` selects one line of a jsonl file. The text is capped at 48,000 characters.
@@ -249,9 +255,10 @@ MCP stdio. Content-Length framed JSON-RPC. Tools:
 | `ia_packs` | list packs and whether each is on disk. Optional `tier`, `downloaded` | no |
 | `ia_search` | search downloaded packs. Returns citations. May start kiwix-serve on 127.0.0.1. Optional `pack`, `limit`, `start` | no |
 | `ia_read` | read one citation as text. Loopback or `knowledge/` only | no |
+| `ia_index_status` | read the semantic index. Does not embed | no |
 
 `ia_queue_start` also accepts `dry_run: true` together with `confirm: true`. `ia_endpoints` does not start or stop a runtime. `ia_search` does not download. Set `start` to false to refuse launching kiwix-serve. `ia_read` does not start a server.
 
 ## JSON shapes
 
-Catalog item, pack item, inventory entry, plan, and armory config are documented by the files themselves and by `packages/core/src/types.ts`. The schemas are `ia.catalog/1`, `ia.packs/1`, `ia.packs.local/1`, `ia.packs.plan/1`, `ia.packs.list/1`, `ia.inventory/1`, `ia.plan/1`, `ia.armory/1`, `ia.queue/1`, `ia.catalog.local/1`, `ia.verify/1`, `ia.runs/1`, `ia.endpoints/1`, `ia.search/1`, `ia.read/1`. Packs stay out of `ia.catalog/1`. A `runs.json` row with `kind` `kiwix` is listed by `ia endpoints` and left out of `ollanet.hosts`.
+Catalog item, pack item, inventory entry, plan, and armory config are documented by the files themselves and by `packages/core/src/types.ts`. The schemas are `ia.catalog/1`, `ia.packs/1`, `ia.packs.local/1`, `ia.packs.plan/1`, `ia.packs.list/1`, `ia.inventory/1`, `ia.plan/1`, `ia.armory/1`, `ia.queue/1`, `ia.catalog.local/1`, `ia.verify/1`, `ia.runs/1`, `ia.endpoints/1`, `ia.search/1`, `ia.read/1`, `ia.index/1`. Packs stay out of `ia.catalog/1`. A `runs.json` row with `kind` `kiwix` is listed by `ia endpoints` and left out of `ollanet.hosts`.

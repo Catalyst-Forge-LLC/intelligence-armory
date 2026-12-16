@@ -19,6 +19,7 @@ export * from "./endpoints.js";
 export * from "./armory.js";
 export * from "./kiwix.js";
 export * from "./search.js";
+export * from "./semantic-index.js";
 export * from "./api.js";
 export * from "./mcp.js";
 export * from "./maps.js";

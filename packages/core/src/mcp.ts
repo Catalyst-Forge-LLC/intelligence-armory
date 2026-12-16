@@ -11,6 +11,7 @@ import { parseBytes } from "./units.js";
 import { listEndpoints } from "./endpoints.js";
 import { searchMaps } from "./maps.js";
 import { listPackSummaries, readCitation, searchPacks } from "./search.js";
+import { semanticIndexStatus } from "./semantic-index.js";
 import { parseVerifyOptions, verifyArmory } from "./verify.js";
 
 export const MCP_TOOLS = [
@@ -123,6 +124,11 @@ export const MCP_TOOLS = [
       },
       required: ["query"],
     },
+  },
+  {
+    name: "ia_index_status",
+    description: "Read the semantic index: which packs are embedded, and whether a pack hash is stale. Does not embed or start a server.",
+    inputSchema: { type: "object", properties: {}, additionalProperties: false },
   },
   {
     name: "ia_read",
@@ -260,6 +266,7 @@ async function dispatchTool(root: string, name: string, args: Record<string, unk
     });
   }
   if (name === "ia_read") return readCitation(root, { citation: args.citation == null ? "" : String(args.citation) });
+  if (name === "ia_index_status") return semanticIndexStatus(root);
   throw new Error(`Unknown MCP tool ${name}`);
 }
 

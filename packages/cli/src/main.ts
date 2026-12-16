@@ -20,6 +20,8 @@ import {
   formatBytes,
   formatKiwixPlan,
   formatKiwixRuns,
+  formatIndexBuild,
+  formatIndexStatus,
   formatReadReport,
   formatSearchReport,
   isKiwixPlan,
@@ -47,8 +49,10 @@ import {
   readQueue,
   removeEndpoint,
   resumeQueue,
+  buildSemanticIndex,
   scan,
   searchPacks,
+  semanticIndexStatus,
   startKiwix,
   startQueue,
   startRun,
@@ -116,8 +120,10 @@ const HELP = `Intelligence Armory (ia) — local archive for open weights.
   ia kiwix [--port 8080] [--pack id] [--zim path] [--dry-run]
   ia kiwix --list | ia kiwix status
   ia kiwix --stop [run-id]
-  ia search <query> [--pack id;id] [--limit n] [--port n] [--no-start] [--json]
+  ia search <query> [--pack id;id] [--limit n] [--port n] [--no-start] [--no-index] [--json]
   ia read <citation> [--json]
+  ia index status [--json]
+  ia index build [--pack id;id] [--embedder id] [--max-chunks n] [--port n] [--dry-run] [--rebuild] [--json]
   ia endpoints [--json]
   ia endpoints add <name> <url> [--model name] [--kind omlx] [--backend openai|ollama]
   ia endpoints remove <name>
@@ -263,6 +269,10 @@ async function run(command: string, args: string[], flags: Record<string, string
     await searchCommand(root, args, flags, json);
     return;
   }
+  if (command === "index") {
+    await indexCommand(root, args, flags, json);
+    return;
+  }
   if (command === "read") {
     await readCommand(root, args, flags, json);
     return;
@@ -349,9 +359,31 @@ async function searchCommand(root: string, args: string[], flags: Record<string,
     packs: splitList(flagString(flags, "pack")),
     limit: limitText == null ? undefined : Number(limitText),
     start: flags["no-start"] !== true,
+    semantic: flags["no-index"] !== true,
     port: flagString(flags, "port"),
   });
   emit(json, report, formatSearchReport(report));
+}
+
+async function indexCommand(root: string, args: string[], flags: Record<string, string | boolean>, json: boolean): Promise<void> {
+  const sub = args[0] ?? "status";
+  if (sub === "status") {
+    const status = await semanticIndexStatus(root, splitList(flagString(flags, "pack")));
+    emit(json, status, formatIndexStatus(status));
+    return;
+  }
+  if (sub !== "build") throw new Error("ia index status, or ia index build");
+  const maxText = flagString(flags, "max-chunks");
+  const report = await buildSemanticIndex(root, {
+    packs: splitList(flagString(flags, "pack")),
+    embedder: flagString(flags, "embedder"),
+    maxChunks: maxText == null ? undefined : Number(maxText),
+    dryRun: flags["dry-run"] === true,
+    rebuild: flags.rebuild === true,
+    port: flagString(flags, "port"),
+    onProgress: (line) => process.stderr.write(`${line}\n`),
+  });
+  emit(json, report, formatIndexBuild(report));
 }
 
 async function readCommand(root: string, args: string[], flags: Record<string, string | boolean>, json: boolean): Promise<void> {

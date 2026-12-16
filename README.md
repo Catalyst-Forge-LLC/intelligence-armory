@@ -32,6 +32,7 @@ knowledge/doc-bundle/  official doc zips
 knowledge/dataset/     Hugging Face dataset snapshots
 knowledge/git-mirror/  source mirrors kept as knowledge, not as runtimes
 knowledge/pmtiles/     map tiles
+indexes/semantic.sqlite   optional sqlite-vec leads and citations
 knowledge/dump/        rsync mirrors and other bulk dumps
 manifests/SHA256SUMS   hash, size, relative path
 logs/
@@ -121,6 +122,8 @@ ia kiwix --port 8080
 ia kiwix --list
 ia kiwix --stop
 ```
+
+`ia index build` embeds the lead of each downloaded article into `indexes/semantic.sqlite` (sqlite-vec). The embedder is the go-bag `hf:Qwen/Qwen3-Embedding-0.6B-GGUF` via `llama-server --embedding` on `127.0.0.1:8091`, unless you pass `--embedder`. A pack is skipped when its sha256 is unchanged. A stopped build resumes. `ia index status` reports progress and a stale hash. `ia search` fuses that index with kiwix and keyword hits when the file exists, and ignores it otherwise. `--no-index` is the keyword path alone.
 
 `ia search` ranks hits across packs that are already on disk. It is not a chat window. A ZIM hit is a loopback `kiwix-serve` URL (`/search?format=xml`, one book at a time). A doc, dataset, or text hit is a path under `knowledge/`. Every hit includes the pack id and the license recorded for that pack. `--json` prints `ia.search/1`. When a ZIM is present and no Kiwix server is running, search starts `kiwix-serve` on `127.0.0.1` and records it in `runs.json`. `--no-start` only queries a server that is already up. `ia read <citation>` fetches that URL, or the file, and returns plain text (`ia.read/1`) so a caller can quote it. Citations that are not on loopback, and paths outside `knowledge/`, are refused.
 

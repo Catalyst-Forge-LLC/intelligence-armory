@@ -18,6 +18,8 @@ const BOOL_FLAGS = new Set([
   "hash",
   "no-library",
   "no-start",
+  "no-index",
+  "rebuild",
   "confirm",
   "replan",
   "smoke",
