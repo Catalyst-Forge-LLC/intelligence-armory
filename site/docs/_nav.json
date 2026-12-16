@@ -1,0 +1,33 @@
+{
+	"sections": [
+		{
+			"title": "Getting started",
+			"items": [
+				{ "id": "introduction", "title": "Introduction" },
+				{ "id": "getting-started", "title": "Getting started" }
+			]
+		},
+		{
+			"title": "The armory",
+			"items": [
+				{ "id": "models", "title": "Models and the Planner" },
+				{ "id": "packs", "title": "Knowledge packs" },
+				{ "id": "run", "title": "Run and endpoints" },
+				{ "id": "search", "title": "Search, index, and MCP" },
+				{ "id": "maps", "title": "Offline maps" }
+			]
+		},
+		{
+			"title": "Keep and carry",
+			"items": [
+				{ "id": "verify", "title": "Verify, licenses, freshness" },
+				{ "id": "bag", "title": "Go-bag" },
+				{ "id": "usb", "title": "Live USB" }
+			]
+		},
+		{
+			"title": "Credit",
+			"items": [{ "id": "credits", "title": "Credits" }]
+		}
+	]
+}

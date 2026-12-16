@@ -1,0 +1,29 @@
+# Site build check. Evergreener's CI installs site/ and runs `pnpm build`.
+# ollanet does not build its site in GitHub Actions (publish.yml is npm).
+# This workflow does not deploy. Cloudflare Pages is a separate step.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  site:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.33.4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: site/pnpm-lock.yaml
+
+      - run: pnpm --dir site install --frozen-lockfile
+
+      - run: pnpm --dir site build

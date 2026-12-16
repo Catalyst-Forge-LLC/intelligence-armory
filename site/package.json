@@ -1,0 +1,31 @@
+{
+	"name": "intelligence-armory-site",
+	"private": true,
+	"version": "0.0.1",
+	"type": "module",
+	"scripts": {
+		"docs:build": "node scripts/build-docs.mjs",
+		"dev": "pnpm docs:build && localslip claim intelligence-armory-site --port 5231 && filepress dev --host 127.0.0.1",
+		"build": "pnpm docs:build && filepress build",
+		"preview": "filepress preview",
+		"check": "filepress check",
+		"ship": "pnpm build && wrangler pages deploy build --project-name=intelligence-armory --branch main",
+		"deploy": "pnpm ship"
+	},
+	"devDependencies": {
+		"getfilepress": "^0.1.60",
+		"wrangler": "^4.28.0"
+	},
+	"pnpm": {
+		"overrides": {
+			"sharp": "0.35.4",
+			"cookie@<0.7.0": "0.7.2",
+			"js-yaml": "3.15.2"
+		},
+		"onlyBuiltDependencies": [
+			"esbuild",
+			"getfilepress",
+			"workerd"
+		]
+	}
+}
