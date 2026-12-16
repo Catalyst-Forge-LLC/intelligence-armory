@@ -74,7 +74,7 @@ export const OLLAMA_CATALOG_ID = "git:ollama/ollama:bin";
 export const OLLAMA_RUNNER_BYTES = 200_000_000;
 
 export const DEFAULT_RAM_GB = 32;
-export const DEFAULT_MAX_MODELS = 2;
+export const DEFAULT_MAX_MODELS = 3;
 /** Share of the usable bytes that models may take. Packs get the rest. */
 export const MODEL_BUDGET_RATIO = 0.7;
 
@@ -283,9 +283,19 @@ function modelPath(item: CatalogItem): string {
   return `weights/loose/${item.id.replace(/[^\w.+-]+/g, "_")}`;
 }
 
+function isGoBag(item: CatalogItem): boolean {
+  return item.category === "go-bag";
+}
+
+function isGoBagEmbedding(item: CatalogItem): boolean {
+  return isGoBag(item) && item.notes.startsWith("Embedding.");
+}
+
 function isAutoModel(item: CatalogItem, runtime: UsbRuntimeId): boolean {
-  if (item.kind !== "model" || item.cloud_proxy || item.role === "master" || !item.recommended) return false;
+  if (item.kind !== "model" || item.cloud_proxy || item.role === "master") return false;
   if (item.format !== "gguf") return false;
+  if (isGoBagEmbedding(item)) return false;
+  if (!item.recommended && !isGoBag(item)) return false;
   if (runtime === "llama.cpp") {
     return item.source.type === "hf" && item.runtimes.includes("llama.cpp");
   }
@@ -425,9 +435,15 @@ export function planUsb(input: UsbPlanInput): UsbRecipe {
     }
     auto.push(item);
   }
-  auto.sort((a, b) => chatBand(a.category) - chatBand(b.category) || a.bytes - b.bytes || (a.id < b.id ? -1 : 1));
+  auto.sort((a, b) => {
+    const bandA = isGoBag(a) ? 0 : 1;
+    const bandB = isGoBag(b) ? 0 : 1;
+    if (bandA !== bandB) return bandA - bandB;
+    if (bandA === 0) return b.bytes - a.bytes || (a.id < b.id ? -1 : 1);
+    return chatBand(a.category) - chatBand(b.category) || a.bytes - b.bytes || (a.id < b.id ? -1 : 1);
+  });
   const budgeted = applyBudget(
-    auto.map((item, index) => ({ item, index, reason: "small enough for the stick" })),
+    auto.map((item, index) => ({ item, index, reason: isGoBag(item) ? "go-bag" : "small enough for the stick" })),
     Math.max(0, modelBudget - modelBytes),
   );
   for (const row of budgeted.selected) {
@@ -438,6 +454,22 @@ export function planUsb(input: UsbPlanInput): UsbRecipe {
       continue;
     }
     deferredModels.push(refFromItem(row.item, row.reason));
+  }
+
+  if (runtime === "llama.cpp" && maxModels > 0) {
+    const embedding = input.catalog.items.find((item) => isGoBagEmbedding(item));
+    if (embedding && !selectedModels.some((row) => row.id === embedding.id) && !forcedIds.includes(embedding.id)) {
+      if (embedding.memory_gb.min > ramGb) {
+        deferredModels.push(refFromItem(embedding, `needs ${embedding.memory_gb.min} GB, above the ${ramGb} GB RAM assumption`));
+      } else if (iso && exceedsIso9660(embedding.bytes)) {
+        deferredModels.push(refFromItem(embedding, `larger than the ISO 9660 limit of ${formatBytes(ISO9660_MAX_FILE_BYTES)}; mint-xfce cannot hold this file`));
+      } else if (modelBytes + embedding.bytes <= modelBudget) {
+        selectedModels.push(refFromItem(embedding, "go-bag embedding"));
+        modelBytes += embedding.bytes;
+      } else {
+        deferredModels.push(refFromItem(embedding, "past the model budget after the chat models"));
+      }
+    }
   }
 
   if (selectedModels.length === 0) {
@@ -805,7 +837,7 @@ export function mintRemasterArgv(opts: {
 export function usbToolNames(base: UsbBaseId): string[] {
   if (base === "mint-xfce") return ["xorriso", "mksquashfs", "unsquashfs"];
   if (base === "payload") return ["mke2fs"];
-  return ["debootstrap", "parted", "mke2fs", "mkfs.vfat", "tar"];
+  return ["debootstrap", "parted", "mke2fs", "mkfs.vfat", "tar", "mcopy", "mmd", "grub-mkstandalone"];
 }
 
 export function hostBuildHint(platform: NodeJS.Platform, missing: string[]): string | null {

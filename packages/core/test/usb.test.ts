@@ -38,7 +38,7 @@ function assertFits(recipe: UsbRecipe): void {
 }
 
 describe("usb planner", () => {
-  it("keeps a 16 GB llama.cpp stick inside the budget with no catalog model", async () => {
+  it("fits three go-bag chat models on a 16 GB llama.cpp stick", async () => {
     const { catalog, packs } = await inputs();
     const recipe = planUsb({ stick: "16gb", catalog, packs, now: NOW });
     assert.equal(recipe.schema, "ia.usb.recipe/1");
@@ -47,34 +47,41 @@ describe("usb planner", () => {
     assert.equal(recipe.format, "img");
     assert.equal(recipe.bootable, true);
     assert.equal(recipe.buildable, true);
-    assert.equal(recipe.models.length, 0);
+    assert.deepEqual(recipe.models.map((model) => model.id), [
+      "hf:bartowski/Qwen2.5-7B-Instruct-GGUF",
+      "hf:Qwen/Qwen3-4B-GGUF",
+      "hf:unsloth/Phi-4-mini-instruct-GGUF",
+    ]);
+    for (const model of recipe.models) assert.ok(model.bytes < ISO9660_MAX_FILE_BYTES, model.id);
     assert.equal(recipe.packs.some((pack) => pack.id === "zim:wikipedia_en_all_mini"), false);
-    assert.ok(recipe.notes.some((note) => note.includes("No catalog model")));
     assertFits(recipe);
     const round = parseUsbRecipe(JSON.parse(JSON.stringify(recipe)));
     assert.equal(round.stick_bytes, 16_000_000_000);
   });
 
-  it("selects two small chat GGUFs on a 64 GB stick and leaves room for packs", async () => {
+  it("keeps the go-bag trio on a 64 GB stick and still leaves room for Wikipedia", async () => {
     const { catalog, packs } = await inputs();
     const recipe = planUsb({ stick: "64gb", catalog, packs, now: NOW });
     assertFits(recipe);
     assert.deepEqual(recipe.models.map((model) => model.id), [
-      "hf:unsloth/Inkling-2-Mini-GGUF",
-      "hf:unsloth/Qwen3.8-27B-GGUF",
+      "hf:bartowski/Qwen2.5-7B-Instruct-GGUF",
+      "hf:Qwen/Qwen3-4B-GGUF",
+      "hf:unsloth/Phi-4-mini-instruct-GGUF",
+      "hf:Qwen/Qwen3-Embedding-0.6B-GGUF",
     ]);
+    assert.equal(recipe.models.at(-1)?.reason, "go-bag embedding");
     assert.equal(recipe.format, "img");
-    assert.ok(recipe.oversized.some((row) => row.id === "hf:unsloth/Inkling-2-Mini-GGUF"));
     assert.equal(recipe.packs.some((pack) => pack.id === "zim:wikipedia_en_all_mini"), true);
-    assert.ok(recipe.models.length <= recipe.max_models);
+    assert.equal(recipe.models.some((model) => model.id === "hf:unsloth/Inkling-2-Mini-GGUF"), false);
   });
 
-  it("defers every catalog model that cannot fit in a Mint ISO", async () => {
+  it("keeps go-bag files that fit ISO 9660 and defers the ones that do not", async () => {
     const { catalog, packs } = await inputs();
     const recipe = planUsb({ stick: "64gb", base: "mint-xfce", catalog, packs, now: NOW });
     assert.equal(recipe.format, "iso");
     assert.equal(recipe.buildable, true);
-    assert.equal(recipe.models.length, 0);
+    assert.ok(recipe.models.some((model) => model.id === "hf:Qwen/Qwen3-4B-GGUF"));
+    assert.equal(recipe.models.some((model) => model.id === "hf:unsloth/Inkling-2-Mini-GGUF"), false);
     const wiki = recipe.deferred_packs.find((pack) => pack.id === "zim:wikipedia_en_all_mini");
     assert.match(wiki?.reason ?? "", /ISO 9660/);
     assert.ok(recipe.deferred_models.some((model) => /ISO 9660/.test(model.reason)));
@@ -102,7 +109,8 @@ describe("usb planner", () => {
       modelFiles: [{ path: "weights/loose/stories15M.gguf", bytes: 19_000_000, name: "stories15M.gguf" }],
       now: NOW,
     });
-    assert.deepEqual(recipe.models.map((model) => model.id), ["file:weights/loose/stories15M.gguf"]);
+    assert.equal(recipe.models[0]?.id, "file:weights/loose/stories15M.gguf");
+    assert.ok(recipe.models.some((model) => model.id === "hf:Qwen/Qwen3-4B-GGUF"));
     assert.equal(recipe.packs.length, 0);
     assert.throws(() => planUsb({
       stick: "16gb",
@@ -217,6 +225,12 @@ describe("usb live scripts", () => {
     assert.doesNotMatch(scripts["start.sh"], /\/dev\/sd/);
     assert.match(scriptsForTest.assemble, /IA-PAYLOAD/);
     assert.match(scriptsForTest.assemble, /grub-install/);
+    assert.match(scriptsForTest.assemble, /grub-mkstandalone/);
+    assert.match(scriptsForTest.assemble, /--modules=/);
+    assert.match(scriptsForTest.assemble, /BOOTX64.EFI/);
+    assert.match(scriptsForTest.assemble, /mcopy/);
+    assert.match(scripts["start.sh"], /--address=127\.0\.0\.1/);
+    assert.match(scripts["start.sh"], /--port=8081/);
     assert.doesNotMatch(scriptsForTest.assemble, /of=\/dev\/sd/);
     assert.match(scriptsForTest.payload, /IA-PAYLOAD/);
     assert.match(LIVE_STUB, /\/opt\/ia\/start\.sh/);

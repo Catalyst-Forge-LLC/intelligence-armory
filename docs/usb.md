@@ -32,7 +32,7 @@ The default is **debian-live**, a GPT disk image:
 
 `--base payload` writes only the ext4 payload. It does not boot.
 
-Mint stays available because a desktop and a browser are what "open the chat UI" means on a machine with a screen. It is not the default, because **every GGUF in the December 2026 catalog is larger than 4 GiB**. The smallest llama.cpp file is `hf:OS-Software/Ternary-Bonsai-2-27B-Uncensored-Heretic-GGUF` at 14.7 GB. The smallest Ollama tag is `ollama:granite4.2:8b` at 5.3 GB. Neither fits in an ISO 9660 file. UDF hybrids do not fix this: Linux mounts the ISO 9660 tree. A Mint stick can hold packs whose files are under 4 GiB, and a `--model-file` that is too. Catalog models go on the disk image.
+Mint stays available because a desktop and a browser are what "open the chat UI" means on a machine with a screen. The practical catalog's GGUFs are still too big for ISO 9660. The smallest recommended llama.cpp file is `hf:OS-Software/Ternary-Bonsai-2-27B-Uncensored-Heretic-GGUF` at 14.7 GB, and the smallest Ollama tag is `ollama:granite4.2:8b` at 5.3 GB. UDF hybrids do not fix the 4 GiB limit: Linux mounts the ISO 9660 tree. The go-bag files below are each under 4 GiB, so a Mint remaster can hold the ones the planner selects. Other catalog models go on the disk image.
 
 ## Stick math
 
@@ -46,15 +46,36 @@ Reserved before any model or pack:
 - Ollama runner: 200 MB placeholder. The catalogued release is `OllamaSetup.exe` and `Ollama.dmg` only. A Linux `ollama` binary has to be at `runtimes/bin/ollama/ollama`.
 - Slack: 5% of the stick (at least 256 MB) plus 64 MB
 
-Models may use 70% of what remains, and at most `--models` of them (default 2). Packs use `makePackPlan` on the leftover, default tier K0. The model order is small chat GGUFs first (`general-llm`, `compact`, `coding`), then other categories, then `uncensored`. That is the same fit-or-defer loop as `applyBudget`, not the 128 GB practical preset. A USB stick is a disk budget.
+Models may use 70% of what remains, and at most `--models` chat models (default 3). Go-bag chat GGUFs are filled first, largest file that still fits, up to that cap. One go-bag embedding is added after those chat models when it fits the same 70% budget. It does not take a chat slot. `--models 0` skips the embedding as well as the automatic chat fill. Other catalog models are considered only after the go-bag, small chat categories first (`general-llm`, `compact`, `coding`), then the rest, then `uncensored`. That is the same fit-or-defer loop as `applyBudget`, not the 128 GB practical preset. A USB stick is a disk budget. The go-bag entries are `recommended: false` and category `go-bag`, so the 1.81 TB Practical plan does not select them.
 
 RAM is an assumption, default 32 GB, because the stick is not the machine. A model is eligible when `memory_gb.min` is at or under `--ram`. `ia usb plan` says when nothing in the catalog fits.
 
 The image is sized to its contents unless `--full-stick` is set. A content-sized image dd'd onto a larger stick boots and leaves the rest of the stick unused. `--full-stick` allocates the planned size (the file is sparse) so a later payload is more likely to fit in the existing partition.
 
+## Go-bag models
+
+These are small chat and embedding GGUFs pinned on 2026-12-16 from Hugging Face LFS (revision and sha256 are the repo's, not a local guess). Each file is under 4 GiB. `license.review` is true when redistribution is allowed only under extra terms.
+
+| Catalog id | File | Bytes | License | Review |
+| --- | --- | --- | --- | --- |
+| `hf:Qwen/Qwen3-0.6B-GGUF` | `Qwen3-0.6B-Q8_0.gguf` | 639,446,688 | apache-2.0 | no |
+| `hf:unsloth/SmolLM2-1.7B-Instruct-GGUF` | `SmolLM2-1.7B-Instruct-Q4_K_M.gguf` | 1,055,609,504 | apache-2.0 | no |
+| `hf:unsloth/gemma-3-1b-it-GGUF` | `gemma-3-1b-it-Q4_K_M.gguf` | 806,058,272 | gemma | yes |
+| `hf:unsloth/Llama-3.2-1B-Instruct-GGUF` | `Llama-3.2-1B-Instruct-Q4_K_M.gguf` | 807,694,368 | llama3.2 | yes |
+| `hf:unsloth/Phi-4-mini-instruct-GGUF` | `Phi-4-mini-instruct-Q4_K_M.gguf` | 2,491,874,272 | mit | no |
+| `hf:Qwen/Qwen3-4B-GGUF` | `Qwen3-4B-Q4_K_M.gguf` | 2,497,280,256 | apache-2.0 | no |
+| `hf:bartowski/Qwen2.5-7B-Instruct-GGUF` | `Qwen2.5-7B-Instruct-IQ4_XS.gguf` | 4,218,473,152 | apache-2.0 | no |
+| `hf:Qwen/Qwen3-Embedding-0.6B-GGUF` | `Qwen3-Embedding-0.6B-Q8_0.gguf` | 639,150,592 | apache-2.0 | no |
+
+The official Qwen 0.6B and embedding repos publish Q8_0, not a Q4. Qwen2.5-7B Q4_K_M is 4,683,074,240 bytes, past the ISO 9660 limit, so the go-bag pins IQ4_XS. Gemma and Llama 3.2 allow redistribution only with their own terms (Gemma Terms of Use, Llama 3.2 Community License and acceptable-use policy). The others are Apache-2.0 or MIT.
+
+A 16 GB llama.cpp plan selects the three largest that fit the model budget: Qwen2.5-7B Instruct IQ4_XS, Qwen3-4B Q4_K_M, and Phi-4-mini Q4_K_M. The embedding does not fit that budget. A 64 GB plan keeps those three, adds the embedding, and still has room for the Wikipedia mini ZIM.
+
 ## On boot
 
 The rootfs stub waits for `/opt/ia/start.sh` and runs it. That script lives on the payload, so changing it does not rebuild Debian.
+
+BIOS grub is installed with `grub-install --target=i386-pc`. The EFI system partition is a FAT image written with `mtools` (`mmd` / `mcopy`) and `grub-mkstandalone -O x86_64-efi`, then copied into the image at the 2 MiB ESP offset. That path does not mount vfat, so a kernel without the vfat driver can still build a bootable EFI partition. The standalone binary preloads `part_gpt`, `ext2`, `fat`, `search`, `search_label`, `normal`, and `linux`. Without that preload, GRUB looks for those modules under `/boot/grub/x86_64-efi` on a disk it has not opened, and `search --label IA-ROOT` fails. The embedded config then loads the same kernel the BIOS menu uses.
 
 - llama.cpp: `llama-server --host 127.0.0.1 --port 8080 --parallel 1`. One model is loaded with `-m`. Several models use `--models-dir`. The binary's own web UI is `http://127.0.0.1:8080`.
 - Ollama: `OLLAMA_HOST=127.0.0.1:11434` and `OLLAMA_MODELS=/opt/ia/ollama`.
@@ -115,7 +136,7 @@ pnpm ia usb build --root ~/IntelligenceArmory --smoke
 qemu-system-x86_64 -m 2048 -drive file=~/IntelligenceArmory/usb/ia-live.img,format=raw -display none -serial file:serial.log
 ```
 
-A 16 GB plan with the default llama.cpp runtime selects **no catalog model**. The smallest catalog GGUF does not fit after the OS reserve. Use `--model-file`, `--runtime ollama` (and a Linux binary), or a 32 GB or 64 GB stick. A 64 GB plan at the default 32 GB RAM selects `hf:unsloth/Inkling-2-Mini-GGUF` and `hf:unsloth/Qwen3.8-27B-GGUF`, then K0 packs that fit, including the 14 GB Wikipedia intro ZIM, which is why that image is a disk image.
+A 16 GB llama.cpp plan selects the three go-bag chat models named above. `--models 0 --model hf:Qwen/Qwen3-0.6B-GGUF` selects only that file, which is what the boot proof below used. A 64 GB plan adds the embedding and K0 packs that fit, including the Wikipedia mini ZIM. `--runtime ollama` still selects `ollama:granite4.2:8b` on a 16 GB stick and needs a Linux binary at `runtimes/bin/ollama/ollama`.
 
 Pack files have to be downloaded first (`ia packs queue`, then `ia queue start`). The build stops and names anything the recipe asked for that is not on disk.
 
@@ -135,7 +156,16 @@ On this machine (2026-12-16) a real image was built and booted:
 - Linux Mint 22.3 was not downloaded or booted. The pin is the sha256 from `https://mirrors.kernel.org/linuxmint/stable/22.3/sha256sum.txt` and the size from the Content-Length on `https://pub.linuxmint.io` (3,033,710,592 bytes).
 - No physical USB stick was written.
 - Ollama was not started. The catalogued release has no Linux binary.
-- No catalog GGUF was packed. The smallest is 5.3 GB (Ollama) or 14.7 GB (a GGUF file llama-server can open).
-- `kiwix-tools` is installed in the Debian rootfs, and no ZIM was on this image, so kiwix-serve was not started.
-- This kernel (6.12.115+) cannot mount vfat, so the EFI bootloader was not installed. QEMU used BIOS. When `mount` of the ESP succeeds, the same script also runs `grub-install --target=x86_64-efi`.
+- No practical-plan GGUF was packed. Those files start at 14.7 GB.
+- `kiwix-tools` is installed in the Debian rootfs. No ZIM was on the proof images, so kiwix-serve was not started.
+- This kernel (6.12.115+) cannot mount vfat. The EFI partition is written with mtools instead. See the go-bag boot below for the OVMF result.
 - A second Debian build is not promised to match these hashes. The `.sha256` is the image you have, not a reproducible build id. Booting the image changes it, because the guest writes a journal.
+
+## Go-bag boot
+
+On this machine (2026-12-16) a 16 GB-class plan was built with one real go-bag model and booted from both BIOS and UEFI:
+
+- `ia usb plan --stick 16gb --packs off --models 0 --model hf:Qwen/Qwen3-0.6B-GGUF` selected only `hf:Qwen/Qwen3-0.6B-GGUF` (639,446,688 bytes). `sha256sum` of the downloaded `Qwen3-0.6B-Q8_0.gguf` matched `9465e63a22add5354d9bb4b99e90117043c7124007664907259bd16d043bb031`.
+- `ia usb build --smoke` reused the cached Debian rootfs and wrote a content-sized GPT image of 2,147,483,648 bytes (not a full 16 GB `--full-stick` file). sha256 `15807fbdf08a7d919ab9cfcf8d12b1e31e50c27f96ac6c0395ad9eb2252bea7a` before any guest boot. The build log said the kernel cannot mount vfat, then `writing the EFI system partition with mtools`. The ESP label is `IA-ESP` and it contains `EFI/BOOT/BOOTX64.EFI` (1,138,688 bytes) plus `grub.cfg`.
+- An earlier image from the same recipe, before filesystem modules were preloaded, booted under BIOS QEMU (`IA_LIVE_READY` and `IA_SMOKE_OK`, sha256 `6083023d6e501a4e41f422a44f3804adfbecf3e6abb2e5d47cf9a6d7e5dcb529`). OVMF on that image started GRUB and then reported `error: no such device: IA-ROOT`.
+- The image above was rebuilt with `--modules` preloaded. Copies were booted so the recorded sha256 stayed the as-built hash. OVMF (`OVMF_CODE_4M.fd`, machine `q35`) loaded `Boot0001 "UEFI QEMU HARDDISK QM00001"` and the serial log contained `IA_LIVE_READY runtime=llama.cpp url=http://127.0.0.1:8080` and `IA_SMOKE_OK`. BIOS QEMU (`qemu-system-x86_64 -m 2048 -drive file=...,format=raw -display none`) of another copy printed the same two lines.
