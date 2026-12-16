@@ -89,6 +89,7 @@ ia check ./wikipedia_en_all_nopic.zim
 ia fit 12 --json
 ia export-script --shell pwsh > get-armory.ps1
 ia export-script --shell bash > get-armory.sh
+ia usb plan --stick 32gb
 ia queue add hf:openai/gpt-oss-120b
 ia queue start --dry-run
 ia queue start
@@ -208,6 +209,10 @@ Kiwix filenames carry a month. The seed stores the newest match from each direct
 The Gutenberg main collection is an rsync job into `knowledge/dump/`. The command is `rsync -avHS --timeout 600 --partial`. rsync is not included with Windows; WSL can run it. The Kiwix Gutenberg ZIM is the HTTP download. Dataset packs use `hf download --repo-type dataset` at a pinned revision. Gated packs, including The Stack v2, fail preflight until `HF_TOKEN` is set. When an rsync, dataset, or git pack job finishes, IA writes one `SHA256SUMS` row per file. `.partial` files and `knowledge/**/.cache` are left out.
 
 `packs.local.json` hides ids, overrides fields, or adds private packs. `ia packs sync` uses the same ed25519 check as `ia catalog sync` and never writes `packs.local.json`.
+
+## Live USB
+
+`ia usb plan --stick 16gb|32gb|64gb` writes `usb-recipe.json`: a few small GGUFs and the K0 packs that fit, after room for the OS. `ia usb build` writes `usb/ia-live.img` (or a Mint ISO with `--base mint-xfce`) and a `.sha256` file. `ia usb update` rewrites the payload when the base system has not changed. The build does not write a stick. `ia usb write --device /dev/sdX --confirm` is the step that does. Design, limits, and a try-it are in [docs/usb.md](docs/usb.md).
 
 ## Related projects
 

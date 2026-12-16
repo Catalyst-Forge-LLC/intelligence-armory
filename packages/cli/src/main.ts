@@ -74,6 +74,7 @@ import {
 import { flagString, parseArgs } from "./args.js";
 import { runCheck, runImport, runSetup } from "./first-run.js";
 import { startServer, webDist } from "./serve.js";
+import { runUsbCommand } from "./usb.js";
 
 const HELP = `Intelligence Armory (ia) — local archive for open weights.
 
@@ -106,6 +107,10 @@ const HELP = `Intelligence Armory (ia) — local archive for open weights.
   ia endpoints add <name> <url> [--model name] [--kind omlx] [--backend openai|ollama]
   ia endpoints remove <name>
   ia export-script --shell bash|pwsh
+  ia usb plan --stick 16gb|32gb|64gb [--ram 32] [--runtime llama.cpp|ollama] [--base debian-live|mint-xfce|payload] [--packs K0|off]
+  ia usb build [--dry-run] [--smoke]
+  ia usb update [--replan]
+  ia usb write --device /dev/sdX --confirm
   ia serve --host 127.0.0.1 --port 7788 [--api-only]
   ia mcp
 
@@ -162,6 +167,11 @@ async function run(command: string, args: string[], flags: Record<string, string
   }
 
   const root = await resolveRoot(flags);
+  if (command === "usb") {
+    const code = await runUsbCommand(root, args, flags, json);
+    if (code) process.exitCode = code;
+    return;
+  }
   if (command === "scan") {
     const roots = splitList(flagString(flags, "roots"));
     const config = await loadArmory(root);
