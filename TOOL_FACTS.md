@@ -183,6 +183,18 @@ With no `--pack` and no `--zim`, every `.zim` under `knowledge/` is served. `--p
 
 `runs.json` (`ia.runs/1`) records the process, including runs started by `ia run`. `ia kiwix --list` prints the Kiwix rows. `ia kiwix --stop` stops them and leaves other runtimes alone. `kind` and `backend` are `kiwix`.
 
+### `ia search <query> [--pack id;id] [--limit n] [--port n] [--no-start] [--json]`
+
+Searches downloaded packs. `--json` is `ia.search/1`: `results[]` with `title`, `snippet`, `pack_id`, `kind`, `license` (`id`, `review`, `attribution`), `citation`, `score`, and `source` (`kiwix` or `keyword`). Higher `score` is better.
+
+ZIM packs use the running `kiwix-serve` on `127.0.0.1`. The request is `GET /search?pattern=...&content=<book>&format=xml`. The book name is the ZIM file name with `.zim` removed, spaces turned into `_`, and `+` turned into `plus`. The citation is the `<link>` joined to that endpoint. If no server is running, search starts one for the ZIMs being queried and sets `started` true. `--no-start` does not launch a process; those packs are listed in `unserved`. A server that does not hold the book is `unserved` too. Search does not stop a server it started.
+
+Other packs are a keyword scan of text under the pack directory, including `.zip`, `.tar`, and `.gz`, capped at 8 MB, 400 files, and 200 hits. `keyword_truncated` is true when the cap is hit. Map packs (`pmtiles`) are not searched. Nothing is embedded.
+
+### `ia read <citation> [--json]`
+
+Reads one citation from `ia search` and returns plain text, schema `ia.read/1`, with the pack id and license when the path or `/content/<book>/` URL matches a pack. HTML is reduced to text. An http citation must be loopback, and redirects are followed only while they stay there. A file citation must be under `knowledge/`. `#entry=` selects a file inside a zip or tar. `#line=` selects one line of a jsonl file. The text is capped at 48,000 characters.
+
 ### `ia export-script --shell bash|pwsh`
 
 Prints a reviewable script. Does not run it. The default shell is bash. Pass `--shell pwsh` for PowerShell.
@@ -222,9 +234,12 @@ MCP stdio. Content-Length framed JSON-RPC. Tools:
 | `ia_queue_status` | read queue | no |
 | `ia_verify` | re-hash, including knowledge packs. Optional `scope`, `quick`, `sample` | no |
 | `ia_endpoints` | read runs and registered endpoints | no |
+| `ia_packs` | list packs and whether each is on disk. Optional `tier`, `downloaded` | no |
+| `ia_search` | search downloaded packs. Returns citations. May start kiwix-serve on 127.0.0.1. Optional `pack`, `limit`, `start` | no |
+| `ia_read` | read one citation as text. Loopback or `knowledge/` only | no |
 
-`ia_queue_start` also accepts `dry_run: true` together with `confirm: true`. `ia_endpoints` does not start or stop a runtime.
+`ia_queue_start` also accepts `dry_run: true` together with `confirm: true`. `ia_endpoints` does not start or stop a runtime. `ia_search` does not download. Set `start` to false to refuse launching kiwix-serve. `ia_read` does not start a server.
 
 ## JSON shapes
 
-Catalog item, pack item, inventory entry, plan, and armory config are documented by the files themselves and by `packages/core/src/types.ts`. The schemas are `ia.catalog/1`, `ia.packs/1`, `ia.packs.local/1`, `ia.packs.plan/1`, `ia.inventory/1`, `ia.plan/1`, `ia.armory/1`, `ia.queue/1`, `ia.catalog.local/1`, `ia.verify/1`, `ia.runs/1`, `ia.endpoints/1`. Packs stay out of `ia.catalog/1`. A `runs.json` row with `kind` `kiwix` is listed by `ia endpoints` and left out of `ollanet.hosts`.
+Catalog item, pack item, inventory entry, plan, and armory config are documented by the files themselves and by `packages/core/src/types.ts`. The schemas are `ia.catalog/1`, `ia.packs/1`, `ia.packs.local/1`, `ia.packs.plan/1`, `ia.packs.list/1`, `ia.inventory/1`, `ia.plan/1`, `ia.armory/1`, `ia.queue/1`, `ia.catalog.local/1`, `ia.verify/1`, `ia.runs/1`, `ia.endpoints/1`, `ia.search/1`, `ia.read/1`. Packs stay out of `ia.catalog/1`. A `runs.json` row with `kind` `kiwix` is listed by `ia endpoints` and left out of `ollanet.hosts`.

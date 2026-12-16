@@ -10,6 +10,7 @@ import type { InventoryFile, MastersMode, PresetId, SortMode } from "./types.js"
 import { parseBytes } from "./units.js";
 import { listEndpoints } from "./endpoints.js";
 import { searchMaps } from "./maps.js";
+import { listPackSummaries, readCitation, searchPacks } from "./search.js";
 import { parseVerifyOptions, verifyArmory } from "./verify.js";
 
 export const MCP_TOOLS = [
@@ -97,6 +98,42 @@ export const MCP_TOOLS = [
     name: "ia_endpoints",
     description: "List loopback runs and registered OpenAI-compatible endpoints, including an ollanet config fragment. Does not start or stop anything.",
     inputSchema: { type: "object", properties: {}, additionalProperties: false },
+  },
+  {
+    name: "ia_packs",
+    description: "List knowledge packs and whether each one is on disk. Read-only. Does not download.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        tier: { type: "string", description: "Exact tier: K0, K1, K2, or K3." },
+        downloaded: { type: "boolean", description: "When set, keep only packs that are or are not on disk." },
+      },
+    },
+  },
+  {
+    name: "ia_search",
+    description: "Search downloaded knowledge packs. Returns title, snippet, pack id, license, and a citation. ZIM hits cite the loopback kiwix-serve URL. Other packs cite a path under knowledge/. May start kiwix-serve on 127.0.0.1 when a ZIM is on disk and no server is running. Does not download.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        query: { type: "string" },
+        pack: { type: "string", description: "One pack id, or several separated by semicolons." },
+        limit: { type: "number", description: "1 to 25. Default 10." },
+        start: { type: "boolean", description: "Start kiwix-serve when none is running. Default true." },
+      },
+      required: ["query"],
+    },
+  },
+  {
+    name: "ia_read",
+    description: "Read the text of one ia_search citation so it can be quoted. Accepts a loopback kiwix-serve URL or a knowledge/ path. Refuses any other host.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        citation: { type: "string" },
+      },
+      required: ["citation"],
+    },
   },
 ] as const;
 
@@ -203,6 +240,26 @@ async function dispatchTool(root: string, name: string, args: Record<string, unk
     return searchMaps(root, q, limit);
   }
   if (name === "ia_endpoints") return listEndpoints(root);
+  if (name === "ia_packs") {
+    return listPackSummaries(root, {
+      tier: args.tier != null && args.tier !== "" ? String(args.tier) : undefined,
+      downloaded: typeof args.downloaded === "boolean" ? args.downloaded : undefined,
+    });
+  }
+  if (name === "ia_search") {
+    let limit: number | undefined;
+    if (args.limit != null && args.limit !== "") {
+      limit = Number(args.limit);
+      if (!Number.isInteger(limit)) throw new Error("limit must be an integer from 1 to 25");
+    }
+    return searchPacks(root, {
+      query: args.query == null ? "" : String(args.query),
+      packs: args.pack == null || args.pack === "" ? [] : String(args.pack).split(/[;]/).map((id) => id.trim()).filter(Boolean),
+      limit,
+      start: args.start !== false,
+    });
+  }
+  if (name === "ia_read") return readCitation(root, { citation: args.citation == null ? "" : String(args.citation) });
   throw new Error(`Unknown MCP tool ${name}`);
 }
 

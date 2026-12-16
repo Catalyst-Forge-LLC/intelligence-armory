@@ -101,6 +101,8 @@ ia kiwix --dry-run
 ia kiwix
 ia kiwix --list
 ia kiwix --stop
+ia search "solar still" --pack zim:wikipedia_en_all_mini --json
+ia read "http://127.0.0.1:8080/content/wikipedia_en_all_mini_2026-09/A/Solar_still" --json
 ia endpoints add sam-macbook http://sams-macbook-pro:8000/v1 --model qwen4 --kind omlx
 ia endpoints --json
 ia serve --host 127.0.0.1 --port 7788
@@ -116,6 +118,8 @@ ia kiwix --port 8080
 ia kiwix --list
 ia kiwix --stop
 ```
+
+`ia search` ranks hits across packs that are already on disk. It is not a chat window. A ZIM hit is a loopback `kiwix-serve` URL (`/search?format=xml`, one book at a time). A doc, dataset, or text hit is a path under `knowledge/`. Every hit includes the pack id and the license recorded for that pack. `--json` prints `ia.search/1`. When a ZIM is present and no Kiwix server is running, search starts `kiwix-serve` on `127.0.0.1` and records it in `runs.json`. `--no-start` only queries a server that is already up. `ia read <citation>` fetches that URL, or the file, and returns plain text (`ia.read/1`) so a caller can quote it. Citations that are not on loopback, and paths outside `knowledge/`, are refused.
 
 `ia serve` binds to `127.0.0.1` unless you pass another host. Any non-loopback bind, including a Tailscale address, requires `--token`. Clients then send `Authorization: Bearer <token>`.
 
@@ -241,7 +245,7 @@ ia maps search "10 downing"
 
 ## Agents
 
-`TOOL_FACTS.md` is the CLI contract. `APP_FACTS.md` is the local web UI and JSON API. `ia mcp` speaks MCP over stdio. `ia_queue_start` does nothing unless the arguments include `confirm: true`. There is no delete tool.
+`TOOL_FACTS.md` is the CLI contract. `APP_FACTS.md` is the local web UI and JSON API. `ia mcp` speaks MCP over stdio. `ia_search` and `ia_read` return the same citations as the CLI. `ia_queue_start` does nothing unless the arguments include `confirm: true`. There is no delete tool.
 
 ## License
 

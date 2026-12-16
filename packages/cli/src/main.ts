@@ -20,6 +20,8 @@ import {
   formatBytes,
   formatKiwixPlan,
   formatKiwixRuns,
+  formatReadReport,
+  formatSearchReport,
   isKiwixPlan,
   handleMcpMessage,
   initArmory,
@@ -40,11 +42,13 @@ import {
   pauseQueue,
   queueStatus,
   readCatalog,
+  readCitation,
   readLocal,
   readQueue,
   removeEndpoint,
   resumeQueue,
   scan,
+  searchPacks,
   startKiwix,
   startQueue,
   startRun,
@@ -108,6 +112,8 @@ const HELP = `Intelligence Armory (ia) — local archive for open weights.
   ia kiwix [--port 8080] [--pack id] [--zim path] [--dry-run]
   ia kiwix --list | ia kiwix status
   ia kiwix --stop [run-id]
+  ia search <query> [--pack id;id] [--limit n] [--port n] [--no-start] [--json]
+  ia read <citation> [--json]
   ia endpoints [--json]
   ia endpoints add <name> <url> [--model name] [--kind omlx] [--backend openai|ollama]
   ia endpoints remove <name>
@@ -239,6 +245,14 @@ async function run(command: string, args: string[], flags: Record<string, string
     await kiwixCommand(root, args, flags, json);
     return;
   }
+  if (command === "search") {
+    await searchCommand(root, args, flags, json);
+    return;
+  }
+  if (command === "read") {
+    await readCommand(root, args, flags, json);
+    return;
+  }
   if (command === "endpoints") {
     await endpointsCommand(root, args, flags, json);
     return;
@@ -310,6 +324,27 @@ async function kiwixCommand(root: string, args: string[], flags: Record<string, 
     result,
     [`Started ${result.id}`, `endpoint: ${result.endpoint}`, `pid: ${result.pid ?? ""}`, `binary: ${result.binary}`].join("\n"),
   );
+}
+
+async function searchCommand(root: string, args: string[], flags: Record<string, string | boolean>, json: boolean): Promise<void> {
+  const query = args.join(" ").trim();
+  if (!query) throw new Error("ia search requires a query");
+  const limitText = flagString(flags, "limit");
+  const report = await searchPacks(root, {
+    query,
+    packs: splitList(flagString(flags, "pack")),
+    limit: limitText == null ? undefined : Number(limitText),
+    start: flags["no-start"] !== true,
+    port: flagString(flags, "port"),
+  });
+  emit(json, report, formatSearchReport(report));
+}
+
+async function readCommand(root: string, args: string[], flags: Record<string, string | boolean>, json: boolean): Promise<void> {
+  const citation = args.join(" ").trim();
+  if (!citation) throw new Error("ia read requires a citation");
+  const report = await readCitation(root, { citation });
+  emit(json, report, formatReadReport(report));
 }
 
 async function buildPlan(root: string, flags: Record<string, string | boolean>): Promise<PlanFile> {
