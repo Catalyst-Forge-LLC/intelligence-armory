@@ -1,22 +1,22 @@
+import { existsSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { defineFilepressConfig } from 'getfilepress';
 
 const github = 'https://github.com/Catalyst-Forge-LLC/intelligence-armory';
+const hasLogo = existsSync(fileURLToPath(new URL('./static/logo.png', import.meta.url)));
 
 export default defineFilepressConfig({
 	title: 'Intelligence Armory',
 	description:
-		'A local, offline-first archive of open-weights models, the runtimes that run them, and the knowledge packs that sit beside them. Sized to a drive, up to an 8 TB plan.',
-	tagline: 'Find what matters. Then forge it.',
-	lede: 'Models, runtimes, and knowledge packs on a drive you control',
-	// No public domain is registered for this project. The canonical URL stays
-	// the repository until a Cloudflare Pages hostname is attached. Do not invent one.
-	url: github,
+		'Store models, a reference library, and maps on a drive you name. Keep what fits. Leave the rest.',
+	tagline: 'Keep models, reference, and maps on the drive.',
+	lede: 'Models, a reference library, and maps. Sized to the drive.',
+	url: 'https://intelligencearmory.com',
 	author: 'Catalyst Forge LLC',
-	// Header logo stays empty until site/static/logo.png is a realistic 3D
-	// product render (one object, soft key, contact shadow), the same kind of
-	// file ollanet keeps at site/static/logo.png. design/logo/mark.png is the
-	// rounded app-icon tile. It is not that hero. The flat rack is the favicon.
-	logo: null,
+	// Omitted logo defaults to /logo.png and the build expects the file.
+	// Null keeps a text masthead until site/static/logo.png is added.
+	logo: hasLogo ? '/logo.png' : null,
+	ogImage: hasLogo ? '/og.png' : undefined,
 	homePage: 'about',
 	topics: [
 		{ label: 'Guides', tag: 'guides' },
@@ -30,10 +30,14 @@ export default defineFilepressConfig({
 		{ label: 'GitHub', href: github, icon: 'github' }
 	],
 	footerLinks: [
-		{ label: 'See the rest of the Catalyst Forge shelf.', href: 'https://catalystforge.com/tools/' },
 		{ label: 'GitHub', href: github, icon: 'github' },
-		{ label: 'AppFacts', href: `${github}/blob/main/APP_FACTS.md` },
-		{ label: 'ToolFacts', href: `${github}/blob/main/TOOL_FACTS.md` }
+		{ label: 'App facts', href: `${github}/blob/main/APP_FACTS.md` },
+		{ label: 'Command facts', href: `${github}/blob/main/TOOL_FACTS.md` }
 	],
+	footerCredit: {
+		preface: 'Built by',
+		label: 'Catalyst Forge LLC',
+		href: 'https://www.catalystforge.com'
+	},
 	paths: [{ url: '/docs', dir: 'docs/dist' }]
 });

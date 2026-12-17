@@ -1,10 +1,10 @@
 ---
 title: Install
-description: Install Intelligence Armory from a checkout. Node.js 22.13 or newer, pnpm 10.
+description: Install Intelligence Armory on your computer. Node.js 22.13 or newer, and pnpm.
 order: 1
 ---
 
-Requires **Node.js 22.13+** (`node:sqlite`) and **pnpm 10**. The pnpm version is pinned in the root `package.json` `packageManager` field (`pnpm@10.33.4`). There is no npm package. The `ia` command is `node packages/cli/dist/main.js`, which you can call as `pnpm ia` from this repo.
+You need **Node.js 22.13 or newer** and **pnpm 10**. There is no published package yet. From a checkout of this repo, `pnpm ia` is the command.
 
 ### Checkout
 
@@ -15,11 +15,11 @@ pnpm ia init --root ~/IntelligenceArmory
 pnpm dev
 ```
 
-`pnpm build` produces the CLI `pnpm ia` runs. `pnpm dev` builds `@ia/core` and `@ia/cli` again, then starts the local API and the web UI. Full notes, including what happens when you skip `--root`, are in [Getting started](/docs/getting-started).
+`pnpm build` prepares the command. `pnpm dev` starts the app on this computer so you can click through it. The steps, and what happens if you skip a folder, are in [Getting started](/docs/getting-started).
 
 ### What those commands do not do
 
-`pnpm ia init` creates the directory layout and copies the bundled catalog. It does not download weights. `pnpm dev` serves the UI. It does not start a model. Downloads wait for `ia queue start`.
+Creating the folder does not download anything. Opening the app does not start a model. Files are fetched only when you start a download.
 
 ### While you are in the repo
 
@@ -29,15 +29,15 @@ pnpm typecheck
 pnpm ia --help
 ```
 
-`TOOL_FACTS.md` is the CLI contract. `APP_FACTS.md` is the local web UI and JSON API.
+Two notes in the repo spell out the command and the app for anyone automating them. The guides most people want are the [docs](/docs).
 
 ### This site
 
-The site in `site/` is a workspace package, the same FilePress shape as [ollanet.dev](https://ollanet.dev). The root `pnpm install` installs it. From the repository root:
+This website is part of the same install. From the repository root:
 
 ```bash
 pnpm site:dev
 pnpm site:build
 ```
 
-`pnpm dev` is still the armory UI. It does not start this site. Publishing is Cloudflare Pages, and it is not wired to a domain yet. See `site/README.md`.
+`pnpm dev` opens the app. `pnpm site:dev` opens this website. The public site is [intelligencearmory.com](https://intelligencearmory.com).

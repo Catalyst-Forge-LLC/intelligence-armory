@@ -25,6 +25,9 @@ importers:
         specifier: ^4.5.0
         version: 4.5.0
     devDependencies:
+      '@lucide/svelte':
+        specifier: ^1.93.0
+        version: 1.93.0(svelte@5.60.2)
       '@sveltejs/adapter-static':
         specifier: ^3.0.8
         version: 3.0.11(@sveltejs/kit@2.70.4(@sveltejs/vite-plugin-svelte@5.1.1(svelte@5.60.2)(vite@6.4.6(@types/node@22.20.8)(lightningcss@1.33.0)(tsx@4.23.15)))(svelte@5.60.2)(typescript@5.9.3)(vite@6.4.6(@types/node@22.20.8)(lightningcss@1.33.0)(tsx@4.23.15)))
@@ -37,6 +40,9 @@ importers:
       '@types/node':
         specifier: ^22.10.0
         version: 22.20.8
+      sharp:
+        specifier: 0.35.4
+        version: 0.35.4(@types/node@22.20.8)
       svelte:
         specifier: ^5.19.0
         version: 5.60.2
@@ -83,7 +89,10 @@ importers:
     devDependencies:
       getfilepress:
         specifier: ^0.1.60
-        version: 0.1.60(@types/node@22.20.8)(esbuild@0.28.2)(picomatch@4.0.7)
+        version: 0.1.60(@types/node@22.20.8)(esbuild@0.28.2)
+      sharp:
+        specifier: 0.35.4
+        version: 0.35.4(@types/node@22.20.8)
       wrangler:
         specifier: ^4.28.0
         version: 4.175.0(@types/node@22.20.8)
@@ -656,6 +665,11 @@ packages:
 
   '@jridgewell/trace-mapping@0.3.9':
     resolution: {integrity: sha512-3Belt6tdc8bPgAtbcmdtNJlirVoTmEb5e2gC94PnkwEW9jI6CAHUeoG85tjWP5WquqfavoMtMwiG4P926ZKKuQ==}
+
+  '@lucide/svelte@1.93.0':
+    resolution: {integrity: sha512-d/K7R6//kDaGUKm/SP4rr5tExkt+2NuFGev/wFeCoN77VfHCJIiXPm+IalDZwwG+MwiUHrBdgqsPV1XTgJdz+g==}
+    peerDependencies:
+      svelte: ^5
 
   '@mapbox/jsonlint-lines-primitives@2.0.3':
     resolution: {integrity: sha512-0SElaV0uMxEnxzBhhX9WTuPyUeMsAN/SS0i16tjuba4/mio63MG9khjC1a0JAiPGXAwvwm4UfHJURCN7nyudQg==}
@@ -2579,6 +2593,10 @@ snapshots:
       '@jridgewell/resolve-uri': 3.1.3
       '@jridgewell/sourcemap-codec': 1.6.0
 
+  '@lucide/svelte@1.93.0(svelte@5.60.2)':
+    dependencies:
+      svelte: 5.60.2
+
   '@mapbox/jsonlint-lines-primitives@2.0.3': {}
 
   '@mapbox/point-geometry@1.1.0': {}
@@ -3227,7 +3245,7 @@ snapshots:
       dunder-proto: 1.0.1
       es-object-atoms: 1.1.2
 
-  getfilepress@0.1.60(@types/node@22.20.8)(esbuild@0.28.2)(picomatch@4.0.7):
+  getfilepress@0.1.60(@types/node@22.20.8)(esbuild@0.28.2):
     dependencies:
       '@fontsource-variable/inter': 5.3.2
       '@fontsource-variable/newsreader': 5.3.1
@@ -3253,7 +3271,7 @@ snapshots:
       remark-rehype: 11.1.2
       sirv-cli: 3.0.1
       svelte: 5.60.2
-      svelte-check: 4.7.9(picomatch@4.0.7)(svelte@5.60.2)(typescript@6.0.3)
+      svelte-check: 4.7.9(svelte@5.60.2)(typescript@6.0.3)
       tippy.js: 6.3.7
       tsx: 4.23.15
       turndown: 7.2.5
@@ -4181,7 +4199,7 @@ snapshots:
     transitivePeerDependencies:
       - picomatch
 
-  svelte-check@4.7.9(picomatch@4.0.7)(svelte@5.60.2)(typescript@6.0.3):
+  svelte-check@4.7.9(svelte@5.60.2)(typescript@6.0.3):
     dependencies:
       '@jridgewell/trace-mapping': 0.3.31
       '@sveltejs/load-config': 0.2.3

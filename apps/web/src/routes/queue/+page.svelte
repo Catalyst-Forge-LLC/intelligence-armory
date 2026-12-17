@@ -3,6 +3,7 @@
   import { api } from "$lib/api";
   import CopyText from "$lib/CopyText.svelte";
   import { formatBytes } from "$lib/format";
+  import { Download, Inbox, ListPlus, Play } from "@lucide/svelte";
 
   interface Job {
     id: string;
@@ -230,7 +231,7 @@
 
 <div class="page-head">
   <div>
-    <h1>Queue & downloads</h1>
+    <h1><Download size={22} strokeWidth={1.75} aria-hidden="true" /> Queue & downloads</h1>
     <p class="lede">Downloads land only inside the armory root. This page follows each running job until it finishes.</p>
   </div>
   {#if live}
@@ -252,7 +253,7 @@
 
 <div class="toolbar">
   <section class="panel" aria-labelledby="add-heading">
-    <h2 id="add-heading" class="group-label">Add to the queue</h2>
+    <h2 id="add-heading" class="group-label"><ListPlus size={14} strokeWidth={1.75} aria-hidden="true" /> Add to the queue</h2>
     <form class="group-actions" onsubmit={(event) => { event.preventDefault(); void run("add", addOne); }}>
       <label class="field grow">Catalog id
         <input type="text" bind:value={catalogId} placeholder="hf:openai/gpt-oss-120b" />
@@ -263,7 +264,7 @@
   </section>
 
   <section class="panel run" aria-labelledby="run-heading">
-    <h2 id="run-heading" class="group-label">Download</h2>
+    <h2 id="run-heading" class="group-label"><Download size={14} strokeWidth={1.75} aria-hidden="true" /> Download</h2>
     <div class="run-row">
       <div class="group-actions">
         <button class="btn" type="button" disabled={busyAction === "dry"} onclick={() => run("dry", preview)}>{busyAction === "dry" ? "Checking…" : "Dry run"}</button>
@@ -281,7 +282,7 @@
           disabled={busyAction === "start" || !confirm}
           title={confirm ? "Write queued files into the armory" : "Tick the box before starting"}
           onclick={() => run("start", start)}
-        >{busyAction === "start" ? "Starting…" : "Start"}</button>
+        ><Play size={16} strokeWidth={1.75} aria-hidden="true" />{busyAction === "start" ? "Starting…" : "Start"}</button>
       </div>
     </div>
     <p class="hint">Start is the only action that writes files. It stays off until the box is checked. Dry run, pause, and resume do not download.</p>
@@ -298,7 +299,7 @@
 {#if !loaded}
   <p class="empty-panel">Reading the queue…</p>
 {:else if (queue?.jobs.length ?? 0) === 0}
-  <p class="empty-panel">The queue is empty. Add a catalog id, the current model plan, or knowledge packs from the Planner. Nothing downloads until you confirm and start.</p>
+  <p class="empty-panel"><Inbox size={18} strokeWidth={1.75} aria-hidden="true" /> The queue is empty. Add a catalog id, the current model plan, or knowledge packs from the Planner. Nothing downloads until you confirm and start.</p>
 {:else}
   <p class="queue-meta">
     <span><b>{queue?.jobs.length}</b> {queue?.jobs.length === 1 ? "job" : "jobs"}</span>

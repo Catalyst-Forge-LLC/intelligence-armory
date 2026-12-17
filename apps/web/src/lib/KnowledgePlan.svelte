@@ -2,6 +2,7 @@
   import { api } from "$lib/api";
   import CopyText from "$lib/CopyText.svelte";
   import { formatBytes, licenseLimitFlags } from "$lib/format";
+  import { Inbox, Library, ListPlus } from "@lucide/svelte";
 
   let { budgetBytes, modelBytes }: { budgetBytes: number; modelBytes: number } = $props();
 
@@ -247,7 +248,7 @@
 
 <section class="knowledge" aria-labelledby="knowledge-heading">
   <div class="section-head">
-    <h2 id="knowledge-heading">Knowledge</h2>
+    <h2 id="knowledge-heading"><Library size={18} strokeWidth={1.75} aria-hidden="true" /> Knowledge</h2>
     <p class="lede">Pick a tier, or check individual packs. Each tier includes the one below it and drops the packs it replaces. The bar is the model plan plus knowledge, against this same disk budget. Free space on the drive is checked before anything is queued.</p>
   </div>
 
@@ -318,6 +319,7 @@
 
     <div class="controls">
       <button class="btn primary" type="button" disabled={queuing || refreshing || blockQueue !== ""} title={blockQueue || "Add the selected packs to the queue"} onclick={() => void queueSelection()}>
+        <ListPlus size={16} strokeWidth={1.75} aria-hidden="true" />
         {queuing ? "Queuing…" : "Queue knowledge"}
       </button>
       <a class="btn" href="/queue">Open queue</a>

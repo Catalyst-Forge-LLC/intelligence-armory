@@ -1,13 +1,14 @@
 <script lang="ts">
   import "../app.css";
   import { page } from "$app/stores";
+  import { Archive, Cpu, Download, Map, SlidersHorizontal } from "@lucide/svelte";
   let { children } = $props();
   const links = [
-    { href: "/", label: "Inventory" },
-    { href: "/planner", label: "Planner" },
-    { href: "/queue", label: "Queue" },
-    { href: "/runtimes", label: "Runtimes" },
-    { href: "/maps", label: "Maps" },
+    { href: "/", label: "Inventory", icon: Archive },
+    { href: "/planner", label: "Planner", icon: SlidersHorizontal },
+    { href: "/queue", label: "Queue", icon: Download },
+    { href: "/runtimes", label: "Runtimes", icon: Cpu },
+    { href: "/maps", label: "Maps", icon: Map },
   ];
   function active(href: string, pathname: string): boolean {
     if (href === "/") return pathname === "/";
@@ -26,7 +27,11 @@
     </a>
     <nav>
       {#each links as link}
-        <a href={link.href} class:active={active(link.href, $page.url.pathname)}>{link.label}</a>
+        {@const Icon = link.icon}
+        <a href={link.href} class:active={active(link.href, $page.url.pathname)}>
+          <Icon size={16} strokeWidth={1.75} aria-hidden="true" />
+          {link.label}
+        </a>
       {/each}
     </nav>
     <p class="foot">Plain files on disk. Offline unless you ask it to download. Nothing here deletes a model.</p>
