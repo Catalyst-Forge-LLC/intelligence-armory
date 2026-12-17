@@ -3,7 +3,8 @@ import { readFile, readdir, realpath, stat } from "node:fs/promises";
 import path from "node:path";
 import { hashFile } from "./download.js";
 import { nowIso, withFileLock, writeAtomic, writeJson } from "./jsonfile.js";
-import { openPacks, packRelativeDir } from "./packs.js";
+import { packRelativeDir } from "./packs.js";
+import { openPacksWithRegions } from "./regions.js";
 import { firstArmoryRelative, manifestCompareKey } from "./paths.js";
 import type {
   PackItem,
@@ -605,7 +606,7 @@ function packDirectories(item: PackItem): string[] {
 }
 
 async function packIndex(root: string, windows: boolean): Promise<Map<string, PackItem>> {
-  const { packs } = await openPacks(root);
+  const packs = await openPacksWithRegions(root);
   const index = new Map<string, PackItem>();
   for (const item of packs.items) {
     for (const dir of packDirectories(item)) index.set(manifestCompareKey(dir, windows), item);

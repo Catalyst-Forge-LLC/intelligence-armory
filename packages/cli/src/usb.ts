@@ -7,6 +7,7 @@ import {
   mergeCatalog,
   missingTools,
   openPacks,
+  openPacksWithRegions,
   parsePackTier,
   planText,
   planUsb,
@@ -22,9 +23,10 @@ import {
   type UsbRuntimeId,
 } from "@ia/core";
 import { flagString } from "./args.js";
+import { saveRegionsFromFlags, writeRegionHint } from "./maps-cmd.js";
 
 const HELP = `ia usb plan --stick 16gb|32gb|64gb [--ram 32] [--runtime llama.cpp|ollama]
-            [--base debian-live|mint-xfce|payload] [--packs K0|off] [--models 2]
+            [--base debian-live|mint-xfce|payload] [--packs K0|off] [--region id] [--models 2]
             [--model id] [--model-file path] [--format auto|img|iso] [--full-stick]
 ia usb build [--dry-run] [--smoke] [--output file] [--bag dir]
 ia usb update [--replan] [--smoke] [--bag dir]
@@ -71,6 +73,7 @@ async function planCommand(root: string, flags: Record<string, string | boolean>
     msystem: process.env.MSYSTEM,
   });
   const text = planText(recipe) + (hint ? `\n${hint}\n` : "");
+  await writeRegionHint(root);
   emit(json, hint ? { ...recipe, host_hint: hint } : recipe, text);
   return 0;
 }
@@ -134,8 +137,9 @@ async function makeRecipe(root: string, flags: Record<string, string | boolean>)
   const ram = flagString(flags, "ram");
   const models = flagString(flags, "models");
   const format = flagString(flags, "format");
+  await saveRegionsFromFlags(root, flags);
   const catalog = mergeCatalog(await readCatalog(path.join(root, "catalog.json")), await readLocal(root));
-  const opened = await openPacks(root);
+  const opened = packTier === "off" ? await openPacks(root) : { packs: await openPacksWithRegions(root, packTier) };
   const modelFiles = [];
   for (const rel of split(flagString(flags, "model-file"))) {
     const abs = path.resolve(root, rel);

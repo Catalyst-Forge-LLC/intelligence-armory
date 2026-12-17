@@ -51,7 +51,7 @@ The page polls `GET /api/endpoints` about every 1.5 seconds while a run is `star
 
 ### Maps (`/maps`)
 
-MapLibre GL draws a PMTiles archive from `GET /api/maps`. The style, glyphs (`/map-assets/fonts/...`), and sprites (`/map-assets/sprites/v4/...`) are files shipped with the UI. The asset path is not `/maps`, so it does not collide with this page. The page does not request a tile CDN. Search calls `GET /api/maps/search` and flies to a hit. The corner line is `© OpenStreetMap contributors`, ODbL. An empty armory shows the `ia maps extract` command instead of a map.
+MapLibre GL draws a PMTiles archive from `GET /api/maps`. The style, glyphs (`/map-assets/fonts/...`), and sprites (`/map-assets/sprites/v4/...`) are files shipped with the UI. The asset path is not `/maps`, so it does not collide with this page. The page does not request a tile CDN. Search calls `GET /api/maps/search` and flies to a hit. The corner line is `© OpenStreetMap contributors`, ODbL. An empty armory shows the `ia maps extract` command instead of a map. Below the map, search a Geofabrik region, add or remove it, and see the pinned PBF size and the estimated tile size. With none saved, the page suggests adding a home region.
 
 Verify runs `POST /api/verify` and shows the report in `logs/verify-last.json`.
 
@@ -93,6 +93,10 @@ All bodies are JSON, except `GET /api/maps/tiles`, which is the PMTiles byte ran
 | GET | `/api/maps` | packs, `knowledge/pmtiles`, `knowledge/maps/geocoder.sqlite` | nothing |
 | GET | `/api/maps/search?q=` | the geocoder sqlite | nothing. A missing index is 200 with `index: null` |
 | GET | `/api/maps/tiles?id=` | one `.pmtiles` file under `knowledge/pmtiles` | nothing. Not JSON. Honors `Range` and answers `206`. `id` is a pack id or a path `knowledge/pmtiles/...pmtiles` |
+| GET | `/api/maps/regions` | `armory.json` `map_regions` | nothing. Empty list includes a suggestion |
+| GET | `/api/maps/regions/search?q=` | bundled Geofabrik region index | nothing |
+| POST | `/api/maps/regions/add` | Geofabrik `-latest` redirect and `.md5` | `armory.json`. Requires `id`. Pins the dated PBF. Does not download it |
+| POST | `/api/maps/regions/remove` | `armory.json` | `armory.json`. Requires `id`. Does not delete files |
 | GET | `/api/packs/held` | packs, queue.json, files under knowledge/, logs/verify-last.json | nothing. Packs with nothing on disk, no queue job, and no verify row are omitted. `verify` is the saved per-pack status when the last report has one. It does not re-hash |
 | POST | `/api/packs/queue` | packs, plan, queue, free space | queue.json, unless `dry_run` is true or free space is short. Body is `{ "tier": "K1" }` or `{ "ids": ["zim:ifixit_en_all"] }`, optional `budget`. Missing both is 400. Not enough free space is 409 and does not write the queue. `{}` is 400 |
 

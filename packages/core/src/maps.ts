@@ -3,7 +3,8 @@ import { mkdir, open, readdir, rename, rm, stat } from "node:fs/promises";
 import path from "node:path";
 import { createInterface } from "node:readline";
 import { createGunzip } from "node:zlib";
-import { openPacks, packRelativeDir, pmtilesExtractArgv } from "./packs.js";
+import { packRelativeDir, pmtilesExtractArgv } from "./packs.js";
+import { openPacksWithRegions } from "./regions.js";
 import { insideRoot, relForward } from "./paths.js";
 import type { DatabaseSync } from "node:sqlite";
 import { importNodeSqlite } from "./node-sqlite.js";
@@ -87,7 +88,7 @@ async function openDatabase(file: string, readOnly: boolean): Promise<DatabaseSy
 }
 
 export async function listMaps(root: string): Promise<MapsOverview> {
-  const { packs } = await openPacks(root);
+  const packs = await openPacksWithRegions(root);
   const archives: MapArchive[] = [];
   const claimed = new Set<string>();
   for (const item of packs.items) {
@@ -133,7 +134,7 @@ export async function resolveMapTile(root: string, id: string): Promise<{ abs: s
   if (!id || id.includes("\0") || id.includes("..") || id.includes("\\")) {
     throw new Error("map tile id is not allowed");
   }
-  const { packs } = await openPacks(root);
+  const packs = await openPacksWithRegions(root);
   const item = packs.items.find((pack) => pack.id === id);
   let rel: string | null = null;
   if (item) {
@@ -343,7 +344,7 @@ function archiveRel(item: PackItem): string | null {
 }
 
 async function discoverSources(root: string): Promise<string[]> {
-  const { packs } = await openPacks(root);
+  const packs = await openPacksWithRegions(root);
   const found: string[] = [];
   for (const item of packs.items) {
     if (!item.id.startsWith("dataset:osmnames-")) continue;

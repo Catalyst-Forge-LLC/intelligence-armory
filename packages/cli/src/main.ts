@@ -35,6 +35,7 @@ import {
   mergeCatalog,
   modelSelectionBytes,
   openPacks,
+  openPacksWithRegions,
   packDownloadFiles,
   PACK_TIER_LABEL,
   parsePacks,
@@ -85,7 +86,7 @@ import { runCheck, runImport, runSetup } from "./first-run.js";
 import { runLicenses, runOutdated, runPacksOutdated } from "./reports.js";
 import { startServer, webDist } from "./serve.js";
 import { runBagCommand } from "./bag.js";
-import { runMapsCommand } from "./maps-cmd.js";
+import { runMapsCommand, saveRegionsFromFlags, writeRegionHint } from "./maps-cmd.js";
 import { runUsbCommand } from "./usb.js";
 
 const HELP = `Intelligence Armory (ia) — local archive for open weights.
@@ -119,6 +120,8 @@ const HELP = `Intelligence Armory (ia) — local archive for open weights.
   ia maps search <query> [--limit n] [--json]
   ia maps index [--from path]
   ia maps extract <pack-id> [--dry-run]
+  ia maps regions list|search <query>|add <id>|remove <id>
+  ia plan --region <geofabrik-id>
   ia kiwix [--port 8080] [--pack id] [--zim path] [--dry-run]
   ia kiwix --list | ia kiwix status
   ia kiwix --stop [run-id]
@@ -224,8 +227,10 @@ async function run(command: string, args: string[], flags: Record<string, string
     return;
   }
   if (command === "plan") {
+    await saveRegionsFromFlags(root, flags);
     const plan = await buildPlan(root, flags);
     await writeJson(path.join(root, "plan.json"), plan);
+    await writeRegionHint(root);
     emit(json, plan, `Selected ${plan.totals.selected_bytes} bytes for ${plan.preset}`);
     return;
   }
@@ -471,7 +476,9 @@ async function catalogCommand(root: string, sub: string, flags: Record<string, s
 }
 
 async function packsCommand(root: string, sub: string, args: string[], flags: Record<string, string | boolean>, json: boolean): Promise<void> {
+  if (sub === "list" || sub === "plan" || sub === "queue") await saveRegionsFromFlags(root, flags);
   const opened = await openPacks(root);
+  const visible = sub === "list" || sub === "plan" || sub === "queue" ? await openPacksWithRegions(root) : opened.packs;
   if (sub === "import") {
     const code = await runImport(root, args[0] ?? flagString(flags, "file"), json);
     if (code) process.exitCode = code;
@@ -479,7 +486,7 @@ async function packsCommand(root: string, sub: string, args: string[], flags: Re
   }
   if (sub === "list") {
     const tier = flagString(flags, "tier");
-    const items = tier ? opened.packs.items.filter((item) => item.tier === parsePackTier(tier)) : opened.packs.items;
+    const items = tier ? visible.items.filter((item) => item.tier === parsePackTier(tier)) : visible.items;
     const body = { schema: opened.packs.schema, version: opened.packs.version, source: opened.source, tier: tier ? parsePackTier(tier) : null, items };
     emit(json, body, formatPackList(items, opened.source));
     return;
@@ -488,7 +495,8 @@ async function packsCommand(root: string, sub: string, args: string[], flags: Re
     const requested = flagString(flags, "tier") ?? args[0];
     if (!requested) throw new Error("ia packs plan requires --tier K0");
     const tier = parsePackTier(requested);
-    const plan = await buildPackPlan(root, opened.packs, tier, flags);
+    const plan = await buildPackPlan(root, visible, tier, flags);
+    await writeRegionHint(root);
     emit(json, plan, formatPackPlan(plan));
     return;
   }
@@ -502,12 +510,12 @@ async function packsCommand(root: string, sub: string, args: string[], flags: Re
     let deferred = 0;
     let plan: PackPlanFile | null = null;
     if (tierFlag) {
-      plan = await buildPackPlan(root, opened.packs, parsePackTier(tierFlag), flags);
+      plan = await buildPackPlan(root, visible, parsePackTier(tierFlag), flags);
       const ids = new Set(plan.selected.map((row) => row.id));
-      chosen = opened.packs.items.filter((item) => ids.has(item.id));
+      chosen = visible.items.filter((item) => ids.has(item.id));
       deferred = plan.deferred.length;
     } else {
-      const item = findPack(opened.packs, id!);
+      const item = findPack(visible, id!);
       if (!item) throw new Error(`Unknown pack id ${id}`);
       chosen = [item];
     }

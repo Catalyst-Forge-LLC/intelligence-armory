@@ -114,10 +114,9 @@ describe("offline maps", () => {
     assert.deepEqual(argv.slice(0, 3), ["pmtiles", "extract", "https://build.protomaps.com/20261214.pmtiles"]);
     assert.equal(argv.includes("--maxzoom=8"), true);
     assert.equal(argv.some((arg) => arg.includes("20261214.pmtiles") && arg.startsWith("--")), false);
-    const lux = packs.items.find((item) => item.id === "dump:geofabrik-luxembourg");
-    assert.equal(lux?.source.url, "https://download.geofabrik.de/europe/luxembourg/luxembourg-261215.osm.pbf");
-    assert.match(lux?.source.md5_url ?? "", /luxembourg-261215\.osm\.pbf\.md5$/);
-    assert.equal(lux?.bytes, 48163925);
+    for (const id of ["dump:geofabrik-luxembourg", "pmtiles:protomaps-luxembourg", "pmtiles:protomaps-rhode-island", "pmtiles:protomaps-new-zealand"]) {
+      assert.equal(packs.items.some((item) => item.id === id), false, id);
+    }
     const detail = packs.items.find((item) => item.id === "pmtiles:protomaps-world-z10");
     assert.equal(detail?.supersedes, "pmtiles:protomaps-world-z8");
     assert.equal(detail?.bytes_estimated, true);
@@ -133,5 +132,6 @@ describe("offline maps", () => {
     assert.doesNotMatch(style, /protomaps\.github\.io|unpkg\.com|cdn\.jsdelivr|fonts\.openmaptiles/);
     assert.doesNotMatch(page, /protomaps\.github\.io|unpkg\.com|cdn\.jsdelivr/);
     assert.match(page, /OpenStreetMap/);
+    assert.match(page, /No home region yet/);
   });
 });

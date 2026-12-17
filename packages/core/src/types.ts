@@ -254,6 +254,43 @@ export interface ArmoryConfig {
   archive_ollama: { host: string; models: string };
   catalogs: Array<{ url: string; trust: "bundled" | "pinned-key" | "unsigned"; public_key?: string }>;
   server: { host: string; port: number; token: string | null };
+  /**
+   * Home and travel regions. Empty until you add one.
+   * Ids are Geofabrik paths, such as `europe/france` or `north-america/us/ohio`.
+   * They are not part of the bundled tier.
+   */
+  map_regions?: MapRegion[];
+}
+
+/** Dated Geofabrik PBF pinned when a region was added. `-latest` is not stored. */
+export interface MapRegionPbf {
+  url: string;
+  md5_url: string;
+  md5: string;
+  bytes: number;
+  /** `YYYY-MM-DD` from the dated filename, such as `2026-12-15` for `261215`. */
+  snapshot: string;
+}
+
+export interface MapRegionTiles {
+  bytes: number;
+  bytes_estimated: boolean;
+  /** Pinned Protomaps build the full-zoom extract is cut from. */
+  source_url: string;
+  maxzoom: number;
+}
+
+/** One chosen region, stored in armory.json. */
+export interface MapRegion {
+  id: string;
+  name: string;
+  parent: string | null;
+  /** West, south, east, north. */
+  bbox: [number, number, number, number];
+  crosses_antimeridian?: boolean;
+  pbf: MapRegionPbf;
+  tiles: MapRegionTiles;
+  added_at: string;
 }
 
 export interface InventoryEntry {

@@ -90,7 +90,7 @@ Reads `packs.json` in the armory, or the bundled `ia.packs/1` catalog when that 
 
 Read-only. Selects every pack at or below the tier, drops packs named by `supersedes`, then fits the rest into the bytes left after the model plan. The model plan is the saved `plan.json` selection when `selected` is non-empty. Otherwise the active preset is computed in memory and `plan.json` is not written. The result includes `totals.selected_bytes`, `totals.combined_bytes`, and `totals.free_bytes` against the drive budget.
 
-On the bundled seed, with an open budget, the knowledge totals are K0 `36196816151` (36.20 GB), K1 `455017386337`, K2 `1623305240296` (1.62 TB), K3 `4415634972474` (4.42 TB). K0 includes the go-bag survival packs plus pinned Rust and PostgreSQL docs, Zeal 0.9.2 source, the zoom 0–8 world map, and the OSMNames top 100k. K1 adds the pinned Go 1.27.5 source archive, the zoom 0–10 world map, the Luxembourg, Rhode Island, and New Zealand tiles and Geofabrik PBFs, and the OSMNames street and house-number files. Map packs are `odbl-1.0` with attribution `OpenStreetMap contributors`.
+On the bundled seed, with an open budget and no saved regions, the knowledge totals are K0 `36196816151` (36.20 GB), K1 `453696910970`, K2 `1621984764929` (1.62 TB), K3 `4414314497107` (4.41 TB). K0 includes the go-bag survival packs plus pinned Rust and PostgreSQL docs, Zeal 0.9.2 source, the zoom 0–8 world map, and the OSMNames top 100k. K1 adds the pinned Go 1.27.5 source archive, the zoom 0–10 world map, and the OSMNames street and house-number files. Regions you choose are not in those totals. Map packs are `odbl-1.0` with attribution `OpenStreetMap contributors`.
 
 ### `ia packs import <path> [--json]`
 
@@ -113,6 +113,14 @@ Read-only. Queries the SQLite FTS5 place index. Prints `display (lat, lon)`. Exi
 ### `ia maps index [--from path]`
 
 Reads OSMNames TSV or TSV.GZ files inside the armory (the downloaded `dataset:osmnames-*` packs when `--from` is omitted) and writes `knowledge/maps/geocoder.sqlite`. Does not download. A path outside the armory is rejected.
+
+### `ia maps regions list|search <query>|add <id>|remove <id>`
+
+Region ids are Geofabrik paths (`europe/france`, `north-america/us/ohio`). `search` reads the bundled index. `add` follows `-latest` to a dated PBF, stores the url, md5, size, and bbox in `armory.json`, and does not download the file. `remove` drops the config entry and leaves files in place. No regions are saved until you add one.
+
+### `ia plan --region <id>` and `ia usb plan --region <id>`
+
+Same save as `ia maps regions add`. Repeat the flag or pass a comma-separated list. The knowledge planner includes each saved region's full-zoom PMTiles extract and dated PBF from K1. `ia usb plan` includes them at the stick's pack tier when they fit. With none saved, stderr suggests adding a home region.
 
 ### `ia maps extract <pack-id> [--dry-run]`
 

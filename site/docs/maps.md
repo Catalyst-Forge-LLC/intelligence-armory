@@ -4,7 +4,7 @@ title: Offline maps
 
 Maps stay on disk. The viewer does not call a tile CDN.
 
-K0 carries a zoom 0–8 world PMTiles extract of the pinned Protomaps build `20261214` (566,227,011 bytes, measured with pmtiles 1.31.2). K1 replaces it with zoom 0–10 (about 3.8 GB, from `pmtiles extract --dry-run`) and adds full-zoom extracts for Luxembourg, Rhode Island, and New Zealand. K2 replaces the world extract with the planet file. The planet can name only one predecessor, so the regional extracts stay in that plan. They are small next to 140 GB.
+K0 carries a zoom 0–8 world PMTiles extract of the pinned Protomaps build `20261214` (566,227,011 bytes, measured with pmtiles 1.31.2). K1 replaces it with zoom 0–10 (about 3.8 GB, from `pmtiles extract --dry-run`) and adds full-zoom extracts for regions you choose. K2 replaces the world extract with the planet file. The planet can name only one predecessor, so the regional extracts stay in that plan. They are small next to 140 GB.
 
 Geofabrik PBFs for the same three areas are pinned to the dated file `-261215` (2026-12-15), with the publisher md5. `-latest` is not the URL, because it moves. OpenStreetMap planet uses the stable name `planet-latest.osm.pbf`.
 

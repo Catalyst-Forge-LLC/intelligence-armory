@@ -38,6 +38,11 @@
   let query = $state("");
   let hits = $state<Hit[]>([]);
   let searchNote = $state("");
+  let regionQuery = $state("");
+  let regionHits = $state<Array<{ id: string; name: string }>>([]);
+  let savedRegions = $state<Array<{ id: string; name: string; pbf: { bytes: number }; tiles: { bytes: number; bytes_estimated: boolean } }>>([]);
+  let regionNote = $state("");
+  let regionBusy = $state("");
   let canvas = $state<HTMLDivElement | null>(null);
   let map: MlMap | null = null;
   let marker: MlMarker | null = null;
@@ -58,6 +63,7 @@
     error = "";
     try {
       overview = await api<Overview>("/api/maps");
+      await loadRegions();
       const first = overview.archives.find((archive) => archive.present);
       if (first && !archiveId) archiveId = first.id;
       if (first) await showMap(first.id);
@@ -112,6 +118,54 @@
   async function setFlavor(next: MapFlavor): Promise<void> {
     flavor = next;
     if (chosen?.present) await showMap(chosen.id);
+  }
+
+  async function loadRegions(): Promise<void> {
+    const body = await api<{ regions: typeof savedRegions; suggestion: string | null }>("/api/maps/regions");
+    savedRegions = body.regions;
+    if (!regionQuery) regionNote = body.suggestion ?? "";
+  }
+
+  async function searchRegions(event: SubmitEvent): Promise<void> {
+    event.preventDefault();
+    regionNote = "";
+    const q = regionQuery.trim();
+    if (!q) {
+      regionHits = [];
+      return;
+    }
+    const body = await api<{ regions: Array<{ id: string; name: string }> }>(`/api/maps/regions/search?q=${encodeURIComponent(q)}`);
+    regionHits = body.regions;
+    if (body.regions.length === 0) regionNote = "No region with that name.";
+  }
+
+  async function addRegion(id: string): Promise<void> {
+    regionBusy = id;
+    error = "";
+    try {
+      await api("/api/maps/regions/add", { method: "POST", body: JSON.stringify({ id }) });
+      regionHits = regionHits.filter((hit) => hit.id !== id);
+      await loadRegions();
+      overview = await api<Overview>("/api/maps");
+    } catch (err) {
+      error = err instanceof Error ? err.message : String(err);
+    } finally {
+      regionBusy = "";
+    }
+  }
+
+  async function removeRegion(id: string): Promise<void> {
+    regionBusy = id;
+    error = "";
+    try {
+      await api("/api/maps/regions/remove", { method: "POST", body: JSON.stringify({ id }) });
+      await loadRegions();
+      overview = await api<Overview>("/api/maps");
+    } catch (err) {
+      error = err instanceof Error ? err.message : String(err);
+    } finally {
+      regionBusy = "";
+    }
   }
 
   async function search(event: SubmitEvent): Promise<void> {
@@ -182,6 +236,44 @@
     {/if}
     <p class="credit">© OpenStreetMap contributors · ODbL</p>
   </div>
+
+  <section class="regions">
+    <h2 class="group-label">Home regions</h2>
+    {#if savedRegions.length === 0}
+      <p class="lede">No home region yet. Search for a country or state and add it. The planner includes its map and PBF from K1.</p>
+    {/if}
+    <form class="controls" onsubmit={searchRegions}>
+      <label class="field grow">
+        Region
+        <input type="search" placeholder="France, Ohio, europe/luxembourg" bind:value={regionQuery} aria-label="Search regions" />
+      </label>
+      <button class="btn" type="submit">Search</button>
+    </form>
+    {#if regionHits.length}
+      <ul class="region-list">
+        {#each regionHits as hit}
+          <li>
+            <span><strong>{hit.name}</strong> <code>{hit.id}</code></span>
+            <button class="btn" type="button" disabled={regionBusy === hit.id} onclick={() => void addRegion(hit.id)}>Add</button>
+          </li>
+        {/each}
+      </ul>
+    {/if}
+    {#if savedRegions.length}
+      <ul class="region-list">
+        {#each savedRegions as region}
+          <li>
+            <span>
+              <strong>{region.name}</strong> <code>{region.id}</code>
+              · PBF {formatBytes(region.pbf.bytes)} · tiles {formatBytes(region.tiles.bytes)}{region.tiles.bytes_estimated ? " est." : ""}
+            </span>
+            <button class="btn" type="button" disabled={regionBusy === region.id} onclick={() => void removeRegion(region.id)}>Remove</button>
+          </li>
+        {/each}
+      </ul>
+    {/if}
+    {#if regionNote}<p class="index">{regionNote}</p>{/if}
+  </section>
 
   {#if overview}
     <div class="controls">
@@ -285,4 +377,8 @@
     padding: 4px 10px;
   }
   .index { margin: 10px 0 0; }
+  .regions { margin-top: 16px; }
+  .region-list { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+  .region-list li { display: flex; justify-content: space-between; gap: 12px; align-items: center; }
+  .region-list code { color: var(--muted); font-size: 12px; }
 </style>
