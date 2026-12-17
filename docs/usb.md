@@ -108,19 +108,24 @@ The base id is the profile, the Mint checksum or `debian-bookworm-minbase`, the 
 
 ## Windows and macOS
 
-debootstrap, parted, xorriso, and squashfs-tools are Linux tools. `ia usb plan` works anywhere Node runs. `ia usb build` on Windows or macOS should run in WSL or in Docker:
+`ia usb plan` works anywhere Node runs. `ia usb build` needs Linux tools, so on Windows or macOS it prints pasteable commands instead of building. Each command is on its own line. The armory root and the repo directory are filled in with forward slashes.
 
-```bash
-docker build -t ia-usb -f scripts/usb-builder.Dockerfile .
-docker run --privileged --rm \
-  -v "$ARMORY":/armory \
-  -v "$PWD":/src \
-  -w /src \
-  ia-usb \
-  node packages/cli/dist/main.js usb build --root /armory
+A debian-live image needs these Debian packages: debootstrap, parted, e2fsprogs, dosfstools, tar, mtools, grub-common, grub-efi-amd64-bin, grub-pc-bin. `grub-mkstandalone` comes from grub-common, and the EFI modules it reads come from grub-efi-amd64-bin. grub-pc-bin is the BIOS platform. A mint-xfce image needs xorriso and squashfs-tools. A payload image needs e2fsprogs. The printed package sentence matches that list.
+
+Under Git Bash or MSYS (`MSYSTEM` is set) the Docker run line starts with `MSYS_NO_PATHCONV=1`, so `/armory` and `/src` are left alone. Otherwise the Windows line is the PowerShell form, with the volume written as one quoted `-v "S:/armory:/armory"` argument. macOS gets an ordinary Docker line.
+
+The container is privileged because the disk image is assembled with mounts and grub-install.
+
+```text
+docker build -t ia-usb -f "S:/src/intelligence-armory/scripts/usb-builder.Dockerfile" "S:/src/intelligence-armory"
+MSYS_NO_PATHCONV=1 docker run --privileged --rm -v "S:/IntelligenceArmory":/armory -v "S:/src/intelligence-armory":/src -w /src ia-usb node packages/cli/dist/main.js usb build --root /armory
+wsl
+cd "/mnt/s/src/intelligence-armory"
+sudo apt install debootstrap parted e2fsprogs dosfstools tar mtools grub-common grub-efi-amd64-bin grub-pc-bin
+pnpm ia usb build --root "/mnt/s/IntelligenceArmory"
 ```
 
-The container is privileged because the image is assembled with loop mounts and `grub-install`.
+`scripts/usb-builder.Dockerfile` installs that same set, plus xorriso and squashfs-tools for a Mint remaster.
 
 ## Try it
 

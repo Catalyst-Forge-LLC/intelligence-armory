@@ -3,6 +3,7 @@ import path from "node:path";
 import {
   buildUsb,
   hostBuildHint,
+  usbRepoDir,
   mergeCatalog,
   missingTools,
   openPacks,
@@ -61,7 +62,14 @@ export async function runUsbCommand(
 async function planCommand(root: string, flags: Record<string, string | boolean>, json: boolean): Promise<number> {
   const recipe = await makeRecipe(root, flags);
   await writeJson(path.join(root, "usb-recipe.json"), recipe);
-  const hint = hostBuildHint(process.platform, await missingTools(recipe.base.id));
+  const hint = hostBuildHint({
+    platform: process.platform,
+    missing: await missingTools(recipe.base.id),
+    base: recipe.base.id,
+    armoryRoot: path.resolve(root),
+    repoDir: usbRepoDir(),
+    msystem: process.env.MSYSTEM,
+  });
   const text = planText(recipe) + (hint ? `\n${hint}\n` : "");
   emit(json, hint ? { ...recipe, host_hint: hint } : recipe, text);
   return 0;
