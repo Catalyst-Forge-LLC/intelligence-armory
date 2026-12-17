@@ -1,6 +1,10 @@
+import path from "node:path";
 import process from "node:process";
+import { fileURLToPath } from "node:url";
 import { sveltekit } from "@sveltejs/kit/vite";
 import { defineConfig } from "vite";
+
+const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 
 const env = process.env;
 
@@ -20,6 +24,6 @@ const proxy = {
 
 export default defineConfig({
   plugins: [sveltekit()],
-  server: { proxy },
+  server: { proxy, fs: { allow: [repoRoot] } },
   preview: { proxy },
 });

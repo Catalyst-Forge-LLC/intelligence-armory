@@ -1,5 +1,6 @@
 <script lang="ts">
   import "../app.css";
+  import "../../../../design/brand/ia-lockup.js";
   import { page } from "$app/stores";
   import { Archive, Cpu, Download, Map, SlidersHorizontal } from "@lucide/svelte";
   let { children } = $props();
@@ -18,12 +19,8 @@
 
 <div class="app">
   <aside class="rail">
-    <a class="mark" href="/">
-      <img class="mark-icon" src="/logo.png?v=428bbdb2" alt="" width="48" height="48" />
-      <div class="mark-name">
-        <strong>Intelligence</strong>
-        <span>Armory</span>
-      </div>
+    <a class="mark" href="/" aria-label="intelligence ARMORY">
+      <ia-lockup layout="stack" logo="/logo.png?v=428bbdb2"></ia-lockup>
     </a>
     <nav>
       {#each links as link}

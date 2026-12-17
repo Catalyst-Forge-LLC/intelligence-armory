@@ -1,5 +1,6 @@
 /build
 /node_modules
+/static/ia-lockup.js
 .DS_Store
 Thumbs.db
 .filepress/
