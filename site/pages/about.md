@@ -5,7 +5,7 @@ order: 1
 ---
 
 <section class="value-hero" aria-label="Intelligence Armory overview"><div class="value-intro"><p class="value-kind">A store on this computer. Not a chat program.</p><h1 class="hero-phrased"><span class="hero-phrase">Fit the store</span> <span class="hero-phrase">to the drive.</span></h1><p class="value-lede">Put models, a reference library, and maps on a drive you name. Keep what fits. Leave the rest.</p><div class="cta-row"><a class="cta cta-primary" href="/docs/getting-started">Start here</a><a class="cta cta-secondary" href="/docs/models">Read how a plan is made</a></div><p class="value-limit">Do not look here for chat, training, or deletion. Start a model only after it is stored. Download only when you decide to.</p></div><!-- hero-logo:start -->
-<figure class="value-proof hero-mark is-missing"><figcaption class="hero-missing"><p class="placeholder-kicker">Logo not in place</p><p>Put the picture at <code>site/static/logo.png</code> and rebuild. The build makes the small icons and the share image from that file.</p></figcaption></figure>
+<figure class="value-proof hero-mark"><img src="/logo.png?v=428bbdb2" alt="" width="320" height="320" /></figure>
 <!-- hero-logo:end --></section>
 
 ## Check four things

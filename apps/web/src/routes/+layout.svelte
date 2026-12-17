@@ -19,7 +19,7 @@
 <div class="app">
   <aside class="rail">
     <a class="mark" href="/">
-      <img class="mark-icon" src="/logo.png" alt="" width="48" height="48" />
+      <img class="mark-icon" src="/logo.png?v=428bbdb2" alt="" width="48" height="48" />
       <div class="mark-name">
         <strong>Intelligence</strong>
         <span>Armory</span>

@@ -1,6 +1,7 @@
 /**
  * Derive favicon, apple-touch, and Open Graph images from site/static/logo.png.
- * A missing master is not an error: the committed fallback icons stay put.
+ * The master is part of the repo. A production build fails if it is missing
+ * so the site never ships the developer placeholder.
  */
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -13,29 +14,23 @@ const logoPath = join(staticDir, 'logo.png');
 const aboutPath = join(siteDir, 'pages', 'about.md');
 
 const withLogo = `<!-- hero-logo:start -->
-<figure class="value-proof hero-mark"><img src="/logo.png" alt="" width="320" height="320" /></figure>
+<figure class="value-proof hero-mark"><img src="/logo.png?v=428bbdb2" alt="" width="320" height="320" /></figure>
 <!-- hero-logo:end -->`;
 
-const withoutLogo = `<!-- hero-logo:start -->
-<figure class="value-proof hero-mark is-missing"><figcaption class="hero-missing"><p class="placeholder-kicker">Logo not in place</p><p>Put the picture at <code>site/static/logo.png</code> and rebuild. The build makes the small icons and the share image from that file.</p></figcaption></figure>
-<!-- hero-logo:end -->`;
-
-function syncHero(present) {
-	const next = present ? withLogo : withoutLogo;
+function syncHero() {
 	const page = readFileSync(aboutPath, 'utf8');
-	const updated = page.replace(/<!-- hero-logo:start -->[\s\S]*?<!-- hero-logo:end -->/, next);
+	const updated = page.replace(/<!-- hero-logo:start -->[\s\S]*?<!-- hero-logo:end -->/, withLogo);
 	if (updated !== page) writeFileSync(aboutPath, updated);
 }
 
 const bg = { r: 0x12, g: 0x11, b: 0x0e, alpha: 1 };
 
 if (!existsSync(logoPath)) {
-	syncHero(false);
-	console.log('logo: site/static/logo.png is absent; leaving the fallback icons');
-	process.exit(0);
+	console.error('logo: site/static/logo.png is required. Add the 1024px PNG and run site:build again.');
+	process.exit(1);
 }
 
-syncHero(true);
+syncHero();
 
 async function square(size, file) {
 	await sharp(logoPath)
@@ -44,8 +39,12 @@ async function square(size, file) {
 		.toFile(file);
 }
 
+await square(16, join(staticDir, 'favicon-16.png'));
+await square(32, join(staticDir, 'favicon-32.png'));
 await square(32, join(staticDir, 'favicon.png'));
 await square(180, join(staticDir, 'apple-touch-icon.png'));
+await square(512, join(staticDir, 'icon-512.png'));
+await sharp(logoPath).webp({ lossless: true }).toFile(join(staticDir, 'logo.webp'));
 
 const mark = await sharp(logoPath)
 	.resize(520, 520, { fit: 'contain', background: bg })
