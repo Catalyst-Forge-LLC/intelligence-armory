@@ -2,52 +2,98 @@
 title: Knowledge packs
 ---
 
-Packs are a second catalog, `ia.packs/1`, in `packs.json`. They are not model-catalog items. Tiers include the ones below them. A later pack can set `supersedes` to the id it replaces: Wikipedia with images replaces the text-only file, which replaced the intro file.
+Knowledge packs are the books, manuals, maps, and source you can read with the network off. They are a separate list from the models. Each tier includes the tiers below it. Where a larger pack continues a smaller one, the plan keeps the larger pack.
+
+## What you need
+
+- An archive, and a model plan if you want the combined size checked against one drive.
+- Disk space for the tier you choose.
+- For a few large text collections, a Hugging Face token in the environment: `HF_TOKEN`.
+
+## What this gives you
+
+### Pocket (K0)
+
+The bag. Use it on a plane, in a car, or on a stick.
+
+- Wikipedia, introductions only
+- Wikivoyage, for travel
+- ready.gov, for emergency preparedness
+- Medical reference: MedlinePlus, a clinical wiki, and Wikipedia's medicine pages
+- Repair (iFixit), low-tech how-to (Appropedia), energy (energypedia), water and sanitation, and Low-tech Magazine's solar site
+- Programming and system manuals: DevDocs, MDN, Python, SQLite, Rust, PostgreSQL, man pages, the Arch Wiki, OpenWrt, OWASP, tldr pages, and the source for Zeal (an offline documentation browser)
+- A world map, zoomed out, and a short list of place names
+
+### Practical (K1)
+
+The working library.
+
+- Full English Wikipedia as text, plus Wiktionary, Wikibooks, Wikisource, Wikiquote, and Wikiversity
+- LibreTexts
+- Stack Exchange, including the large programming sites and a bundle of the smaller ones
+- A selection of Project Gutenberg (literature and science)
+- Samples of educational web text, math text, and question-and-answer sets used to train assistants
+- Source for major languages and for Linux
+- A closer world map, and a place index with streets and house numbers
+- Street maps for regions you add (your home, places you travel). They are not in the bundled Practical total. See [Offline maps](/docs/maps).
+
+### Deep (K2)
+
+The long library.
+
+- Wikipedia with images
+- Project Gutenberg in full, as a Kiwix book
+- Survivor Library
+- The full world map
+- Larger text and code collections for study
+
+### Archive (K3)
+
+The warehouse.
+
+- The largest educational web-text sample in the catalog
+- The main Project Gutenberg collection
+- Further research text collections
+- The OpenStreetMap planet file
+- TED talks
+
+## Why these
+
+Pocket is what you grab when you leave. Practical is the library you work from. Deep adds pictures, the long book scan, and the full world map. Archive keeps the bulk sources.
+
+A larger Wikipedia replaces the smaller one, so you do not store both. The same rule covers the Gutenberg selection, the web-text samples, the world maps, and the place-name list. Street maps you added stay when you move up to the full world map.
+
+## What to do
+
+**1. List what one tier adds.**
 
 ```bash
 ia packs list --tier K1
+```
+
+**2. Plan the full set through that tier.** The report shows each size, the library total, and the total with the current model plan, against the drive budget.
+
+```bash
 ia packs plan --tier K0 --budget 8tb
+```
+
+**3. Queue, then download.**
+
+```bash
 ia packs queue --tier K0 --dry-run
 ia packs queue --tier K0
+ia queue start
+```
+
+**4. If you already have a matching file, copy it in.** The name and size must match a pack. A mismatch leaves the file where it is.
+
+```bash
 ia packs import ./wikipedia_en_all_nopic.zim
 ```
 
-`ia packs list --tier K1` shows packs introduced in that tier. `ia packs plan --tier K1` is the cumulative set. The plan prints each selected size, the knowledge total, and the combined total of that selection plus the current model plan, against the drive budget. The model plan is `plan.json` when it has a selection. Otherwise IA computes the active preset in memory and does not write `plan.json`. Packs fit into the bytes left after the models.
+## Read the books
 
-## Tiers
-
-Bundled totals from the 2026-12-14 seed, with an open budget. Byte counts are the ones `TOOL_FACTS.md` records.
-
-| Tier | Name | Bundled total | Bytes |
-| --- | --- | --- | --- |
-| K0 | Pocket | 36.20 GB | 36,196,816,151 |
-| K1 | Practical | 455.02 GB | 455,017,386,337 |
-| K2 | Deep | 1.62 TB | 1,623,305,240,296 |
-| K3 | Archive | 4.42 TB | 4,415,634,972,474 |
-
-K3 plus the 128 GB Practical model plan (1.81 TB, masters kept, 5 TB model budget) fits an 8 TB drive budget.
-
-### K0 Pocket
-
-The go-bag: Wikipedia intros, Wikivoyage, ready.gov, MedlinePlus, mdwiki, Wikipedia Medicine, iFixit, Appropedia, energypedia, a small water pack, Low-tech Magazine's solar site, DevDocs, MDN, Python, SQLite, Rust, and PostgreSQL docs, Zeal 0.9.2 source, man pages, Arch Wiki, OWASP, OpenWrt, tldr-pages, a zoom 0–8 world map, and OSMNames top 100k.
-
-36.20 GB leaves room on a 64 GB stick for llama.cpp and one small model. Medical packs record the snapshot date. They are reference text, not advice. iFixit is CC BY-NC-SA 3.0 and is badged non-commercial and share-alike. Map packs are ODbL and credit OpenStreetMap contributors.
-
-### K1 Practical
-
-Wikipedia text, sister projects, LibreTexts, Stack Exchange, Gutenberg PR+PS+Q, FineWeb-Edu 10BT, Wikipedia parquet, OpenWebMath, instruction sets, language and OS git mirrors, Go 1.27.5 source, a zoom 0–10 world map, regions you choose, and OSMNames streets and house numbers.
-
-### K2 Deep
-
-Wikipedia with images, full Gutenberg ZIM, Survivor Library, Protomaps planet, FineWeb-Edu 100BT, Cosmopedia v2, and The Stack v2 dedup.
-
-### K3 Archive
-
-FineWeb-Edu 350BT, Gutenberg rsync, Comma v0.1, peS2o, OSM planet, and TED.
-
-## Kiwix and Wikipedia
-
-ZIM files live under `knowledge/zim/`. [Kiwix](https://kiwix.org/) is how you read them. `ia kiwix` serves packs already on disk with `kiwix-serve` from `runtimes/bin`, and only after that binary matches `manifests/SHA256SUMS`. A binary on `PATH` is not used. The listen address is `127.0.0.1`. The default port is 8080.
+Kiwix is the reader. Serve the books you have already downloaded:
 
 ```bash
 ia queue add http:kiwix.org/kiwix-tools
@@ -56,18 +102,41 @@ ia kiwix
 ia kiwix --stop
 ```
 
-Kiwix filenames carry a month. The seed stores the newest match from each directory on 2026-12-14, plus the directory and the filename prefix. `pickLatestName` keeps the greatest snapshot token, so `2026-12b` beats `2026-12a`.
+The reader listens only on this computer, on port 8080. It runs only after the archived Kiwix program matches the checksum list. A Kiwix program found elsewhere on the machine is not used.
 
-`ia search` asks a running `kiwix-serve` one book at a time (`/search?format=xml`). The citation is a loopback URL. See [Search](/docs/search).
+Search is in [Search](/docs/search). Maps are in [Offline maps](/docs/maps).
 
-## Queue, import, and estimates
+## Caution
 
-`ia packs queue` adds jobs. It does not download. HTTP packs resume from `dest.partial`. On completion IA fetches the publisher's `.sha256` when the pack has one, or the `.md5` when that is what was published, and records the file only when the hash matches. A mismatch leaves the file in place and marks the job failed.
+Queueing does not download. `ia queue start` does.
 
-`ia packs import` copies a file or directory into `knowledge/` when the name and size match a pack. A mismatch leaves the source where it is. A Lastbook library zip does not match a pack.
+Medical packs are reference texts. They record the date of the snapshot. They are not medical advice.
 
-The Gutenberg main collection is an rsync job. rsync is not included with Windows; WSL can run it. Dataset packs use `hf download --repo-type dataset` at a pinned revision. Gated packs, including The Stack v2, fail preflight until `HF_TOKEN` is set.
+iFixit is CC BY-NC-SA 3.0. Share it only under that license, and not for commercial use. Map data is under the Open Database License (ODbL). Credit OpenStreetMap contributors.
 
-A few sizes are still estimates (`bytes_estimated`): the DevDocs and long-tail Stack Exchange indexes round to KiB/MiB/GiB, git mirrors use the GitHub repository size, and The Stack v2 uses Hub `usedStorage`.
+Some datasets are gated. Set `HF_TOKEN` before you queue them. The Stack, in Deep, is one of these.
 
-`packs.local.json` hides ids, overrides fields, or adds private packs. `ia packs sync` uses the same ed25519 check as catalog sync and never writes `packs.local.json`.
+The full Gutenberg collection is copied with rsync. Windows does not include rsync. Use WSL.
+
+Lastbook's own library file is not a Kiwix book. Import leaves it where it is.
+
+## Reference
+
+Bundled totals from the December 2026 seed, with an open budget:
+
+| Tier | Name | About |
+| --- | --- | --- |
+| K0 | Pocket | 36 GB |
+| K1 | Practical | 454 GB |
+| K2 | Deep | 1.6 TB |
+| K3 | Archive | 4.4 TB |
+
+Archive plus the large-computer model plan (about 1.8 TB, original weights kept, 5 TB model budget) fits an 8 TB drive. Regions you add are not in these totals.
+
+`ia packs plan` uses the saved model plan when one exists. Otherwise it computes the active model plan in memory and does not write that plan.
+
+`packs.local.json` hides packs, overrides fields, or adds private packs. `ia packs sync` checks a signature, the same way catalog sync does, and never writes `packs.local.json`.
+
+Kiwix file names carry a month. The seed stores the newest match found on 14 December 2026. A later letter in the same month wins.
+
+On download, the tool fetches the publisher's checksum when one was published, and records the file only when it matches. A mismatch leaves the file in place and marks the job failed. Dataset packs download at a pinned revision.

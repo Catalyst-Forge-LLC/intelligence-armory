@@ -1,29 +1,57 @@
 ---
-title: Verify, licenses, freshness
+title: Verify and licenses
 ---
 
-Three different questions. Verify asks whether the bytes on disk still match the manifest. Licenses asks what you are allowed to redistribute, from the records IA already stored. Freshness asks upstream whether a newer snapshot exists. Only the third one uses the network, and it does not download.
+Three checks. Run them in this order.
 
-## Verify
+1. **Intact.** Do the files still match the record?
+2. **Licensed.** What may you redistribute, from the licenses already stored?
+3. **Current.** Does the publisher have a newer snapshot?
+
+Only the third check uses the network. It does not download.
+
+A checksum is a fingerprint of a file. If the file changes, the fingerprint changes.
+
+## What you need
+
+- An archive.
+- For the first check, at least one download, or a baseline you choose to trust.
+- For the third check, a network path to the publishers. Skip it when you are offline. The files you hold stay as they are.
+
+## Check the files
 
 ```bash
 ia verify --json
-ia verify --baseline
 ia verify --scope knowledge --quick
 ia check ./wikipedia_en_all_nopic.zim
 ```
 
-`ia verify` re-hashes `manifests/SHA256SUMS` and writes `logs/verify-last.json`. The check covers `weights/`, `runtimes/` (including an extracted `runtimes/bin/kiwix-tools` archive), and `knowledge/`. `ia init` starts the manifest empty.
+`ia verify` checks models, programs, and knowledge, and writes `logs/verify-last.json`.
 
-Exit codes: `0` ok, `1` error, `3` verify found missing or changed files, `4` queue preflight failed. Extra files, partial downloads, and packs marked `trust_on_first_download` are reported and do not by themselves set exit 3.
+| Exit code | Meaning |
+| --- | --- |
+| 0 | The check passed. |
+| 1 | The command failed. |
+| 3 | A checksummed file is missing or changed. |
+| 4 | The download queue failed its checks before fetching. |
 
-An empty manifest is not a failure and is not a clean baseline. `verdict` is `not_baselined`. `--baseline` rewrites checksums for the files currently under `weights/`, `runtimes/`, and `knowledge/`, then verifies. It does not delete files. The web UI requires `{"confirm": true}` before that rewrite.
+Extra files, partial downloads, and packs accepted on first download are reported. They do not by themselves set exit 3.
 
-`--quick` compares sizes and does not re-hash. `--sample` re-hashes files up to 1 MiB and one in sixteen larger files. A pack whose publisher has no `.sha256` or `.md5` (Protomaps publishes BLAKE3 only) is `trust_on_first_download` when the recorded hash still matches. It is not a failure.
+`ia check <file>` names the catalog item or pack. For a file under knowledge, the status is the same one verify uses: verified, trust on first download, changed, missing, partial, or unverified. Add `--hash` to re-check that pack.
 
-The JSON report includes a `packs` array: `verified`, `trust_on_first_download`, `changed`, `missing`, `partial`, or `unverified`. `ia check <file>` reports that same status for a file under `knowledge/`. `--hash` re-hashes that pack. `ia_verify` returns the same report.
+## Set a baseline
 
-## Licenses
+An empty checksum list is not a failure, and it is not a clean baseline. The verdict is "not baselined."
+
+```bash
+ia verify --baseline
+```
+
+`--baseline` writes checksums for the files currently under models, programs, and knowledge, then verifies. It does not delete files. The web screen requires you to confirm before that rewrite.
+
+`--quick` compares sizes and does not re-read file contents. `--sample` re-checks small files and one in sixteen larger files.
+
+## Read the licenses
 
 ```bash
 ia licenses
@@ -32,13 +60,31 @@ ia licenses --usb
 ia licenses --write
 ```
 
-Read-only unless `--write`. The default scope is what is on disk: knowledge packs present or partial, and inventory entries that match the catalog. `--tier` is the pack plan plus the model plan. `--from-plan` is the saved model plan. `--usb` is `usb-recipe.json`. `--all` is both catalogs.
+The command is read-only unless you pass `--write`.
 
-The text groups items by license, prints attribution, and flags non-commercial, no-derivatives, share-alike, use-restriction, and unverified licenses. iFixit is `cc-by-nc-sa-3.0`. Map packs are `odbl-1.0` with attribution `OpenStreetMap contributors`. Gemma and Llama 3.2 in the USB go-bag allow redistribution only with their own terms. The other go-bag GGUFs in that table are Apache-2.0 or MIT.
+| Flag | What it covers |
+| --- | --- |
+| (none) | What is on disk. |
+| `--tier` | That library plan plus the model plan. |
+| `--from-plan` | The saved model plan. |
+| `--usb` | The USB recipe. |
+| `--all` | Both catalogs. |
 
-`--write` saves `NOTICE` and `ATTRIBUTION` in the armory root. `--usb` uses the same report as `ia usb build` and `ia bag`. Those files record licenses. They do not grant them. IA records the license id and a review flag. It does not grant one. Model weights keep their own licenses.
+The text groups items by license, prints the attribution, and marks licenses that are non-commercial, no-derivatives, share-alike, use-restricted, or not yet reviewed.
 
-## Freshness
+iFixit is CC BY-NC-SA 3.0. Map packs are ODbL. Credit OpenStreetMap contributors. Redistribute Gemma and Llama 3.2 in the USB go-bag only under their own terms. The other small go-bag models in that set are Apache-2.0 or MIT.
+
+## Write NOTICE and ATTRIBUTION
+
+```bash
+ia licenses --write
+```
+
+This saves `NOTICE` and `ATTRIBUTION` in the archive root. `--usb` writes the same report `ia usb build` and `ia bag` write for that recipe.
+
+Those files record the licenses. They do not grant them. Model weights keep their own licenses. The archive stores the license name and whether it still needs a human review. It does not grant a license.
+
+## See if a newer snapshot exists
 
 ```bash
 ia packs outdated
@@ -47,17 +93,27 @@ ia outdated
 ia outdated --all
 ```
 
-`ia packs outdated` contacts upstream for a newer snapshot. It does not download the pack.
+`ia packs outdated` asks the publisher about knowledge packs. It does not download them.
 
-- Kiwix: a directory listing, then the OPDS feed at `opds.library.kiwix.org` when the listing does not answer.
-- Geofabrik: the region directory, for a newer dated `.osm.pbf`.
-- Protomaps planet: `builds.json`. An extract pack compares that same build list and is not queued, because `ia maps extract` range-reads the build.
-- OSMNames and other GitHub release assets: `releases/latest`.
-- Hugging Face: the dataset API sha.
-- Go: `go.dev/dl/?mode=json`.
+`--queue` adds a new file name beside the one you have, when the update is a new name. A same-name file, a dataset revision, a source mirror, or a map extract is reported and not queued. Rebuild a map extract with [Offline maps](/docs/maps).
 
-`--queue` adds a new filename beside the one you have. A same-name asset, a Hub revision, a git mirror, or a Protomaps extract is reported and not queued.
+`ia outdated` checks the saved model plan and the programs. `--all` checks the whole model catalog. It does not queue. A newer release is reported against the pinned catalog entry.
 
-`ia outdated` is the same check for the saved model plan plus runtimes. `--all` checks the whole model catalog. It does not queue. A newer GitHub release or Hub sha is reported against the catalog pin.
+## Caution
 
-When the network fails, stdout says `Offline. Upstream was not checked.` and a previous online report is left in place (`logs/freshness-packs.json` or `logs/freshness-catalog.json`). The web UI can show an update badge from that file. The page itself does not contact upstream.
+When the network fails, the command prints `Offline. Upstream was not checked.` and leaves the previous report in place. The web screen can show an update badge from that file. The page itself does not contact the publisher.
+
+A pack whose publisher did not ship a checksum this tool can use is "trust on first download" when the recorded fingerprint still matches. That is not a failure. Protomaps is one of these publishers.
+
+## Reference
+
+Publishers the freshness check knows:
+
+- Kiwix books: the download directory, then the library feed if the directory does not answer.
+- Regional street maps: the publisher's directory, for a newer dated file of a region you added.
+- World map: the Protomaps build list. An extract is compared and not queued.
+- Place-name files and other GitHub release files: the latest release.
+- Hugging Face datasets: the published revision.
+- Go source: the Go download list.
+
+Previous reports sit at `logs/freshness-packs.json` and `logs/freshness-catalog.json`.

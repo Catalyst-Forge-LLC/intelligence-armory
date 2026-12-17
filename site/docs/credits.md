@@ -2,30 +2,42 @@
 title: Credits
 ---
 
-Intelligence Armory records other people's work and, in a few places, borrows the shape of the idea. The license files say which is which. A credit here is not a license grant.
+This page says whose work you are holding. A credit is not a license.
+
+`NOTICE` and `ATTRIBUTION` record the licenses of the selection you made. They do not grant those licenses. They do not relicense Lastbook, and they do not relicense model weights. Weights and packs keep their own terms. `ia licenses` prints the record. See [Verify and licenses](/docs/verify).
 
 ## Lastbook
 
 [Lastbook](https://lastbook.org/) is a free, offline survival and rebuild app. It keeps a curated library on the device, a local model for chat, and offline maps with searchable places and street addresses (OpenStreetMap).
 
-Those three ideas are the ones borrowed: an offline library sized to the device, a local model beside it, and maps that search places without calling a tile service. The Maps page is that maps idea for the armory. `ia packs import` adopts a Kiwix ZIM you already have when the file name and size match a pack.
+Three ideas are borrowed:
 
-Intelligence Armory is not Lastbook. It does not ship a chat product. Lastbook's own library is a zip of its books and guides, not a Kiwix ZIM, so that zip does not match a pack and is left where it is. `NOTICE` and `ATTRIBUTION` record the licenses of what you selected. They do not relicense Lastbook, and they do not relicense the weights.
+1. A library sized to the device.
+2. A local model beside it.
+3. Maps that find places without calling a tile service.
+
+Intelligence Armory is the archive. It does not ship a chat product. `ia packs import` copies in a Kiwix book you already have when the file name and size match a pack. Lastbook's own library file is not a Kiwix book. Import leaves it where it is.
 
 ## Kiwix, and the books
 
-[Kiwix](https://kiwix.org/) reads the ZIM files under `knowledge/zim/`. `ia kiwix` runs `kiwix-serve` from the archived binary, on loopback. [Internet-in-a-Box](https://internet-in-a-box.org/) packages Kiwix and other offline content for a local network. IA keeps those files, with their sizes, licenses, and checksums, on the same disk as the models. It does not become a network distribution.
+[Kiwix](https://kiwix.org/) reads the packaged books in the knowledge folder. `ia kiwix` runs the archived reader, on this computer only.
 
-Wikipedia and the other ZIMs keep the license recorded on the pack. Medical packs are reference text. iFixit is CC BY-NC-SA 3.0.
+[Internet-in-a-Box](https://internet-in-a-box.org/) packages Kiwix and other offline content for a local network. Intelligence Armory keeps the files, with their licenses and checksums, on the same disk as the models. It does not become a network distribution.
+
+Wikipedia and the other books keep the license recorded on the pack. Medical packs are reference text. iFixit is CC BY-NC-SA 3.0.
 
 ## Maps
 
-Map data is OpenStreetMap, ODbL, attribution `OpenStreetMap contributors`. The page says so. Tiles are Protomaps extracts and Geofabrik regional files, read from disk. Place search is OSMNames, which is older than the 2026 tiles. The style, glyphs, and sprites ship with the UI so the viewer does not call a tile CDN.
+Map data is OpenStreetMap, Open Database License (ODbL). Credit OpenStreetMap contributors. The map page says so.
+
+Tiles are read from disk: a world overview, and detailed street maps for the regions you choose (your home, places you travel). Place search uses a place-name list older than the 2026 tiles. The drawing style ships with the screen, so the viewer does not call a tile service.
 
 ## ollanet
 
-`ia endpoints` prints an `ollanet` object in the shape [ollanet](https://ollanet.dev) stores under `config.hosts`. ollanet does not read `endpoints.json`. You paste the hosts and aliases across. A Kiwix run is left out of that object on purpose.
+`ia endpoints` prints hosts and aliases in the shape [ollanet](https://ollanet.dev) stores. Copy them into ollanet. ollanet does not read the archive's endpoint file. A Kiwix run is left out of that list. Kiwix serves books, not models.
 
 ## This project
 
-Built by [Catalyst Forge LLC](https://www.catalystforge.com). The rest of the shelf is at [catalystforge.com/tools](https://catalystforge.com/tools/). The tagline on this site is the family line: find what matters, then forge it. MIT for the tool. Model weights and knowledge packs keep their own licenses. `ia licenses` is how you read the ones IA recorded.
+Built by [Catalyst Forge LLC](https://www.catalystforge.com). The rest of the shelf is at [catalystforge.com/tools](https://catalystforge.com/tools/). The family line is: find what matters, then forge it.
+
+The tool is MIT. Model weights and knowledge packs keep their own licenses.

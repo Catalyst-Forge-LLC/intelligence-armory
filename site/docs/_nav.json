@@ -10,17 +10,17 @@
 		{
 			"title": "The armory",
 			"items": [
-				{ "id": "models", "title": "Models and the Planner" },
+				{ "id": "models", "title": "Models" },
 				{ "id": "packs", "title": "Knowledge packs" },
-				{ "id": "run", "title": "Run and endpoints" },
-				{ "id": "search", "title": "Search, index, and MCP" },
+				{ "id": "run", "title": "Run" },
+				{ "id": "search", "title": "Search" },
 				{ "id": "maps", "title": "Offline maps" }
 			]
 		},
 		{
 			"title": "Keep and carry",
 			"items": [
-				{ "id": "verify", "title": "Verify, licenses, freshness" },
+				{ "id": "verify", "title": "Verify and licenses" },
 				{ "id": "bag", "title": "Go-bag" },
 				{ "id": "usb", "title": "Live USB" }
 			]
