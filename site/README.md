@@ -3,17 +3,16 @@
 Public site for [Intelligence Armory](https://github.com/Catalyst-Forge-LLC/intelligence-armory), built with [FilePress](https://getfilepress.com) (`getfilepress` on npm). Same shape as the [ollanet](https://github.com/Catalyst-Forge-LLC/ollanet) site: FilePress pages, a Markdown docs mount, posts, and Cloudflare Pages config.
 
 ```bash
-pnpm install
-pnpm docs:build    # Markdown → docs/dist (sidebar shell)
-pnpm dev           # docs build + FilePress preview
-pnpm build         # → build/ (includes /docs mount)
+pnpm install       # repository root; also installs this package
+pnpm site:dev      # docs build + FilePress preview
+pnpm site:build    # → site/build (includes /docs mount)
 ```
 
-From the repository root those are `pnpm site:dev` and `pnpm site:build`. Root `pnpm dev` is still the armory UI on ports 5173 and 7788. The armory workspace does not include this folder. `site/pnpm-workspace.yaml` makes `site/` its own workspace, so `pnpm install` here does not walk up into the armory and install getfilepress on the app.
+`site` is a workspace package. One `pnpm install` at the repository root installs FilePress and wrangler with the rest of the repo. Do not install inside `site/` and do not keep a lockfile here. Root `pnpm dev` is still the armory UI on ports 5173 and 7788. It does not start this site.
 
 Docs source: `docs/*.md` + `_nav.json`. FilePress mounts `docs/dist` at `/docs` via `paths` in `filepress.config.ts` (requires getfilepress **≥ 0.1.3**).
 
-If [LocalSlip](https://www.npmjs.com/package/localslip) is installed, `pnpm dev` claims lease `intelligence-armory-site` on port **5231** (loopback). Do not pass `--port`.
+If [LocalSlip](https://www.npmjs.com/package/localslip) is installed, `pnpm site:dev` claims lease `intelligence-armory-site` on port **5231** (loopback). Do not pass `--port`.
 
 Optional: edit `theme.css` next to `filepress.config.ts`.
 
@@ -44,9 +43,9 @@ Git-connected Pages, if you choose that pipeline instead of `wrangler`:
 
 | Setting | Value |
 | --- | --- |
-| Root directory | `site` |
-| Build command | `pnpm install && pnpm build` |
-| Output directory | `build` |
+| Root directory | repository root |
+| Build command | `pnpm install --frozen-lockfile && pnpm site:build` |
+| Output directory | `site/build` |
 | Node | 20+ |
 
 Pin `getfilepress` to a published `^0.1.3` or newer (a `link:` dependency will not resolve on Cloudflare Pages). This folder pins `^0.1.60`.

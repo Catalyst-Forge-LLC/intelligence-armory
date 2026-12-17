@@ -74,7 +74,7 @@ pnpm preview
 
 `pnpm serve` is the built server (static UI and API together) and expects `pnpm build` plus an initialized armory. `pnpm preview` serves the built web app and proxies `/api` the same way.
 
-The public site is a separate FilePress project in `site/`, the same shape as [ollanet](https://ollanet.dev). `pnpm site:dev` previews it. `pnpm site:build` writes `site/build`. `pnpm dev` does not start it. It is not deployed; see `site/README.md`.
+The public site is the `site` workspace package, the same FilePress shape as [ollanet](https://ollanet.dev). The root `pnpm install` installs it. `pnpm site:dev` previews it. `pnpm site:build` writes `site/build`. `pnpm dev` does not start it. It is not deployed; see `site/README.md`.
 
 ## Use
 

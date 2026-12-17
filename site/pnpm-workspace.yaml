@@ -1,3 +1,0 @@
-# Own workspace so pnpm does not walk up into the armory monorepo.
-packages:
-  - "."

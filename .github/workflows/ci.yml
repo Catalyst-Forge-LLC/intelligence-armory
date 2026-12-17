@@ -1,6 +1,5 @@
-# Site build check. Evergreener's CI installs site/ and runs `pnpm build`.
-# ollanet does not build its site in GitHub Actions (publish.yml is npm).
-# This workflow does not deploy. Cloudflare Pages is a separate step.
+# Site build check. The site is a workspace package, so the root install
+# provides filepress and wrangler. This workflow does not deploy.
 name: CI
 
 on:
@@ -22,8 +21,9 @@ jobs:
         with:
           node-version: 22
           cache: pnpm
-          cache-dependency-path: site/pnpm-lock.yaml
 
-      - run: pnpm --dir site install --frozen-lockfile
+      - run: pnpm install --frozen-lockfile
 
-      - run: pnpm --dir site build
+      - run: pnpm --dir site exec wrangler --version
+
+      - run: pnpm site:build
