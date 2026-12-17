@@ -262,8 +262,9 @@
 
 <div class="page-head">
   <div>
-    <h1><Cpu size={22} strokeWidth={1.75} aria-hidden="true" /> Runtimes & verification</h1>
-    <p class="lede">Engines, mirrors, binaries, and wheels archived next to the weights. Verification re-hashes <span class="mono">manifests/SHA256SUMS</span>. Clean means every recorded file matches. An empty manifest is not a baseline. A mismatch keeps the file.</p>
+    <h1><Cpu size={22} strokeWidth={1.75} aria-hidden="true" /> Programs</h1>
+    <p class="lede">The programs that run your models, and a check that the files still match.</p>
+    <p class="hint">A check compares each file with the fingerprint recorded for it. A match is clean. No fingerprints yet is not a clean record. A mismatch leaves the file where it is.</p>
   </div>
   <div class="page-actions">
     {#if baselineIsPrimary()}
@@ -281,9 +282,9 @@
 {#if loaded}
   <section class="panel run endpoints">
     <h2 class="group-label">Endpoints</h2>
-    <p class="hint">Loopback runs and registered OpenAI-compatible servers. <span class="mono">ia endpoints --json</span> is the list ollanet can paste into its config. This page does not chat.</p>
+    <p class="hint">Servers on this computer, and ones you registered. Copy the list into ollanet if you use it. Chat stays in your own program.</p>
     <form class="controls" onsubmit={(event) => { event.preventDefault(); void startCatalog(catalogId); }}>
-      <label class="field grow">Catalog id
+      <label class="field grow">Model id
         <input type="text" bind:value={catalogId} placeholder="hf:unsloth/Qwen4-35B-A3B-GGUF" autocomplete="off" />
       </label>
       <button class="btn primary" type="submit" disabled={runBusy !== "" || catalogId.trim() === ""}>{runBusy === catalogId.trim() && catalogId.trim() ? "Starting…" : "Start"}</button>
@@ -343,7 +344,7 @@
         </table>
       </div>
     {:else if endpoints}
-      <p class="empty-panel"><Inbox size={18} strokeWidth={1.75} aria-hidden="true" /> No running or registered endpoints. Start a catalog id, or record a remote server with <span class="mono">ia endpoints add &lt;name&gt; &lt;url&gt;</span>.</p>
+      <p class="empty-panel"><Inbox size={18} strokeWidth={1.75} aria-hidden="true" /> No servers yet. Start a model you stored, or record one on another machine with <span class="mono">ia endpoints add</span>.</p>
     {/if}
   </section>
 {/if}
@@ -352,13 +353,13 @@
   <div class="banner warn">
     <p>
       {#if onDiskCount() == null}
-        This writes <span class="mono">manifests/SHA256SUMS</span> for the files currently under weights/ and runtimes/.
+        This records a fingerprint for each file in the model and program folders.
       {:else}
-        This writes <span class="mono">manifests/SHA256SUMS</span> for {onDiskCount()?.toLocaleString()} {onDiskCount() === 1 ? "file" : "files"} currently under weights/ and runtimes/.
+        This records a fingerprint for {onDiskCount()?.toLocaleString()} {onDiskCount() === 1 ? "file" : "files"} in the model and program folders.
       {/if}
-      Checksums for those paths are replaced. Files are not deleted or moved.
+      The old fingerprints for those paths are replaced. Files stay where they are.
     </p>
-    <label class="check"><input type="checkbox" bind:checked={baselineAck} /> I want to record this baseline</label>
+    <label class="check"><input type="checkbox" bind:checked={baselineAck} /> I want to save these fingerprints</label>
     <div class="controls">
       <button class="btn primary" type="button" disabled={!baselineAck || busy === "baseline"} onclick={writeBaseline}>{busy === "baseline" ? "Recording…" : "Write checksums"}</button>
       <button class="btn" type="button" disabled={busy === "baseline"} onclick={cancelBaseline}>Cancel</button>
@@ -469,7 +470,7 @@
       <p class="empty-panel">Nothing to review. Every recorded file matched, and weights/ and runtimes/ have no extra files.</p>
     {/if}
   {:else}
-    <p class="empty-panel"><Inbox size={18} strokeWidth={1.75} aria-hidden="true" /> No verify report yet. <span class="mono">manifests/SHA256SUMS</span> starts empty, so a check lists archived files as untracked until you record a baseline.</p>
+    <p class="empty-panel"><Inbox size={18} strokeWidth={1.75} aria-hidden="true" /> No check yet. The fingerprint list starts empty, so files show as not yet recorded until you save one.</p>
   {/if}
 
   <div class="table-wrap">

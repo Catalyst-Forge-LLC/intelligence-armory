@@ -231,8 +231,8 @@
 
 <div class="page-head">
   <div>
-    <h1><Download size={22} strokeWidth={1.75} aria-hidden="true" /> Queue & downloads</h1>
-    <p class="lede">Downloads land only inside the armory root. This page follows each running job until it finishes.</p>
+    <h1><Download size={22} strokeWidth={1.75} aria-hidden="true" /> Queue</h1>
+    <p class="lede">The list of files waiting to be fetched. They land in the archive only after you confirm.</p>
   </div>
   {#if live}
     <span class="badge running" title="Reloads the queue every 1.5 seconds while a job is running">
@@ -243,9 +243,9 @@
 </div>
 
 <ul class="facts">
-  <li><strong>Hugging Face</strong> <span><span class="mono">--local-dir</span> writes real files, not a symlink cache.</span></li>
-  <li><strong>Ollama</strong> <span>Pulls use a separate server on 127.0.0.1:11435.</span></li>
-  <li><strong>Safety</strong> <span>Nothing here deletes a model. Nothing downloads until you confirm and start.</span></li>
+  <li><strong>Hugging Face</strong> <span>Saves the real files into the archive.</span></li>
+  <li><strong>Ollama</strong> <span>Uses the archive's own copy, not your daily one.</span></li>
+  <li><strong>Your call</strong> <span>Nothing is deleted. Nothing downloads until you confirm and start.</span></li>
 </ul>
 
 {#if error}<p class="banner bad" role="alert">{error}</p>{/if}
@@ -255,7 +255,7 @@
   <section class="panel" aria-labelledby="add-heading">
     <h2 id="add-heading" class="group-label"><ListPlus size={14} strokeWidth={1.75} aria-hidden="true" /> Add to the queue</h2>
     <form class="group-actions" onsubmit={(event) => { event.preventDefault(); void run("add", addOne); }}>
-      <label class="field grow">Catalog id
+      <label class="field grow">Model or pack id
         <input type="text" bind:value={catalogId} placeholder="hf:openai/gpt-oss-120b" />
       </label>
       <button class="btn" type="submit" disabled={busyAction === "add"}>{busyAction === "add" ? "Adding…" : "Add"}</button>
@@ -292,14 +292,14 @@
 {#if dry}
   <section class="dry" aria-label="Dry run commands">
     <h2 class="group-label">Dry run · nothing downloaded</h2>
-    <pre class="script">{dry.jobs.map((job) => [`# ${job.catalog_id ?? job.id}`, ...job.commands, ...job.preflight.map((line) => `# preflight: ${line}`)].join("\n")).join("\n\n")}</pre>
+    <pre class="script">{dry.jobs.map((job) => [`# ${job.catalog_id ?? job.id}`, ...job.commands, ...job.preflight.map((line) => `# check: ${line}`)].join("\n")).join("\n\n")}</pre>
   </section>
 {/if}
 
 {#if !loaded}
   <p class="empty-panel">Reading the queue…</p>
 {:else if (queue?.jobs.length ?? 0) === 0}
-  <p class="empty-panel"><Inbox size={18} strokeWidth={1.75} aria-hidden="true" /> The queue is empty. Add a catalog id, the current model plan, or knowledge packs from the Planner. Nothing downloads until you confirm and start.</p>
+  <p class="empty-panel"><Inbox size={18} strokeWidth={1.75} aria-hidden="true" /> Nothing queued. Add a model, the current plan, or a library from the Planner. The download waits until you confirm.</p>
 {:else}
   <p class="queue-meta">
     <span><b>{queue?.jobs.length}</b> {queue?.jobs.length === 1 ? "job" : "jobs"}</span>

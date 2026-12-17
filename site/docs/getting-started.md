@@ -2,17 +2,19 @@
 title: Getting started
 ---
 
-Build the command. Create the archive folder. Open the local screen. Nothing in this procedure downloads a model.
+## What
 
-## What you need
+Getting started builds the command, creates the archive folder, and opens a screen on this computer.
 
-- Node.js 22.13 or newer
-- pnpm 10
-- A folder path, for example `~/IntelligenceArmory`
+## What for
+
+You need the archive in place before you choose models or books. This procedure does not download a model. You can inspect the plan, then decide.
+
+## How
+
+You need Node.js 22.13 or newer, pnpm 10, and a folder path, for example `~/IntelligenceArmory`.
 
 From this repository the command is `pnpm ia`. The pages below write it as `ia`.
-
-## What to do
 
 **1. Install and build.**
 
@@ -41,14 +43,16 @@ pnpm ia init --root ~/IntelligenceArmory --scan "$HOME/.ollama/models;$HOME/.cac
 pnpm dev
 ```
 
-**5. Choose a plan.** This writes the plan and can add jobs. It does not download.
+**5. Choose a plan.** This writes the plan. It does not download.
 
 ```bash
 pnpm ia setup --root ~/IntelligenceArmory --preset 128gb --tier K1
 pnpm ia queue start --dry-run
 ```
 
-The command above names the plan (`128gb`) and the library (`K1`). It does not add jobs. Pass `--queue` when you want the jobs added. Leave off `--preset` and `--tier` in a terminal and setup will ask, including a last question before it adds jobs.
+The command above names the large-computer plan and the Practical library. Practical is `K1`. The ladder is Pocket, Practical, Deep, Archive. The codes are in [Knowledge packs](/docs/packs).
+
+It does not add jobs. Pass `--queue` when you want the jobs added. Leave off `--preset` and `--tier` in a terminal and setup will ask, including a last question before it adds jobs.
 
 **6. Download when the dry run looks right.**
 
@@ -58,13 +62,7 @@ pnpm ia queue start
 
 `--dry-run` prints the commands. It fetches nothing.
 
-## Why it matters
-
-Setup reads free space and installed memory, including a separate graphics card when the machine reports one, and suggests a model plan and a library that fit. You confirm the selection before any download starts.
-
-## Caution
-
-`ia serve` listens only on this computer unless you name another address. Any address that is not local, including a Tailscale address, requires `--token`. Clients then send `Authorization: Bearer <token>`.
+Setup reads free space and installed memory, including a separate graphics card when the machine reports one, and suggests a plan that fits. You confirm the selection before any download starts.
 
 ## Reference
 
@@ -81,3 +79,5 @@ A fresh clone needs `pnpm build` before `pnpm ia init`. `pnpm dev` builds before
 The pnpm pin in the root `package.json` is `pnpm@10.33.4`. Node.js 22.13 is the minimum.
 
 `--budget`, `--masters`, `--ram`, and `--free` answer setup's remaining questions for a script. `--ram` and `--free` are the memory and free space of the disk you are planning. That disk may be another machine.
+
+`ia serve` listens only on this computer unless you name another address. Any address that is not local, including a Tailscale address, requires `--token`. Clients then send `Authorization: Bearer <token>`.

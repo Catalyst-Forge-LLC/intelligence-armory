@@ -2,16 +2,13 @@
 
 <img src="design/logo/mark.png" width="200" alt="" />
 
-Intelligence Armory (`ia`) is a local archive of open models, the programs that run them, and the books and maps that sit beside them. You keep it in a folder you choose. It works with the network off.
+**Your mission:** Hold a copy that still answers when the network does not.
 
-It answers four questions from the files on that drive:
+Intelligence Armory (`ia`) is a folder of models, the programs that run them, and the books and maps beside them. You choose the folder. You run it on the machine in front of you.
 
-1. What is already here.
-2. What is worth keeping for this computer.
-3. Did the files arrive intact.
-4. Can you still install the stack if a download site disappears.
+Use it when the internet is down, when you are off the grid, or when a download site disappears. The files on the drive answer four questions: what is already here, what is worth keeping for this computer, whether the files arrived intact, and whether you can still install the programs later.
 
-Downloads go only into that folder, and only when you ask. A scan reports what it finds. It does not rename, move, or delete. `ia run` starts a model you already stored, on this computer, and records the address. Talk to that address from your own program.
+Downloads go only into that folder, and only when you ask. A scan reports what it finds and leaves every file where it is. `ia run` starts a model you already stored, on this computer, and records the address. Talk to that address from your own program.
 
 The field manual is [`site/docs`](site/docs), published at [intelligencearmory.com/docs](https://intelligencearmory.com/docs/).
 
@@ -206,7 +203,7 @@ The seed is the 132-item December 2026 survey in `data/sources/december-2026-sur
 
 ## Knowledge packs
 
-Packs are a second catalog, `ia.packs/1`, in `packs.json`. They are not model-catalog items. The model planner treats every non-model item as something to keep, and it ranks those items ahead of models, so a ZIM mixed into `catalog.json` would push models out of the plan.
+Packs are the books, manuals, maps, and source code. They are a separate list from the models, so a large book does not crowd a model off the disk. The file is `packs.json` (`ia.packs/1`). The public explanation is in [`site/docs/packs.md`](site/docs/packs.md).
 
 Tiers include the ones below them. A later pack can set `supersedes` to the id it replaces (Wikipedia with images replaces the text-only file, which replaced the intro file). `ia packs plan --tier K0` prints each selected size, the knowledge total, and the combined total of that selection plus the current model plan against the drive budget. The model plan is `plan.json` when it has a selection. Otherwise IA computes the active preset in memory and does not write `plan.json`. Packs are fit into the bytes left after the models.
 

@@ -8,7 +8,7 @@ import { openPacks } from "./packs.js";
 import type { MapRegion, MapRegionPbf, PackItem, PackTier, PacksFile } from "./types.js";
 
 export const HOME_REGION_HINT =
-  "No home region yet. Add one with `ia maps regions add <id>`, a Geofabrik path such as a country or a US state. From K1 the planner includes that area's full-zoom map and its dated PBF.";
+  "No home region yet. Add one with `ia maps regions add <id>`, a path such as a country or a US state. From Practical up, the plan includes that area's street map and its source file.";
 
 export const GEOFABRIK_REGIONS_SCHEMA = "ia.geofabrik-regions/1";
 

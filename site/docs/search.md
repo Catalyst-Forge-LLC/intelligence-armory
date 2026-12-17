@@ -2,16 +2,17 @@
 title: Search
 ---
 
-Look up a passage in the books and files you already stored. Each hit names the pack and the license. Read one hit when you need the words to quote.
+## What
 
-Search does not download, and it is not a conversation.
+Search looks up a passage in the books and files you already stored. Each hit names the pack and the license. Read one hit when you need the words to quote.
 
-## What you need
+## What for
 
-- Packs already on disk.
-- For Kiwix books, a reader. Search starts one on this computer if none is running.
+The network is down and you need a page you can point at: which pack, which license, which words. Search is a lookup. It is not a conversation, and it does not download.
 
-## What to do
+## How
+
+You need packs already on disk. For Kiwix books, search starts a reader on this computer if none is running.
 
 **1. Search.**
 
@@ -27,13 +28,7 @@ ia read "http://127.0.0.1:8080/content/wikipedia_en_all_mini_2026-09/A/Solar_sti
 
 A book hit is a local address. A document or text hit is a path under the knowledge folder.
 
-## Why it matters
-
-With no network you still need a page you can point at: which pack, which license, which words. Search returns those.
-
-## Build a meaning index
-
-Do this when you want related passages, not only the words you typed. The index stores the opening of each downloaded article.
+**3. Build a meaning index when you want related passages, not only the words you typed.** The index stores the opening of each downloaded article.
 
 ```bash
 ia index build --dry-run
@@ -51,9 +46,7 @@ When the index exists, search mixes those hits with the word search. When it doe
 ia search "solar still" --no-index
 ```
 
-## Let an assistant on this computer call the archive
-
-`ia mcp` speaks the Model Context Protocol on standard input and output. Search and read return the same citations as the commands above.
+**4. Let an assistant on this computer call the archive.** `ia mcp` speaks the Model Context Protocol on standard input and output. Search and read return the same citations as the commands above.
 
 | Tool | What it does | Confirm |
 | --- | --- | --- |
@@ -72,8 +65,6 @@ ia search "solar still" --no-index
 | `ia_index_status` | Read the meaning index. Does not embed. | no |
 
 There is no delete tool.
-
-## Caution
 
 `ia_search` starts the book reader on this computer when no reader is running. Set `start` to false to refuse that. `ia_read` does not start a reader. Search does not stop a reader it started, and it does not download.
 

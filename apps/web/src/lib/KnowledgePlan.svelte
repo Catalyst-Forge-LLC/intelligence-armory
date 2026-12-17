@@ -61,22 +61,22 @@
   }
 
   const tiers = [
-    { id: "K0", label: "K0 Pocket" },
-    { id: "K1", label: "K1 Practical" },
-    { id: "K2", label: "K2 Deep" },
-    { id: "K3", label: "K3 Archive" },
+    { id: "K0", label: "Pocket", title: "K0. The bag." },
+    { id: "K1", label: "Practical", title: "K1. The working library. Includes Pocket." },
+    { id: "K2", label: "Deep", title: "K2. The long library. Includes Practical." },
+    { id: "K3", label: "Archive", title: "K3. The warehouse. Includes Deep." },
   ];
   const views = [
     { id: "all", label: "All" },
     { id: "selected", label: "Selected" },
     { id: "review", label: "Review" },
-    { id: "deferred", label: "Deferred" },
+    { id: "deferred", label: "Left out" },
   ];
   const tierName: Record<string, string> = {
-    K0: "K0 Pocket",
-    K1: "K1 Practical",
-    K2: "K2 Deep",
-    K3: "K3 Archive",
+    K0: "Pocket",
+    K1: "Practical",
+    K2: "Deep",
+    K3: "Archive",
   };
 
   let items = $state<PackItem[]>([]);
@@ -249,7 +249,8 @@
 <section class="knowledge" aria-labelledby="knowledge-heading">
   <div class="section-head">
     <h2 id="knowledge-heading"><Library size={18} strokeWidth={1.75} aria-hidden="true" /> Knowledge</h2>
-    <p class="lede">Pick a tier, or check individual packs. Each tier includes the one below it and drops the packs it replaces. The bar is the model plan plus knowledge, against this same disk budget. Free space on the drive is checked before anything is queued.</p>
+    <p class="lede">The library, sized to the same disk as the models. Pick a rung, or choose books one by one.</p>
+    <p class="hint">Pocket, then Practical, then Deep, then Archive. Each rung includes the ones below it. A larger book replaces the smaller one it continues.</p>
   </div>
 
   {#if error}<p class="banner bad" role="alert">{error}</p>{/if}
@@ -258,7 +259,7 @@
   {#if plan}
     <div class="presets">
       {#each tiers as level}
-        <button class="preset" type="button" class:on={customIds === null && tier === level.id} aria-pressed={customIds === null && tier === level.id} disabled={refreshing} onclick={() => pickTier(level.id)}>
+        <button class="preset" type="button" class:on={customIds === null && tier === level.id} aria-pressed={customIds === null && tier === level.id} disabled={refreshing} title={level.title} onclick={() => pickTier(level.id)}>
           {level.label}
           <small>{formatBytes(plan.tier_totals[level.id] ?? 0)}</small>
         </button>

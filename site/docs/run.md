@@ -2,18 +2,17 @@
 title: Run
 ---
 
-Start a model you already stored. It listens on this computer only. Point your own program at that address.
+## What
 
-## What you need
+`ia run` starts a model you already stored. It listens on this computer only. You point your own program at that address.
 
-- The model file, already in the archive.
-- The matching program, already in the archive. The catalog says whether that model runs under llama.cpp or under Ollama.
+## What for
 
-## What this gives you
+The model is on disk. The network is optional. You want the program from the archive, not from whatever happens to be installed today, so the same folder still starts after a download site is gone.
 
-A local model server, checked against the archive before it starts. Chat stays in the program you point at the address. This page does not open a chat window.
+## How
 
-## What to do
+You need the model file in the archive, and the matching program. The catalog says whether that model runs under llama.cpp or under Ollama.
 
 **1. Print the command first.**
 
@@ -42,13 +41,7 @@ ia run --stop <id>
 
 The first stops every running process. The second stops one, by run id or by catalog id.
 
-## Why it matters
-
-The program comes from the archive, not from whatever happens to be installed today. After a download site goes away, the same folder still starts.
-
-## Add a server on another machine
-
-Record an OpenAI-compatible server you already run:
+**5. Record a server on another machine you already run.**
 
 ```bash
 ia endpoints add sam-macbook http://sams-macbook-pro:8000/v1 --model qwen4 --kind omlx
@@ -61,13 +54,9 @@ To use the list with [ollanet](https://ollanet.dev), copy the hosts and aliases 
 
 The Runtimes page shows the same runs and the registered remotes. There is no chat box. Start takes a catalog id. Registered servers stay remote. The page does not start them.
 
-## Caution
-
-The listener is this computer only. A program on your PATH is not used. If the check fails, the run does not start. Extract the program archive for this operating system before you run. A zip that is still zipped is not a program.
-
-Secrets are not written into the run record.
-
 ## Reference
+
+The listener is this computer only. A program on your PATH is not used. If the check fails, the run does not start. Extract the program archive for this operating system before you run. A zip that is still zipped is not a program. Secrets are not written into the run record.
 
 llama.cpp runs `llama-server` from `runtimes/bin/llama.cpp`. Ollama runs from `runtimes/bin/ollama`, with its model store at `weights/ollama` and its port at 11435. That store is the archive copy, not a daily Ollama on port 11434.
 

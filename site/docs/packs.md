@@ -2,76 +2,38 @@
 title: Knowledge packs
 ---
 
-Knowledge packs are the books, manuals, maps, and source you can read with the network off. They are a separate list from the models. Each tier includes the tiers below it. Where a larger pack continues a smaller one, the plan keeps the larger pack.
+**Your mission:** Put a library on the drive you can read with no internet.
 
-## What you need
+## What
 
-- An archive, and a model plan if you want the combined size checked against one drive.
-- Disk space for the tier you choose.
-- For a few large text collections, a Hugging Face token in the environment: `HF_TOKEN`.
+Knowledge packs are the books, manuals, maps, and source code in the archive. They are a separate list from the models, so a large encyclopedia does not crowd a model off the disk.
 
-## What this gives you
+The library is a ladder. Each rung includes the ones below it. Where a larger pack continues a smaller one, the plan keeps the larger pack.
 
-### Pocket (K0)
+1. **Pocket.** The bag. What you grab when you leave.
+2. **Practical.** The working library. What you use day to day.
+3. **Deep.** The long library. Pictures, the full book scan, the full world map.
+4. **Archive.** The warehouse. The bulk sources.
 
-The bag. Use it on a plane, in a car, or on a stick.
+## What for
 
-- Wikipedia, introductions only
-- Wikivoyage, for travel
-- ready.gov, for emergency preparedness
-- Medical reference: MedlinePlus, a clinical wiki, and Wikipedia's medicine pages
-- Repair (iFixit), low-tech how-to (Appropedia), energy (energypedia), water and sanitation, and Low-tech Magazine's solar site
-- Programming and system manuals: DevDocs, MDN, Python, SQLite, Rust, PostgreSQL, man pages, the Arch Wiki, OpenWrt, OWASP, tldr pages, and the source for Zeal (an offline documentation browser)
-- A world map, zoomed out, and a short list of place names
+Pocket is for a plane, a car, or a stick. Practical is for work with no network: Wikipedia, textbooks, programming answers, and a closer map. Deep is for the long read and the full world map. Archive is for keeping the sources those smaller packs come from, after a publisher goes offline.
 
-### Practical (K1)
+Medical packs are reference texts. They record the date of the snapshot. They are not medical advice.
 
-The working library.
+## How
 
-- Full English Wikipedia as text, plus Wiktionary, Wikibooks, Wikisource, Wikiquote, and Wikiversity
-- LibreTexts
-- Stack Exchange, including the large programming sites and a bundle of the smaller ones
-- A selection of Project Gutenberg (literature and science)
-- Samples of educational web text, math text, and question-and-answer sets used to train assistants
-- Source for major languages and for Linux
-- A closer world map, and a place index with streets and house numbers
-- Street maps for regions you add (your home, places you travel). They are not in the bundled Practical total. See [Offline maps](/docs/maps).
+You need an archive, disk space for the rung you choose, and, for a few large text collections, a Hugging Face token in the environment: `HF_TOKEN`.
 
-### Deep (K2)
+In commands, the rungs are `K0` Pocket, `K1` Practical, `K2` Deep, and `K3` Archive.
 
-The long library.
-
-- Wikipedia with images
-- Project Gutenberg in full, as a Kiwix book
-- Survivor Library
-- The full world map
-- Larger text and code collections for study
-
-### Archive (K3)
-
-The warehouse.
-
-- The largest educational web-text sample in the catalog
-- The main Project Gutenberg collection
-- Further research text collections
-- The OpenStreetMap planet file
-- TED talks
-
-## Why these
-
-Pocket is what you grab when you leave. Practical is the library you work from. Deep adds pictures, the long book scan, and the full world map. Archive keeps the bulk sources.
-
-A larger Wikipedia replaces the smaller one, so you do not store both. The same rule covers the Gutenberg selection, the web-text samples, the world maps, and the place-name list. Street maps you added stay when you move up to the full world map.
-
-## What to do
-
-**1. List what one tier adds.**
+**1. List what one rung adds.**
 
 ```bash
 ia packs list --tier K1
 ```
 
-**2. Plan the full set through that tier.** The report shows each size, the library total, and the total with the current model plan, against the drive budget.
+**2. Plan the full ladder through that rung.** The report shows each size, the library total, and the total with the current model plan, against the drive budget.
 
 ```bash
 ia packs plan --tier K0 --budget 8tb
@@ -91,7 +53,42 @@ ia queue start
 ia packs import ./wikipedia_en_all_nopic.zim
 ```
 
-## Read the books
+### Pocket
+
+- Wikipedia, introductions only
+- Wikivoyage, for travel
+- ready.gov, for emergency preparedness
+- Medical reference: MedlinePlus, a clinical wiki, and Wikipedia's medicine pages
+- Repair (iFixit), low-tech how-to (Appropedia), energy (energypedia), water and sanitation, and Low-tech Magazine's solar site
+- Programming and system manuals: DevDocs, MDN, Python, SQLite, Rust, PostgreSQL, man pages, the Arch Wiki, OpenWrt, OWASP, tldr pages, and the source for Zeal (an offline documentation browser)
+- A world map, zoomed out, and a short list of place names
+
+### Practical
+
+- Full English Wikipedia as text, plus Wiktionary, Wikibooks, Wikisource, Wikiquote, and Wikiversity
+- LibreTexts
+- Stack Exchange, including the large programming sites and a bundle of the smaller ones
+- A selection of Project Gutenberg (literature and science)
+- Samples of educational web text, math text, and question-and-answer sets used to train assistants
+- Source for major languages and for Linux
+- A closer world map, and a place index with streets and house numbers
+- Street maps for regions you add (your home, places you travel). They are not in the bundled Practical total. See [Offline maps](/docs/maps).
+
+### Deep
+
+- Wikipedia with images
+- Project Gutenberg in full, as a Kiwix book
+- Survivor Library
+- The full world map
+- Larger text and code collections for study
+
+### Archive
+
+- The largest educational web-text sample in the catalog
+- The main Project Gutenberg collection
+- Further research text collections
+- The OpenStreetMap planet file
+- TED talks
 
 Kiwix is the reader. Serve the books you have already downloaded:
 
@@ -104,13 +101,9 @@ ia kiwix --stop
 
 The reader listens only on this computer, on port 8080. It runs only after the archived Kiwix program matches the checksum list. A Kiwix program found elsewhere on the machine is not used.
 
-Search is in [Search](/docs/search). Maps are in [Offline maps](/docs/maps).
-
-## Caution
+Search is in [Search](/docs/search).
 
 Queueing does not download. `ia queue start` does.
-
-Medical packs are reference texts. They record the date of the snapshot. They are not medical advice.
 
 iFixit is CC BY-NC-SA 3.0. Share it only under that license, and not for commercial use. Map data is under the Open Database License (ODbL). Credit OpenStreetMap contributors.
 
@@ -122,16 +115,18 @@ Lastbook's own library file is not a Kiwix book. Import leaves it where it is.
 
 ## Reference
 
-Bundled totals from the December 2026 seed, with an open budget:
+The pack list is `ia.packs/1`, stored in `packs.json`. A later pack can set `supersedes` to the id it replaces. That is how a larger Wikipedia replaces the smaller one, and how the closer world map replaces the zoomed-out one. Street maps you added are not replaced when you move up to the full world map.
 
-| Tier | Name | About |
+Bundled totals from the December 2026 seed, with an open budget. Regions you add are not in these totals.
+
+| Rung | Code | About |
 | --- | --- | --- |
-| K0 | Pocket | 36 GB |
-| K1 | Practical | 454 GB |
-| K2 | Deep | 1.6 TB |
-| K3 | Archive | 4.4 TB |
+| Pocket | K0 | 36 GB |
+| Practical | K1 | 454 GB |
+| Deep | K2 | 1.6 TB |
+| Archive | K3 | 4.4 TB |
 
-Archive plus the large-computer model plan (about 1.8 TB, original weights kept, 5 TB model budget) fits an 8 TB drive. Regions you add are not in these totals.
+Archive plus the large-computer model plan (about 1.8 TB, original weights kept, 5 TB model budget) fits an 8 TB drive.
 
 `ia packs plan` uses the saved model plan when one exists. Otherwise it computes the active model plan in memory and does not write that plan.
 

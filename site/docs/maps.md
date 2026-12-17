@@ -2,29 +2,21 @@
 title: Offline maps
 ---
 
-Keep maps on the drive. Find a place and read the streets with no tile service and no internet.
+**Your mission:** See the streets of home, and of places you travel, with no tile service.
 
-No street map is bundled. You choose the regions: your home, and places you travel.
+## What
 
-## What you need
+Maps stay on the drive. The world overview is bundled. Street maps are not. You name the regions.
 
-- An archive. See [Getting started](/docs/getting-started).
-- For place search, the place-name pack, and the same Node.js the rest of the tool requires (22.13 or newer).
+The library ladder carries the world map in steps: Pocket is zoomed out, Practical is closer, Deep is the full world map, Archive is the raw planet file. From Practical up, each region you save adds a street map for that area.
 
-## What this gives you
+## What for
 
-- **Pocket.** A world map, zoomed out. Countries and coasts.
-- **Practical.** A closer world map, and a place index with streets and house numbers. From this tier up, each region you have saved adds a street map and the source file for that area.
-- **Deep.** The full world map. Regions you saved stay.
-- **Archive.** The OpenStreetMap planet file, the raw map data.
+The network is down. You need a coast, a city, or the block you live on. You do not want the viewer to call out for a tile while you pan.
 
-The Maps page draws from files in the archive. Search for a country or a state there and add it. That is the same choice as the commands below. The credit line reads `© OpenStreetMap contributors`. The data is the Open Database License (ODbL). Leave that credit in place.
+The Maps page does the same search-and-add as the commands below. The credit line reads `© OpenStreetMap contributors`. The data is the Open Database License (ODbL). Leave that credit in place.
 
-## Why it matters
-
-A world overview is small enough to carry. Street detail is for the places you name. You do not download a tile as you pan.
-
-## What to do
+## How
 
 **1. Find the region, then save it.** The id is a path: a country, or a state.
 
@@ -75,7 +67,7 @@ ia packs queue --tier K1
 ia queue start
 ```
 
-**7. Build the place index, then search.**
+**7. Build the place index, then search.** You need the place-name pack and Node.js 22.13 or newer.
 
 ```bash
 ia maps index
@@ -86,22 +78,18 @@ The same search is the assistant tool `ia_maps_search`.
 
 An empty archive shows the extract command on the Maps page instead of a map.
 
-## Caution
-
 The place index is older than the 2026 map tiles. You get places and streets. You get door numbers only where that file has them. The command does not download. If the index has not been built, the search exits with code 1.
 
 `ia search` does not query maps. Use `ia maps search`.
 
-Node may print `ExperimentalWarning` while it builds the index. The command succeeded when the exit code is 0. With `--json`, the normal output is still one JSON document.
-
 ## Reference
 
-Pocket world map: Protomaps build `20261214`, zoom 0–8, about 570 MB. Practical world map: zoom 0–10, about 3.8 GB. Deep world map: about 140 GB. Those sizes do not include regions you add.
+Pocket world map: Protomaps build `20261214`, zoom 0–8, about 570 MB. Practical world map: zoom 0–10, about 3.8 GB. Deep world map: about 140 GB. Those sizes do not include regions you add. Practical is `K1`.
 
-A region id is a Geofabrik path, such as `europe/france` or `north-america/us/ohio`. `ia maps regions add` follows the publisher's moving link to a dated file and stores the address, checksum, size, and bounds. It does not download. Saved regions live in `armory.json`. None are saved until you add one.
+A region id is a Geofabrik path, such as `europe/france` or `north-america/us/ohio`. `ia maps regions add` follows the publisher's moving link to a dated file and stores the address, checksum, size, and bounds in `armory.json`. It does not download. None are saved until you add one.
 
 `ia maps index` reads the place-name tables into `knowledge/maps/geocoder.sqlite`. Pocket has the top 100,000 places. Practical has the full place list and the 2019 house-number file.
 
-Tiles are served from the archive through `GET /api/maps/tiles`. The drawing style, fonts, and icons ship with the screen, so the viewer does not call out for them.
+Tiles are served from the archive through `GET /api/maps/tiles`. The drawing style, fonts, and icons ship with the screen, so the viewer does not call out for them. A path outside the archive is rejected.
 
-A path outside the archive is rejected.
+Node may print `ExperimentalWarning` while it builds the index. The command succeeded when the exit code is 0. With `--json`, the normal output is still one JSON document.

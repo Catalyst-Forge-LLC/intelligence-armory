@@ -1,38 +1,38 @@
 ---
-title: "Fit the store to the drive."
-description: "Store models, a reference library, and maps on a drive you name. Keep what fits. Leave the rest."
+title: "Hold the copy. Use it offline."
+description: "Models, books, and maps on a drive you name. They answer when the internet is down."
 order: 1
 ---
 
-<section class="value-hero" aria-label="Intelligence Armory overview"><div class="value-intro"><p class="value-kind">A store on this computer. Not a chat program.</p><h1 class="hero-phrased"><span class="hero-phrase">Fit the store</span> <span class="hero-phrase">to the drive.</span></h1><p class="value-lede">Put models, a reference library, and maps on a drive you name. Keep what fits. Leave the rest.</p><div class="cta-row"><a class="cta cta-primary" href="/docs/getting-started">Start here</a><a class="cta cta-secondary" href="/docs/models">Read how a plan is made</a></div><p class="value-limit">Do not look here for chat, training, or deletion. Start a model only after it is stored. Download only when you decide to.</p></div><!-- hero-logo:start -->
+<section class="value-hero" aria-label="Intelligence Armory overview"><div class="value-intro"><p class="value-kind">Your mission</p><h1 class="hero-phrased"><span class="hero-phrase">Hold the copy.</span> <span class="hero-phrase">Use it offline.</span></h1><p class="value-lede">Models, books, and maps on a drive you name. Ask a question, look up a procedure, or find a street when the internet is down.</p><div class="cta-row"><a class="cta cta-primary" href="/docs/getting-started">Start here</a><a class="cta cta-secondary" href="/docs/models">Choose the models</a></div><p class="value-limit">Chat stays in the program you point at a model you stored. A download starts when you decide it should.</p></div><!-- hero-logo:start -->
 <figure class="value-proof hero-mark"><img src="/logo.png?v=428bbdb2" alt="" width="320" height="320" /></figure>
 <!-- hero-logo:end --></section>
 
-## Check four things
+## What you can answer
 
-- **What is already here.** Read the model folders on this computer. Do not rename, move, or delete.
-- **What to keep.** Name the computer and the drive. The plan keeps what fits and lists what does not.
+- **What is already here.** Read the model folders on this computer. The scan leaves every file where it is.
+- **What to keep.** Name the computer and the drive. The plan keeps what fits.
 - **Whether the files are whole.** Compare them with the record made when they arrived.
-- **Whether you can still run them.** Keep the programs next to the files. A missing website does not stop you.
+- **Whether you can still run them.** The programs sit next to the files. A missing website does not stop you.
 
-## Size it to the drive
+## What you carry
 
-Use a small drive for a pocket set. Use a large drive when you need more, and leave room. Sizes are in the docs. Choose the fit. Do not take everything.
+Pocket fits a small drive: the bag you take when you leave. Practical, Deep, and Archive are the working library, the long library, and the warehouse. Sizes are in the docs. Match the drive to the rung you need.
 
 <div class="cta-row">
   <a class="cta cta-secondary" href="/docs/packs">The library</a>
   <a class="cta cta-secondary" href="/docs/usb">Boot from a drive</a>
 </div>
 
-## Limits
+## How you use it
 
-Search returns a passage and its source. It is not a conversation. Use the screen to see what you have, choose a plan, and download. Nothing is deleted. Confirm before a download starts.
+Search returns a passage, the pack, and the license, so you can quote the source. The screen shows what you have, the plan, and the download list. A download starts after you confirm. Files stay where they are until you ask for them.
 
 ## Lastbook
 
 <div class="mesh-panel">
   <p><a href="https://lastbook.org/"><strong>Lastbook</strong></a> is a free offline tool: a library, a model on the device, and maps you can search. The armory borrows those three ideas.</p>
-  <p>Use Intelligence Armory as the store you would build that kind of tool from. It is not Lastbook, and it does not take Lastbook's library file. See <a href="/docs/credits">Credits</a>.</p>
+  <p>Intelligence Armory is the archive you would build that kind of tool from. Lastbook's own library file stays where it is. See <a href="/docs/credits">Credits</a>.</p>
 </div>
 
 <div class="cta-row">

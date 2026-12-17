@@ -2,44 +2,34 @@
 title: Go-bag
 ---
 
-Copy one selection out of the archive: the models, the program, and the knowledge packs that fit a target. Check the copy. Take the folder with you.
+**Your mission:** Leave with one folder that still runs.
 
-The folder is not a bootable stick. To burn one, follow [Live USB](/docs/usb). The layout matches the archive, so a later USB build can pack the folder onto the stick.
+## What
 
-## What you need
+A go-bag is one selection copied out of the archive: the models, the program, and the knowledge packs that fit a target. The copy is checked as it is written. The folder is not a bootable stick. To burn one, follow [Live USB](/docs/usb). The layout matches the archive, so a later USB build can pack the folder onto the stick.
 
-- The selected files, already in the archive. If one is missing, the command stops before it copies.
-- A destination that is not the archive itself.
-- A size: a stick size, a budget, or the free space on the destination.
+## What for
 
-## What this gives you
-
-A folder you can pick up and leave with.
-
-- The selected files, at the same relative paths as the archive
-- A checksum list for that folder
-- A short readme and start scripts. The server listens only on this computer.
-- `NOTICE` and `ATTRIBUTION` for this selection. They record licenses. They do not grant them.
-- A recipe the USB build can read
-
-Medical packs, when the selection includes one, are named in the readme as reference text.
+The full shelf does not fit in a bag. You are taking a laptop on a plane, or leaving a folder on a machine you will not administer. You want the small models, the program that runs them, and as much of Pocket as fits.
 
 | Target | What fits |
 | --- | --- |
 | 16 GB stick | Three small chat models: Qwen2.5-7B Instruct, Qwen3-4B, and Phi-4-mini. |
 | 64 GB stick | Those three, the small embedding model, and the pocket Wikipedia. |
 
-## Why it matters
+Inside the folder: the selected files, a checksum list, a short readme and start scripts, `NOTICE` and `ATTRIBUTION` for this selection, and a recipe the USB build can read. The server listens only on this computer. The license files record licenses. They do not grant them. Medical packs, when the selection includes one, are named in the readme as reference text.
 
-The full shelf does not fit in a bag. This copy does. Use it for a laptop on a plane or a machine you will leave behind.
+## How
 
-## What to do
+The selected files must already be in the archive. If one is missing, the command stops before it copies. The destination cannot be the archive itself.
 
 **1. See what fits.** This writes the recipe in the archive. It does not copy and does not download.
 
 ```bash
 ia bag plan --tier K0 --stick 64gb
 ```
+
+`K0` is Pocket.
 
 **2. Copy.**
 
@@ -59,17 +49,9 @@ ia bag verify --to /path/to/bag
 ia usb build --bag /path/to/bag
 ```
 
-## How the size is chosen
-
-- `--stick` reserves room for the live system, then keeps the files that fit that stick.
-- `--budget` sizes to the budget you pass and does not reserve an operating system.
-- `ia bag --tier K0 --to E:/` with no stick and no budget uses the free space on that drive.
-
-## Caution
+`--stick` reserves room for the live system, then keeps the files that fit that stick. `--budget` sizes to the budget you pass and does not reserve an operating system. `ia bag --tier K0 --to E:/` with no stick and no budget uses the free space on that drive.
 
 A file already at the destination with the same checksum is left in place. Nothing is deleted. `--dry-run` prints the plan and does not copy.
-
-The destination cannot be the archive root.
 
 `ia bag verify` exits 3 when a checksummed file is missing or changed. Extra files are left alone.
 
@@ -77,7 +59,7 @@ Redistribute Gemma and Llama 3.2 in this set only under their own terms. The oth
 
 ## Reference
 
-`ia bag plan` writes `bag.json` in the archive. The recipe inside it is the same document `ia usb plan` writes.
+`ia bag plan` writes `bag.json` in the archive. The recipe inside it is the same document `ia usb plan` writes (`ia.usb.recipe/1` inside `ia.bag/1`).
 
 Pocket is about 36 GB. A 16 GB stick does not hold that library. It holds the three chat models. Use 64 GB when you want the pocket books as well.
 
