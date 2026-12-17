@@ -55,6 +55,18 @@ Search. A query with nothing on disk yet returns no passage.
 
 Stick. The plan for a 32 GB drive, with space left free.
 
+![Bag](/screenshots/bag.webp)
+
+Bag. The same small selection, copied into a folder.
+
+![Updates and licenses](/screenshots/updates.webp)
+
+Inventory. Licenses for this stick, read from the catalog.
+
+![Connect](/screenshots/connect.webp)
+
+Connect. The MCP block to paste, with no remote server registered.
+
 <div class="cta-row">
   <a class="cta cta-primary" href="/install">Install</a>
   <a class="cta cta-secondary" href="/docs">Read the docs</a>

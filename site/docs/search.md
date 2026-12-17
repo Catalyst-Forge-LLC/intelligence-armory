@@ -18,7 +18,13 @@ Open Search. Type the words. The page names the pack and the place to quote when
 
 A search before any pack is downloaded.
 
+The same page previews a search index and says whether the book reader can start. Preview does not embed and does not start a server.
+
+![Search index and reader](/screenshots/search.webp)
+
 You need packs already on disk. For Kiwix books, search starts a reader on this computer if none is running.
+
+## From the command line
 
 **1. Search.**
 

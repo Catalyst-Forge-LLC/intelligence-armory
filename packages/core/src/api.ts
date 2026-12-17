@@ -6,7 +6,7 @@ import { readJson, writeJson } from "./jsonfile.js";
 import { findItem, fitReport, makePlan } from "./plan.js";
 import { FRESHNESS_PACKS_FILE, type FreshnessHit, type FreshnessReport } from "./freshness.js";
 import { licenseWarnings } from "./licenses.js";
-import { addPackJobs, makePackPlan, measurePackHoldings, openPacks, PACK_TIERS, packDownloadFiles, parsePackTier, selectPacks } from "./packs.js";
+import { addPackJobs, findPack, makePackPlan, measurePackHoldings, openPacks, PACK_TIERS, packDownloadFiles, parsePackTier, selectPacks } from "./packs.js";
 import {
   addCatalogJob,
   addFromPlan,
@@ -24,10 +24,15 @@ import { listRuns, startRun, stopRuns } from "./run.js";
 import { filterInventory, scan } from "./scan.js";
 import { exportScript } from "./script.js";
 import type { ArmoryConfig, InventoryFile, MastersMode, PackItem, PackPlanFile, PackTier, PackVerify, PlanFile, PresetId, QueueFile, QueueJob, SortMode, VerifyReport } from "./types.js";
-import { listMaps, searchMaps } from "./maps.js";
+import { listMaps, mapExtractPlan, searchMaps } from "./maps.js";
 import { addMapRegion, listMapRegions, openPacksWithRegions, removeMapRegion, searchGeofabrikRegions } from "./regions.js";
 import { parseUsbRecipe, planUsb } from "./usb.js";
 import { cancelUsbJob, confirmUsbWrite, listRemovableDrives, startUsbJob, usbJob, usbReadiness } from "./usb-host.js";
+import { planBag, writeBag } from "./bag.js";
+import { checkCatalog, checkPacks } from "./freshness.js";
+import { buildLicenseReport, subjectFromCatalog, subjectsForRecipe } from "./licenses.js";
+import { listKiwix, planKiwix, startKiwix, stopKiwix } from "./kiwix.js";
+import { buildSemanticIndex, semanticIndexStatus } from "./semantic-index.js";
 import { searchPacks } from "./search.js";
 import { checkFile, importPackFiles } from "./adopt.js";
 import { formatBytes, parseBytes } from "./units.js";
@@ -320,7 +325,8 @@ async function dispatch(root: string, method: string, pathname: string, search: 
     return { status: 200, body: await usbReadiness() };
   }
   if (pathname === "/api/usb/build" && method === "POST") {
-    return { status: 200, body: startUsbJob(root) };
+    const body = asRecord(payload);
+    return { status: 200, body: startUsbJob(root, { update: body.update === true, replan: body.replan === true }) };
   }
   if (pathname === "/api/usb/build" && method === "GET") {
     return { status: 200, body: usbJob() ?? { status: "idle", log: "", error: null } };
@@ -372,6 +378,79 @@ async function dispatch(root: string, method: string, pathname: string, search: 
     if (typeof id !== "string" || !id.trim()) return { status: 400, body: { error: "pass id" } };
     const removed = await removeMapRegion(root, id);
     return { status: 200, body: { removed, ...(await listMapRegions(root)) } };
+  }
+  if (method === "POST" && pathname === "/api/bag/plan") {
+    return { status: 200, body: await bagPlan(root, asRecord(payload)) };
+  }
+  if (method === "POST" && pathname === "/api/bag/write") {
+    return { status: 200, body: await bagWrite(root, asRecord(payload)) };
+  }
+  if (method === "POST" && pathname === "/api/outdated") {
+    const body = asRecord(payload);
+    const catalog = mergeCatalog(await readCatalog(path.join(root, "catalog.json")), await readLocal(root));
+    const packs = (await openPacks(root)).packs;
+    if (body.confirm !== true) {
+      return { status: 200, body: { catalog: null, packs: null, detail: "Press Check to ask the publishers. The pins stay until you change them." } };
+    }
+    const catalogReport = await checkCatalog(body.all === true ? catalog.items : catalog.items.slice(0, 8));
+    const packReport = await checkPacks(packs.items.slice(0, 8));
+    return { status: 200, body: { catalog: catalogReport, packs: packReport } };
+  }
+  if (method === "POST" && pathname === "/api/licenses") {
+    const catalog = mergeCatalog(await readCatalog(path.join(root, "catalog.json")), await readLocal(root));
+    const packs = await openPacksWithRegions(root, "K0");
+    let subjects;
+    let scope = "the first models in the catalog";
+    try {
+      const recipe = parseUsbRecipe(JSON.parse(await readFile(path.join(root, "usb-recipe.json"), "utf8")));
+      subjects = subjectsForRecipe(catalog, packs, recipe);
+      scope = "this stick";
+    } catch {
+      subjects = catalog.items.filter((item) => item.kind === "model").slice(0, 8).map(subjectFromCatalog);
+    }
+    return { status: 200, body: buildLicenseReport(subjects, subjects.length ? scope : "an empty catalog") };
+  }
+  if (method === "POST" && pathname === "/api/maps/extract") {
+    const id = asRecord(payload).id;
+    if (typeof id !== "string" || !id.trim()) return { status: 400, body: { error: "pass id" } };
+    const { packs } = await openPacks(root);
+    const item = findPack(packs, id);
+    if (!item) return { status: 400, body: { error: `Unknown pack id ${id}` } };
+    const plan = mapExtractPlan(root, item);
+    return { status: 200, body: { argv: plan.argv.map((part) => part === plan.abs ? plan.target : part), target: plan.target } };
+  }
+  if (method === "GET" && pathname === "/api/index") {
+    return { status: 200, body: await semanticIndexStatus(root) };
+  }
+  if (method === "POST" && pathname === "/api/index/build") {
+    const body = asRecord(payload);
+    return { status: 200, body: await buildSemanticIndex(root, { dryRun: body.dryRun !== false }) };
+  }
+  if (method === "GET" && pathname === "/api/kiwix") {
+    return { status: 200, body: await listKiwix(root) };
+  }
+  if (method === "POST" && pathname === "/api/kiwix") {
+    const action = asRecord(payload).action;
+    if (action === "stop") return { status: 200, body: await stopKiwix(root) };
+    if (action === "start") return { status: 200, body: await startKiwix(root) };
+    return { status: 200, body: await planKiwix(root) };
+  }
+  if (method === "GET" && pathname === "/api/connect") {
+    const endpoints = await listEndpoints(root);
+    return {
+      status: 200,
+      body: {
+        endpoints,
+        mcp: {
+          mcpServers: {
+            "intelligence-armory": {
+              command: "pnpm",
+              args: ["ia", "mcp"],
+            },
+          },
+        },
+      },
+    };
   }
   return { status: 404, body: { error: `No route ${method} ${pathname}` } };
 }
@@ -609,6 +688,30 @@ export async function resolveQueuePlan(root: string): Promise<PlanFile> {
   return currentPlan(root, true);
 }
 
+async function bagPlan(root: string, body: Record<string, unknown>) {
+  const catalog = mergeCatalog(await readCatalog(path.join(root, "catalog.json")), await readLocal(root));
+  const tier = body.packs === "off" ? "off" : (typeof body.packs === "string" ? parsePackTier(body.packs) : "K0");
+  const packs = await openPacksWithRegions(root, tier === "off" ? "K0" : tier);
+  const stick = typeof body.stick === "string" ? body.stick : undefined;
+  const budget = typeof body.budget === "string" ? body.budget : undefined;
+  return planBag({
+    catalog,
+    packs,
+    stick,
+    budget: stick ? undefined : (budget ?? "16gb"),
+    tier,
+  });
+}
+
+async function bagWrite(root: string, body: Record<string, unknown>) {
+  const dest = typeof body.to === "string" ? body.to : "";
+  if (!dest.trim()) throw new Error("pass to");
+  const plan = await bagPlan(root, body);
+  const catalog = mergeCatalog(await readCatalog(path.join(root, "catalog.json")), await readLocal(root));
+  const packs = await openPacksWithRegions(root, "K0");
+  return writeBag({ root, dest, plan, catalog, packs, dryRun: body.dryRun !== false });
+}
+
 async function planUsbRequest(root: string, body: Record<string, unknown>) {
   const stick = typeof body.stick === "string" && body.stick.trim() ? body.stick.trim() : "32gb";
   const ram = body.ram != null && body.ram !== "" ? Number(body.ram) : undefined;
@@ -699,3 +802,4 @@ export function authorize(config: ArmoryConfig, host: string, header: string | u
   if (header !== expected) return "missing or wrong bearer token";
   return null;
 }
+

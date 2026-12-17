@@ -160,9 +160,9 @@
     drives = (await api<{ drives: Drive[] }>("/api/usb/drives")).drives;
   }
 
-  async function startBuild(): Promise<void> {
+  async function startBuild(update = false): Promise<void> {
     error = "";
-    job = await api<Job>("/api/usb/build", { method: "POST", body: "{}" });
+    job = await api<Job>("/api/usb/build", { method: "POST", body: JSON.stringify({ update }) });
     if (timer) clearInterval(timer);
     timer = setInterval(() => {
       void api<Job>("/api/usb/build").then((next) => {
@@ -315,7 +315,8 @@
   <section class="panel">
     <h2>5. Build</h2>
     <p>This writes the image file. It does not touch a disk.</p>
-    <button class="btn primary" disabled={job?.status === "running"} onclick={() => startBuild()}>Build</button>
+    <button class="btn primary" disabled={job?.status === "running"} onclick={() => startBuild(false)}>Build</button>
+    <button class="btn" disabled={job?.status === "running"} onclick={() => startBuild(true)}>Update an existing image</button>
     {#if job?.status === "running"}
       <button class="btn" onclick={() => cancelBuild()}>Cancel</button>
     {/if}

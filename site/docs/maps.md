@@ -22,6 +22,14 @@ Open Maps. Search for a place, save it, and the page names the files still to do
 
 Monaco is saved. The street tiles are not on disk yet.
 
+Extract shows the command that cuts one map from the pinned planet build. It does not download the planet.
+
+![Extract command](/screenshots/maps-extract.webp)
+
+The command for the pocket world map. It range-reads the pinned planet build.
+
+## From the command line
+
 **1. Find the region, then save it.** The id is a path: a country, or a state.
 
 ```bash

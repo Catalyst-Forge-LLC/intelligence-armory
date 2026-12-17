@@ -34,6 +34,12 @@ Open the app with `pnpm dev` and choose Stick.
 5. Press Build. The log stays on the page. Cancel stops it. A failure says what to fix.
 6. Write with balenaEtcher, or Rufus in DD Image mode. The image path is on the page. A built-in writer lists removable drives only, and it asks you to type the device name.
 
+When the image already exists and only the packed files changed, press Update an existing image. That rewrites the payload when the base system is unchanged.
+
+![Update an existing image](/screenshots/usb-update.webp)
+
+Update sits beside Build. It does not write a disk.
+
 The model server on the stick answers on that machine, port 8080. The book reader uses port 8081 when a book is packed.
 
 ![Stick size](/screenshots/usb-stick.webp)

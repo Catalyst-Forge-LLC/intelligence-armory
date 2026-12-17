@@ -14,6 +14,14 @@ A checksum is a fingerprint of a file. If the file changes, the fingerprint chan
 
 ## How
 
+Open Inventory. Updates and licenses is on that page. Check licenses reads the catalog and does not call a publisher. Check for newer snapshots does.
+
+![Updates and licenses](/screenshots/updates.webp)
+
+The license line is for the stick recipe when one is saved, otherwise the first models in the catalog.
+
+## From the command line
+
 You need an archive. For the first check, at least one download, or a baseline you choose to trust. For the third check, a network path to the publishers.
 
 **1. Check the files.**
