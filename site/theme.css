@@ -94,6 +94,11 @@ header.site-header .wrap {
 	align-items: center;
 }
 
+a.site-title[data-lockup] .site-logo,
+a.site-title[data-lockup] .site-brand-copy {
+	display: none;
+}
+
 .site-title {
 	display: inline-flex;
 	align-items: center;
