@@ -1,10 +1,10 @@
 ---
-title: "Hold the copy. Use it offline."
-description: "Models, books, and maps on a drive you name. They answer when the internet is down."
+title: "Models, books, and maps."
+description: "A local archive of models, the programs that run them, and a reference library with maps. You name the drive. The plan keeps what fits."
 order: 1
 ---
 
-<section class="value-hero" aria-label="Intelligence Armory overview"><div class="value-intro"><p class="value-kind">Your mission</p><h1 class="hero-phrased"><span class="hero-phrase">Hold the copy.</span> <span class="hero-phrase">Use it offline.</span></h1><p class="value-lede">Models, books, and maps on a drive you name. Ask a question, look up a procedure, or find a street when the internet is down.</p><div class="cta-row"><a class="cta cta-primary" href="/docs/getting-started">Start here</a><a class="cta cta-secondary" href="/docs/models">Choose the models</a></div><p class="value-limit">Chat stays in the program you point at a model you stored. A download starts when you decide it should.</p></div><!-- hero-logo:start -->
+<section class="value-hero" aria-label="Intelligence Armory overview"><div class="value-intro"><p class="value-kind">On this computer</p><h1 class="hero-phrased"><span class="hero-phrase">Models, books, and maps.</span> <span class="hero-phrase">Yours when the network is not.</span></h1><p class="value-lede">Intelligence Armory is a local archive of models, the programs that run them, and a reference library with maps. You name the drive. The plan keeps what fits.</p><div class="cta-row"><a class="cta cta-primary" href="/docs/getting-started">Start here</a><a class="cta cta-secondary" href="/docs/models">Choose the models</a></div><p class="value-limit">The screen shows the archive. Chat stays in the program you point at a stored model. A download starts only after you confirm it.</p></div><!-- hero-logo:start -->
 <figure class="value-proof hero-mark"><img src="/logo.png?v=428bbdb2" alt="" width="320" height="320" /></figure>
 <!-- hero-logo:end --></section>
 
@@ -17,7 +17,12 @@ order: 1
 
 ## What you carry
 
-Pocket fits a small drive: the bag you take when you leave. Practical, Deep, and Archive are the working library, the long library, and the warehouse. Sizes are in the docs. Match the drive to the rung you need.
+The library is four rungs. Each one is a list of books and maps, separate from the model plan, so a large encyclopedia does not push a model off the disk.
+
+- **Pocket (K0, about 36 GB).** Short Wikipedia, travel and emergency pages, medical reference, repair and low-tech manuals, programming docs, and a zoomed-out world map. This is the bag you copy onto a small drive.
+- **Practical (K1, about 454 GB).** Full English Wikipedia as text, the other Wikimedia sets, Stack Exchange, a Gutenberg selection, language and Linux source, a closer world map, and a place index with streets and house numbers. Street maps for home and for places you travel are added on top. They are not in the 454 GB.
+- **Deep (K2, about 1.6 TB).** Wikipedia with images, Gutenberg in full, Survivor Library, the full world map, and larger text and code collections.
+- **Archive (K3, about 4.4 TB).** The largest educational text sample, the main Gutenberg collection, further research text, the OpenStreetMap planet file, and TED talks. Archive plus the large-computer model plan (about 1.8 TB, original weights kept, 5 TB model budget) fits an 8 TB drive.
 
 <div class="cta-row">
   <a class="cta cta-secondary" href="/docs/packs">The library</a>
@@ -27,13 +32,6 @@ Pocket fits a small drive: the bag you take when you leave. Practical, Deep, and
 ## How you use it
 
 Search returns a passage, the pack, and the license, so you can quote the source. The screen shows what you have, the plan, and the download list. A download starts after you confirm. Files stay where they are until you ask for them.
-
-## Lastbook
-
-<div class="mesh-panel">
-  <p><a href="https://lastbook.org/"><strong>Lastbook</strong></a> is a free offline tool: a library, a model on the device, and maps you can search. The armory borrows those three ideas.</p>
-  <p>Intelligence Armory is the archive you would build that kind of tool from. Lastbook's own library file stays where it is. See <a href="/docs/credits">Credits</a>.</p>
-</div>
 
 <div class="cta-row">
   <a class="cta cta-primary" href="/install">Install</a>

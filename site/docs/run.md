@@ -8,7 +8,7 @@ title: Run
 
 ## What for
 
-The model is on disk. The network is optional. You want the program from the archive, not from whatever happens to be installed today, so the same folder still starts after a download site is gone.
+The model is on disk. The network is optional. You want the program from the archive, not from whatever happens to be installed today, so the same archive still starts after a download site is gone.
 
 ## How
 

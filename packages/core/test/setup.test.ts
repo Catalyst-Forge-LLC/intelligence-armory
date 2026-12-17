@@ -188,7 +188,7 @@ describe("ia packs import and ia check", () => {
 
       const good = path.join(incoming, "water.zim");
       const bad = path.join(incoming, "guide.zim");
-      const stranger = path.join(incoming, "Lastbook-Small.zip");
+      const stranger = path.join(incoming, "unmatched-library.zip");
       const notes = path.join(incoming, "knowledge", "dataset", "notes", "train.bin");
       await writeFile(good, body);
       await writeFile(`${good}.sha256`, `${sha}  water.zim\n`);
@@ -217,7 +217,7 @@ describe("ia packs import and ia check", () => {
       assert.equal(await readFile(bad, "utf8"), "bad!");
       await assert.rejects(readFile(path.join(root, "knowledge", "zim", "guide", "guide.zim")));
       assert.equal(report.unmatched.length, 1);
-      assert.match(report.unmatched[0]?.source ?? "", /Lastbook-Small\.zip/);
+      assert.match(report.unmatched[0]?.source ?? "", /unmatched-library\.zip/);
 
       const manifestText = await readFile(path.join(root, "manifests", "SHA256SUMS"), "utf8");
       assert.match(manifestText, /# publisher-checked knowledge\/zim\/water\/water\.zim/);

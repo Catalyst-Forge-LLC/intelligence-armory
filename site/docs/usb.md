@@ -2,8 +2,6 @@
 title: Live USB
 ---
 
-**Your mission:** Boot a machine from files you packed. No account. No network.
-
 ## What
 
 A live USB is a bootable image: a small Linux system, one model server, the models that fit the stick, and knowledge packs in the space left. The image is a file. Burning the stick is a separate step. It does not run unless you confirm it.

@@ -2,8 +2,6 @@
 title: Offline maps
 ---
 
-**Your mission:** See the streets of home, and of places you travel, with no tile service.
-
 ## What
 
 Maps stay on the drive. The world overview is bundled. Street maps are not. You name the regions.

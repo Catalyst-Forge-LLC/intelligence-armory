@@ -2,8 +2,6 @@
 title: Go-bag
 ---
 
-**Your mission:** Leave with one folder that still runs.
-
 ## What
 
 A go-bag is one selection copied out of the archive: the models, the program, and the knowledge packs that fit a target. The copy is checked as it is written. The folder is not a bootable stick. To burn one, follow [Live USB](/docs/usb). The layout matches the archive, so a later USB build can pack the folder onto the stick.

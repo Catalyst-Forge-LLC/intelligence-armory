@@ -8,23 +8,11 @@ This page says whose work you are holding. A credit is not a license.
 
 ## What for
 
-You are about to copy the archive, publish a selection, or explain where an idea came from. `NOTICE` and `ATTRIBUTION` record the licenses of the selection you made. They do not grant those licenses. They do not relicense Lastbook, and they do not relicense model weights. Weights and packs keep their own terms. `ia licenses` prints the record. See [Verify and licenses](/docs/verify).
+You are about to copy the archive or publish a selection. `NOTICE` and `ATTRIBUTION` record the licenses of that selection. They do not grant those licenses. Weights and packs keep their own terms. `ia licenses` prints the record. See [Verify and licenses](/docs/verify).
 
 ## How
 
 Read the names below. When you need the license list for a selection, run `ia licenses`. Pass `--write` to save `NOTICE` and `ATTRIBUTION`.
-
-### Lastbook
-
-[Lastbook](https://lastbook.org/) is a free, offline survival and rebuild app. It keeps a curated library on the device, a local model for chat, and offline maps with searchable places and street addresses (OpenStreetMap).
-
-Three ideas are borrowed:
-
-1. A library sized to the device.
-2. A local model beside it.
-3. Maps that find places without calling a tile service.
-
-Intelligence Armory is the archive. It does not ship a chat product. `ia packs import` copies in a Kiwix book you already have when the file name and size match a pack. Lastbook's own library file is not a Kiwix book. Import leaves it where it is.
 
 ### Kiwix, and the books
 
@@ -46,6 +34,6 @@ Tiles are read from disk: a world overview, and detailed street maps for the reg
 
 ### This project
 
-Built by [Catalyst Forge LLC](https://www.catalystforge.com). The rest of the shelf is at [catalystforge.com/tools](https://catalystforge.com/tools/). The family line is: find what matters, then forge it.
+Built by [Catalyst Forge LLC](https://www.catalystforge.com).
 
 The tool is MIT. Model weights and knowledge packs keep their own licenses.

@@ -166,7 +166,7 @@
 "df": 1,
 "posts": "",
 "cmd": "hf download google/gemma-4-26B-A4B-it --local-dir \"$A\\hf\\google\\gemma-4-26B-A4B-it\"",
-"note": "You only have GGUF quants (UD-Q4_K_XL, plus Lastbook Q4_K_M). This is the master."
+"note": "You only have GGUF quants (UD-Q4_K_XL, plus a separate Q4_K_M file). This is the master."
 },
 {
 "id": "google/gemma-4-31B-it",

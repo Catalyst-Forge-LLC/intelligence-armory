@@ -245,7 +245,7 @@
 <ul class="facts">
   <li><strong>Hugging Face</strong> <span>Saves the real files into the archive.</span></li>
   <li><strong>Ollama</strong> <span>Uses the archive's own copy, not your daily one.</span></li>
-  <li><strong>Your call</strong> <span>Nothing is deleted. Nothing downloads until you confirm and start.</span></li>
+  <li><strong>Confirm</strong> <span>Nothing is deleted. Nothing downloads until you confirm and start.</span></li>
 </ul>
 
 {#if error}<p class="banner bad" role="alert">{error}</p>{/if}
