@@ -33,7 +33,7 @@ pnpm ia --help
 
 ### This site
 
-The site in `site/` is a separate pnpm project, the same shape as [ollanet.dev](https://ollanet.dev). From the repository root:
+The site in `site/` is a workspace package, the same FilePress shape as [ollanet.dev](https://ollanet.dev). The root `pnpm install` installs it. From the repository root:
 
 ```bash
 pnpm site:dev
