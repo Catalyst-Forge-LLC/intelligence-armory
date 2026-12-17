@@ -743,7 +743,7 @@
         "unlimited"
       ],
       "alternatives": [],
-      "notes": "You only have GGUF quants (UD-Q4_K_XL, plus Lastbook Q4_K_M). This is the master.",
+      "notes": "You only have GGUF quants (UD-Q4_K_XL, plus a separate Q4_K_M file). This is the master.",
       "cloud_proxy": false,
       "ollama_cloud_proxy": false,
       "checked": "2026-12-11",

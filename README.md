@@ -2,8 +2,6 @@
 
 <img src="design/logo/mark.png" width="200" alt="" />
 
-**Your mission:** Hold a copy that still answers when the network does not.
-
 Intelligence Armory (`ia`) is a folder of models, the programs that run them, and the books and maps beside them. You choose the folder. You run it on the machine in front of you.
 
 Use it when the internet is down, when you are off the grid, or when a download site disappears. The files on the drive answer four questions: what is already here, what is worth keeping for this computer, whether the files arrived intact, and whether you can still install the programs later.
@@ -257,9 +255,7 @@ ia maps search "10 downing"
 
 ## Related projects
 
-[Lastbook](https://lastbook.org/) is a free, offline survival and rebuild app. It keeps a curated library on the device, a local model for chat, and offline maps with searchable places and street addresses (OpenStreetMap). Intelligence Armory is complementary: it is the archive of models, runtimes, and knowledge packs you could build something like Lastbook from. The Maps page is that maps idea for the armory. `ia packs import` adopts a Kiwix ZIM you already have when the file name and size match a pack. Lastbook's own library is a zip of its books and guides, not a Kiwix ZIM, so that zip does not match a pack and is left where it is.
-
-[Kiwix](https://kiwix.org/) reads the ZIM files under `knowledge/zim/`. [Internet-in-a-Box](https://internet-in-a-box.org/) packages Kiwix and other offline content for a local network. IA keeps those files, with their sizes, licenses, and checksums, on the same disk as the models.
+[Kiwix](https://kiwix.org/) reads the ZIM files under `knowledge/zim/`. [Internet-in-a-Box](https://internet-in-a-box.org/) packages Kiwix and other offline content for a local network. IA keeps those files, with their sizes, licenses, and checksums, on the same disk as the models. `ia packs import` copies in a ZIM you already have when the file name and size match a pack. A zip that is not a pack is left where it is.
 
 ## Agents
 

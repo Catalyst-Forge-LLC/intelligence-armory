@@ -94,7 +94,7 @@ On the bundled seed, with an open budget and no saved regions, the knowledge tot
 
 ### `ia packs import <path> [--json]`
 
-Copies a file, or the files in a directory, into `knowledge/<kind>/<pack>/` when the file name and size match a pack. A `.sha256` next to the file, or `SHA256SUMS` at the root of a copied archive, must match before the copy. A mismatch or a size mismatch leaves the source and any existing armory file untouched. An unmatched name, including a Lastbook library zip, is reported and not copied. A copied archive laid out as `knowledge/<kind>/<id>/` is adopted for packs that are not a single HTTP file (a dataset or a git mirror).
+Copies a file, or the files in a directory, into `knowledge/<kind>/<pack>/` when the file name and size match a pack. A `.sha256` next to the file, or `SHA256SUMS` at the root of a copied archive, must match before the copy. A mismatch or a size mismatch leaves the source and any existing armory file untouched. An unmatched name, including a library zip that is not a pack, is reported and not copied. A copied archive laid out as `knowledge/<kind>/<id>/` is adopted for packs that are not a single HTTP file (a dataset or a git mirror).
 
 Matching files are recorded with `appendManifest` as `sha256  size  path`. A publisher checksum that matched adds `# publisher-checked <path>`. A pack with no sha256 or md5 adds `# trust-on-first-download <path>`. `ia verify` then reports the pack as `verified` or `trust_on_first_download`. A queue job whose target is that path is marked done, or a done job is added, so `ia queue start` does not download it again. The source file is not deleted.
 

@@ -2,18 +2,16 @@
 title: Knowledge packs
 ---
 
-**Your mission:** Put a library on the drive you can read with no internet.
-
 ## What
 
 Knowledge packs are the books, manuals, maps, and source code in the archive. They are a separate list from the models, so a large encyclopedia does not crowd a model off the disk.
 
 The library is a ladder. Each rung includes the ones below it. Where a larger pack continues a smaller one, the plan keeps the larger pack.
 
-1. **Pocket.** The bag. What you grab when you leave.
-2. **Practical.** The working library. What you use day to day.
-3. **Deep.** The long library. Pictures, the full book scan, the full world map.
-4. **Archive.** The warehouse. The bulk sources.
+1. **Pocket.** Short reference, emergency pages, repair manuals, and a zoomed-out world map. About 36 GB.
+2. **Practical.** Full English Wikipedia as text, programming answers, and a closer map. About 454 GB. Street maps for regions you add are extra.
+3. **Deep.** Wikipedia with images, the full book scan, and the full world map. About 1.6 TB.
+4. **Archive.** The bulk sources those smaller packs are drawn from, including the OpenStreetMap planet file. About 4.4 TB.
 
 ## What for
 
@@ -111,7 +109,7 @@ Some datasets are gated. Set `HF_TOKEN` before you queue them. The Stack, in Dee
 
 The full Gutenberg collection is copied with rsync. Windows does not include rsync. Use WSL.
 
-Lastbook's own library file is not a Kiwix book. Import leaves it where it is.
+A zip that is not a listed pack is not copied. Import leaves it where it is.
 
 ## Reference
 

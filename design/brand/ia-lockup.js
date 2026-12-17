@@ -31,13 +31,15 @@ img {
   flex: none;
 }
 :host([layout="stack"]) img { width: 112px; height: 112px; }
-:host([layout="row"]) img { width: 44px; height: 44px; }
+:host([layout="row"]) img { width: 68px; height: 68px; }
 svg { display: block; overflow: visible; }
+:host([layout="row"]) svg { height: 64px; width: auto; }
 text { font-family: inherit; }
 .intel { font-weight: 400; fill: #f4efe6; }
 .armory { font-weight: 700; fill: #ca9348; }
-@media (max-width: 640px) {
-  :host([layout="row"]) img { width: 36px; height: 36px; }
+@media (max-width: 700px) {
+  :host([layout="row"]) img { width: 40px; height: 40px; }
+  :host([layout="row"]) svg { height: 36px; }
 }
 `;
 
@@ -62,7 +64,7 @@ class IaLockup extends HTMLElement {
     const img = document.createElement("img");
     img.src = logo;
     img.alt = "";
-    img.width = layout === "stack" ? 112 : 44;
+    img.width = layout === "stack" ? 112 : 68;
     img.height = img.width;
 
     const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
@@ -91,9 +93,14 @@ class IaLockup extends HTMLElement {
       armory.setAttribute("textLength", String(width));
       armory.setAttribute("lengthAdjust", "spacingAndGlyphs");
       svg.setAttribute("viewBox", `0 0 ${width} ${height}`);
-      const display = layout === "stack" ? 112 : Math.min(width, 168);
-      svg.setAttribute("width", String(display));
-      svg.setAttribute("height", String((height / width) * display));
+      svg.setAttribute("preserveAspectRatio", "xMidYMid meet");
+      if (layout === "stack") {
+        svg.setAttribute("width", "112");
+        svg.setAttribute("height", String((height / width) * 112));
+      } else {
+        svg.removeAttribute("width");
+        svg.removeAttribute("height");
+      }
     };
     fit();
     requestAnimationFrame(fit);

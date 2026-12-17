@@ -2,8 +2,6 @@
 title: Models
 ---
 
-**Your mission:** Choose the models this computer can run, and this disk can hold.
-
 ## What
 
 The planner writes a list of models and the programs that run them. The list matches one computer and one disk budget. The list is not a download.
