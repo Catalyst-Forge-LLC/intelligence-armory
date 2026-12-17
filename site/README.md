@@ -16,7 +16,7 @@ If [LocalSlip](https://www.npmjs.com/package/localslip) is installed, `pnpm site
 
 Optional: edit `theme.css` next to `filepress.config.ts`.
 
-`site/static/logo.png` is not in the tree. The home page keeps a marked placeholder until a realistic 3D hero exists. `design/logo/mark.png` is the rounded app-icon tile, not that file. The favicon is the flat rack.
+`site/static/logo.png` is the 3D mark. It is not in the tree until it is added. `pnpm site:build` reads it when present and writes `favicon.png`, `favicon.svg`, `apple-touch-icon.png`, and `og.png` beside it. A missing file does not fail the build; the header stays text and the home page shows where the file goes. `design/logo/mark.png` is the rounded app-icon tile, not this file.
 
 ## Deploy (Cloudflare Pages)
 
@@ -50,13 +50,6 @@ Git-connected Pages, if you choose that pipeline instead of `wrangler`:
 
 Pin `getfilepress` to a published `^0.1.3` or newer (a `link:` dependency will not resolve on Cloudflare Pages). This folder pins `^0.1.60`.
 
-### What you need to do before this site is public
+The public site is [intelligencearmory.com](https://intelligencearmory.com). `url` in `filepress.config.ts` is that origin, which FilePress uses for the canonical link, Open Graph URL, and sitemap. Redeploy with `pnpm site:deploy` after a build when the Pages project should pick up a new `site/build`.
 
-No domain is named in this repository, and Intelligence Armory is not on [catalystforge.com/tools](https://catalystforge.com/tools/). `url` in `filepress.config.ts` is the GitHub repository until you replace it.
-
-1. Create a Cloudflare Pages project named `intelligence-armory` (or change `project-name` and `wrangler.jsonc` to the name you actually create).
-2. Register the hostname you want and attach it to that project. ollanet uses `ollanet.dev`. evergreener uses `evergreener.dev`. This repo does not pick one for you.
-3. Set `url` in `filepress.config.ts` to `https://` that hostname, then rebuild so canonical links match.
-4. On a machine that has run `wrangler login`, run `pnpm site:deploy` from the repository root. Do not run it from CI, and do not run it until the project exists.
-
-Add `site/static/logo.png` when the 3D hero is ready, and set `logo` to `/logo.png`.
+The 3D mark belongs at `site/static/logo.png` (this site) and `apps/web/static/logo.png` (the app sidebar and favicon source). Dropping the file in and rebuilding is enough. Do not point `logo` at it by hand.

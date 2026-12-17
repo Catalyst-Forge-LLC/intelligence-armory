@@ -5,8 +5,9 @@
 	"type": "module",
 	"scripts": {
 		"docs:build": "node scripts/build-docs.mjs",
-		"dev": "pnpm docs:build && localslip claim intelligence-armory-site --port 5231 && filepress dev --host 127.0.0.1",
-		"build": "pnpm docs:build && filepress build",
+		"logo:assets": "node scripts/logo-assets.mjs",
+		"dev": "pnpm logo:assets && pnpm docs:build && localslip claim intelligence-armory-site --port 5231 && filepress dev --host 127.0.0.1",
+		"build": "pnpm logo:assets && pnpm docs:build && filepress build",
 		"preview": "filepress preview",
 		"check": "filepress check",
 		"ship": "pnpm build && wrangler pages deploy build --project-name=intelligence-armory --branch main",
@@ -14,6 +15,7 @@
 	},
 	"devDependencies": {
 		"getfilepress": "^0.1.60",
+		"sharp": "0.35.4",
 		"wrangler": "^4.28.0"
 	}
 }

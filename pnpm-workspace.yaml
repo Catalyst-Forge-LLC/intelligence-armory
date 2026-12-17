@@ -11,4 +11,5 @@ overrides:
 allowBuilds:
   esbuild: true
   getfilepress: true
+  sharp: true
   workerd: true

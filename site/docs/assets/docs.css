@@ -1,37 +1,22 @@
-/* Intelligence Armory docs — SvelteKit-inspired layout (sidebar + TOC + prev/next) */
+/* Intelligence Armory docs. Same tokens as apps/web/src/app.css. Dark only. */
 
 :root {
-	--docs-bg: #f3f7f6;
-	--docs-surface: #ffffff;
-	--docs-ink: #101820;
-	--docs-ink-soft: #3a4f5c;
-	--docs-ink-faint: #6b8090;
-	--docs-rule: #d2dee4;
-	--docs-accent: #1a7a6e;
-	--docs-accent-strong: #d06820;
+	color-scheme: dark;
+	--docs-bg: #12110e;
+	--docs-surface: #1b1915;
+	--docs-sink: #0d0c0a;
+	--docs-ink: #f4efe6;
+	--docs-ink-soft: #a89b8c;
+	--docs-ink-faint: #6f655b;
+	--docs-rule: #3a342c;
+	--docs-rule-strong: #5a5044;
+	--docs-accent: #e0b987;
+	--docs-accent-strong: #e0b987;
 	--docs-sidebar-w: 15.5rem;
 	--docs-toc-w: 12rem;
-	--docs-font: 'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
-	--docs-mono: 'IBM Plex Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
-	--docs-radius: 10px;
-}
-
-@font-face {
-	font-family: 'DM Sans';
-	font-style: normal;
-	font-weight: 400 700;
-	font-display: swap;
-	src: url('https://cdn.jsdelivr.net/fontsource/fonts/dm-sans:vf@latest/latin-wght-normal.woff2')
-		format('woff2-variations');
-}
-
-@font-face {
-	font-family: 'IBM Plex Mono';
-	font-style: normal;
-	font-weight: 400 600;
-	font-display: swap;
-	src: url('https://cdn.jsdelivr.net/fontsource/fonts/ibm-plex-mono@latest/latin-400-normal.woff2')
-		format('woff2');
+	--docs-font: "Segoe UI", "Avenir Next", "Helvetica Neue", sans-serif;
+	--docs-mono: "Cascadia Code", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+	--docs-radius: 12px;
 }
 
 *,
@@ -50,7 +35,9 @@ body {
 	font-size: 1.0625rem;
 	line-height: 1.65;
 	color: var(--docs-ink);
-	background: var(--docs-bg);
+	background:
+		radial-gradient(1200px 500px at 10% -10%, rgba(224, 185, 135, 0.08), transparent 50%),
+		var(--docs-bg);
 	-webkit-font-smoothing: antialiased;
 }
 
@@ -72,7 +59,7 @@ a:hover {
 	align-items: center;
 	gap: 1rem;
 	padding: 0.65rem 1.25rem;
-	background: color-mix(in srgb, var(--docs-surface) 92%, transparent);
+	background: rgba(18, 17, 14, 0.92);
 	backdrop-filter: blur(10px);
 	border-bottom: 1px solid var(--docs-rule);
 }
@@ -134,7 +121,7 @@ a:hover {
 	overflow: auto;
 	padding: 1.25rem 1rem 2rem 1.25rem;
 	border-right: 1px solid var(--docs-rule);
-	background: color-mix(in srgb, var(--docs-surface) 70%, var(--docs-bg));
+	background: rgba(18, 17, 14, 0.92);
 }
 
 .docs-nav-section {
@@ -166,13 +153,15 @@ a:hover {
 }
 
 .docs-nav-section a:hover {
-	background: color-mix(in srgb, var(--docs-accent) 10%, transparent);
-	color: var(--docs-accent);
+	background: var(--docs-surface);
+	border-color: var(--docs-rule);
+	color: var(--docs-ink);
 }
 
 .docs-nav-section a[aria-current='page'] {
-	background: color-mix(in srgb, var(--docs-accent) 14%, transparent);
-	color: var(--docs-accent);
+	background: var(--docs-surface);
+	border: 1px solid var(--docs-rule);
+	color: var(--docs-ink);
 	font-weight: 600;
 }
 
@@ -219,8 +208,9 @@ a:hover {
 	overflow-x: auto;
 	padding: 0.9rem 1rem;
 	border-radius: var(--docs-radius);
-	background: #101820;
-	color: #e8f1ef;
+	background: var(--docs-sink);
+	color: var(--docs-ink);
+	border: 1px solid var(--docs-rule);
 	font-family: var(--docs-mono);
 	font-size: 0.85rem;
 	line-height: 1.5;
@@ -234,7 +224,7 @@ a:hover {
 .docs-article :not(pre) > code {
 	padding: 0.1em 0.35em;
 	border-radius: 4px;
-	background: color-mix(in srgb, var(--docs-accent) 10%, var(--docs-surface));
+	background: rgba(224, 185, 135, 0.12);
 	color: var(--docs-ink);
 }
 
@@ -254,7 +244,11 @@ a:hover {
 }
 
 .docs-article th {
-	background: color-mix(in srgb, var(--docs-accent) 8%, var(--docs-surface));
+	background: #221f1a;
+	color: var(--docs-ink-faint);
+	font-size: 0.72rem;
+	letter-spacing: 0.08em;
+	text-transform: uppercase;
 	color: var(--docs-ink);
 }
 
@@ -262,7 +256,7 @@ a:hover {
 	margin: 1rem 0;
 	padding: 0.5rem 1rem;
 	border-left: 3px solid var(--docs-accent);
-	background: color-mix(in srgb, var(--docs-accent) 6%, transparent);
+	background: rgba(224, 185, 135, 0.08);
 	color: var(--docs-ink-soft);
 }
 

@@ -4,6 +4,7 @@
   import CopyText from "$lib/CopyText.svelte";
   import KnowledgePlan from "$lib/KnowledgePlan.svelte";
   import { budgetLabel, formatBytes } from "$lib/format";
+  import { SlidersHorizontal } from "@lucide/svelte";
 
   interface Item {
     id: string;
@@ -139,7 +140,7 @@
 
 <div class="page-head">
   <div>
-    <h1>Planner</h1>
+    <h1><SlidersHorizontal size={22} strokeWidth={1.75} aria-hidden="true" /> Planner</h1>
     <p class="lede">Pick a hardware ceiling and a disk budget. The 128 GB Practical preset keeps Tier 1 BF16 masters and recommended files up to twice that memory. Knowledge packs share that budget. Larger frontier weights stay visible, with the reason they were cut.</p>
   </div>
 </div>

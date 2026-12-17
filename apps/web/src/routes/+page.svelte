@@ -3,6 +3,7 @@
   import { api } from "$lib/api";
   import CopyText from "$lib/CopyText.svelte";
   import { formatBytes, licenseLimitFlags } from "$lib/format";
+  import { Archive, Cloud, EyeOff, HardDrive, Inbox, Layers, Library, ScanSearch } from "@lucide/svelte";
 
   interface Entry {
     id: string;
@@ -144,11 +145,11 @@
 
 <div class="page-head">
   <div>
-    <h1>Inventory</h1>
+    <h1><Archive size={22} strokeWidth={1.75} aria-hidden="true" /> Inventory</h1>
     <p class="lede">What is already on disk. Shared Ollama blobs are counted once. Permission-locked folders stay listed, and they are not treated as empty.</p>
   </div>
   <div class="page-actions">
-    <button class="btn primary" type="button" disabled={busy} onclick={scan}>{busy ? "Scanning…" : "Scan roots"}</button>
+    <button class="btn primary" type="button" disabled={busy} onclick={scan}><ScanSearch size={16} strokeWidth={1.75} aria-hidden="true" />{busy ? "Scanning…" : "Scan roots"}</button>
   </div>
 </div>
 
@@ -157,7 +158,7 @@
 
 <section class="knowledge" aria-labelledby="held-heading">
   <div class="section-head">
-    <h2 id="held-heading">Knowledge</h2>
+    <h2 id="held-heading"><Library size={18} strokeWidth={1.75} aria-hidden="true" /> Knowledge</h2>
     <p class="lede">Packs in the armory's knowledge folder. Status is the last verify report when that pack is in it. Otherwise it follows the queue.</p>
     {#if held?.freshness && !held.freshness.online}
       <p class="notice">Last upstream check did not reach the network. {held.freshness.offline_reason ?? ""}</p>
@@ -169,7 +170,7 @@
   </div>
   {#if held && held.items.length}
     <section class="stats">
-      <div class="stat"><div class="k">On disk</div><div class="v">{formatBytes(held.totals.bytes_on_disk)}</div></div>
+      <div class="stat"><div class="k"><HardDrive size={14} strokeWidth={1.75} aria-hidden="true" /> On disk</div><div class="v">{formatBytes(held.totals.bytes_on_disk)}</div></div>
       <div class="stat"><div class="k">Present</div><div class="v">{held.totals.present}</div></div>
       <div class="stat"><div class="k">Partial</div><div class="v">{held.totals.partial}</div></div>
       <div class="stat"><div class="k">Packs</div><div class="v">{held.totals.count}</div></div>
@@ -228,7 +229,7 @@
       </table>
     </div>
   {:else if held}
-    <p class="empty-panel">No knowledge packs on disk yet. Pick a tier in the Planner and queue it. Nothing downloads until you start the queue.</p>
+    <p class="empty-panel"><Inbox size={18} strokeWidth={1.75} aria-hidden="true" /> No knowledge packs on disk yet. Pick a tier in the Planner and queue it. Nothing downloads until you start the queue.</p>
   {:else if !loaded}
     <p class="empty-panel">Reading downloaded packs…</p>
   {/if}
@@ -249,10 +250,10 @@
 
 {#if inventory}
   <section class="stats">
-    <div class="stat"><div class="k">Unique on disk</div><div class="v">{formatBytes(inventory.totals.unique_bytes)}</div></div>
-    <div class="stat"><div class="k">Logical sum</div><div class="v">{formatBytes(inventory.totals.logical_bytes)}</div></div>
-    <div class="stat"><div class="k">Unreadable</div><div class="v">{inventory.totals.unreadable}</div></div>
-    <div class="stat"><div class="k">Cloud proxies</div><div class="v">{inventory.totals.cloud_proxies}</div></div>
+    <div class="stat"><div class="k"><HardDrive size={14} strokeWidth={1.75} aria-hidden="true" /> Unique on disk</div><div class="v">{formatBytes(inventory.totals.unique_bytes)}</div></div>
+    <div class="stat"><div class="k"><Layers size={14} strokeWidth={1.75} aria-hidden="true" /> Logical sum</div><div class="v">{formatBytes(inventory.totals.logical_bytes)}</div></div>
+    <div class="stat"><div class="k"><EyeOff size={14} strokeWidth={1.75} aria-hidden="true" /> Unreadable</div><div class="v">{inventory.totals.unreadable}</div></div>
+    <div class="stat"><div class="k"><Cloud size={14} strokeWidth={1.75} aria-hidden="true" /> Cloud proxies</div><div class="v">{inventory.totals.cloud_proxies}</div></div>
   </section>
 
   {#if inventory.ollama.stores.length}
@@ -331,5 +332,5 @@
 {:else if !loaded}
   <p class="empty-panel">Reading the last scan…</p>
 {:else if !error}
-  <p class="empty-panel">No inventory yet. Scan reads the roots in armory.json and does not move or delete anything.</p>
+  <p class="empty-panel"><Inbox size={18} strokeWidth={1.75} aria-hidden="true" /> No inventory yet. Scan reads the roots in armory.json and does not move or delete anything.</p>
 {/if}

@@ -3,6 +3,7 @@
   import { api } from "$lib/api";
   import CopyText from "$lib/CopyText.svelte";
   import { formatBytes, formatLocalTime, shortenMiddle } from "$lib/format";
+  import { Cpu, Inbox, ShieldCheck } from "@lucide/svelte";
   import {
     PAGE_SIZE,
     bannerExplanation,
@@ -261,15 +262,15 @@
 
 <div class="page-head">
   <div>
-    <h1>Runtimes & verification</h1>
+    <h1><Cpu size={22} strokeWidth={1.75} aria-hidden="true" /> Runtimes & verification</h1>
     <p class="lede">Engines, mirrors, binaries, and wheels archived next to the weights. Verification re-hashes <span class="mono">manifests/SHA256SUMS</span>. Clean means every recorded file matches. An empty manifest is not a baseline. A mismatch keeps the file.</p>
   </div>
   <div class="page-actions">
     {#if baselineIsPrimary()}
-      <button class="btn primary" type="button" disabled={busy !== ""} onclick={openBaseline}>{busy === "baseline" ? "Recording…" : "Record baseline"}</button>
+      <button class="btn primary" type="button" disabled={busy !== ""} onclick={openBaseline}><ShieldCheck size={16} strokeWidth={1.75} aria-hidden="true" />{busy === "baseline" ? "Recording…" : "Record baseline"}</button>
       <button class="btn" type="button" disabled={busy !== ""} onclick={verify}>{busy === "verify" ? "Hashing…" : "Verify armory"}</button>
     {:else}
-      <button class="btn primary" type="button" disabled={busy !== ""} onclick={verify}>{busy === "verify" ? "Hashing…" : "Verify armory"}</button>
+      <button class="btn primary" type="button" disabled={busy !== ""} onclick={verify}><ShieldCheck size={16} strokeWidth={1.75} aria-hidden="true" />{busy === "verify" ? "Hashing…" : "Verify armory"}</button>
       <button class="btn" type="button" disabled={busy !== ""} onclick={openBaseline}>{busy === "baseline" ? "Recording…" : verdict() === "clean" ? "Update baseline" : "Record a new baseline"}</button>
     {/if}
   </div>
@@ -342,7 +343,7 @@
         </table>
       </div>
     {:else if endpoints}
-      <p class="empty-panel">No running or registered endpoints. Start a catalog id, or record a remote server with <span class="mono">ia endpoints add &lt;name&gt; &lt;url&gt;</span>.</p>
+      <p class="empty-panel"><Inbox size={18} strokeWidth={1.75} aria-hidden="true" /> No running or registered endpoints. Start a catalog id, or record a remote server with <span class="mono">ia endpoints add &lt;name&gt; &lt;url&gt;</span>.</p>
     {/if}
   </section>
 {/if}
@@ -468,7 +469,7 @@
       <p class="empty-panel">Nothing to review. Every recorded file matched, and weights/ and runtimes/ have no extra files.</p>
     {/if}
   {:else}
-    <p class="empty-panel">No verify report yet. <span class="mono">manifests/SHA256SUMS</span> starts empty, so a check lists archived files as untracked until you record a baseline.</p>
+    <p class="empty-panel"><Inbox size={18} strokeWidth={1.75} aria-hidden="true" /> No verify report yet. <span class="mono">manifests/SHA256SUMS</span> starts empty, so a check lists archived files as untracked until you record a baseline.</p>
   {/if}
 
   <div class="table-wrap">

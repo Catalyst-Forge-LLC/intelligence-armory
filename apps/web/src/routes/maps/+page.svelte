@@ -6,6 +6,7 @@
   import maplibreWorkerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?url";
   import { offlineBasemapStyle, pmtilesSourceUrl, type MapFlavor } from "$lib/map-style";
   import "maplibre-gl/dist/maplibre-gl.css";
+  import { Inbox, Map, Search } from "@lucide/svelte";
 
   interface Archive {
     id: string;
@@ -132,7 +133,7 @@
     if (!map) return;
     const maplibregl = await import("maplibre-gl");
     marker?.remove();
-    marker = new maplibregl.Marker({ color: "#e0b15a" }).setLngLat([hit.lon, hit.lat]).addTo(map);
+    marker = new maplibregl.Marker({ color: "#e0b987" }).setLngLat([hit.lon, hit.lat]).addTo(map);
     map.flyTo({ center: [hit.lon, hit.lat], zoom: 14 });
   }
 </script>
@@ -140,7 +141,7 @@
 <section class="maps">
   <header class="page-head">
     <div>
-      <h1>Maps</h1>
+      <h1><Map size={22} strokeWidth={1.75} aria-hidden="true" /> Maps</h1>
       <p class="lede">Offline basemap. Tiles, fonts, and icons are read from this machine. © OpenStreetMap contributors, ODbL.</p>
     </div>
     <div class="page-actions">
@@ -157,7 +158,7 @@
     <div class="canvas" bind:this={canvas}></div>
     <form class="finder" onsubmit={search}>
       <input type="search" placeholder="Place or address" bind:value={query} aria-label="Search places" />
-      <button class="btn primary" type="submit">Search</button>
+      <button class="btn primary" type="submit"><Search size={16} strokeWidth={1.75} aria-hidden="true" /> Search</button>
     </form>
     {#if hits.length || searchNote}
       <ul class="hits">
@@ -174,7 +175,7 @@
     {/if}
     {#if loaded && present.length === 0}
       <div class="empty">
-        <p>No PMTiles archive is in this armory yet.</p>
+        <p><Inbox size={18} strokeWidth={1.75} aria-hidden="true" /> No PMTiles archive is in this armory yet.</p>
         <p><code>ia maps extract pmtiles:protomaps-world-z8</code></p>
         <p>That needs the <code>pmtiles</code> command. Or queue the pack and run <code>ia queue start</code>.</p>
       </div>
