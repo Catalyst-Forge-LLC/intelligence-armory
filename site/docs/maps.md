@@ -2,33 +2,106 @@
 title: Offline maps
 ---
 
-Maps stay on disk. The viewer does not call a tile CDN.
+Keep maps on the drive. Find a place and read the streets with no tile service and no internet.
 
-K0 carries a zoom 0–8 world PMTiles extract of the pinned Protomaps build `20261214` (566,227,011 bytes, measured with pmtiles 1.31.2). K1 replaces it with zoom 0–10 (about 3.8 GB, from `pmtiles extract --dry-run`) and adds full-zoom extracts for regions you choose. K2 replaces the world extract with the planet file. The planet can name only one predecessor, so the regional extracts stay in that plan. They are small next to 140 GB.
+No street map is bundled. You choose the regions: your home, and places you travel.
 
-Geofabrik PBFs for the same three areas are pinned to the dated file `-261215` (2026-12-15), with the publisher md5. `-latest` is not the URL, because it moves. OpenStreetMap planet uses the stable name `planet-latest.osm.pbf`.
+## What you need
+
+- An archive. See [Getting started](/docs/getting-started).
+- For place search, the place-name pack, and the same Node.js the rest of the tool requires (22.13 or newer).
+
+## What this gives you
+
+- **Pocket.** A world map, zoomed out. Countries and coasts.
+- **Practical.** A closer world map, and a place index with streets and house numbers. From this tier up, each region you have saved adds a street map and the source file for that area.
+- **Deep.** The full world map. Regions you saved stay.
+- **Archive.** The OpenStreetMap planet file, the raw map data.
+
+The Maps page draws from files in the archive. Search for a country or a state there and add it. That is the same choice as the commands below. The credit line reads `© OpenStreetMap contributors`. The data is the Open Database License (ODbL). Leave that credit in place.
+
+## Why it matters
+
+A world overview is small enough to carry. Street detail is for the places you name. You do not download a tile as you pan.
+
+## What to do
+
+**1. Find the region, then save it.** The id is a path: a country, or a state.
+
+```bash
+ia maps regions search france
+ia maps regions add europe/france
+```
+
+`add` records the region. It does not download the map. With no region saved, the planner tells you to add your home region.
+
+**2. Or save it while you write a plan.** Repeat `--region`, or pass a comma-separated list.
+
+```bash
+ia plan --region europe/france
+ia usb plan --stick 32gb --region europe/france
+```
+
+`ia plan --region` is the same save as `ia maps regions add`. `ia usb plan --region` includes the region on a stick when it fits that stick's library.
+
+**3. List what you saved, or drop one.** Remove drops the choice. Files already downloaded stay on disk.
+
+```bash
+ia maps regions list
+ia maps regions remove europe/france
+```
+
+**4. Get the world map.**
 
 ```bash
 ia packs queue pmtiles:protomaps-world-z8
 ia queue start
+```
+
+**5. Or build that world map from the archived map build.** This fetches the zoom levels you need. It does not download the whole planet.
+
+```bash
 ia maps extract pmtiles:protomaps-world-z8
 ia maps list
+```
+
+`--dry-run` prints the command and does not write.
+
+**6. Download the regions you saved.** From Practical up, `ia packs queue` includes them. Queueing does not download.
+
+```bash
+ia packs queue --tier K1 --dry-run
+ia packs queue --tier K1
+ia queue start
+```
+
+**7. Build the place index, then search.**
+
+```bash
 ia maps index
 ia maps search "10 downing"
 ```
 
-`ia packs queue` then `ia queue start` runs `pmtiles extract` against the pinned build. It range-reads. It does not download the planet. The `pmtiles` binary is [go-pmtiles](https://github.com/protomaps/go-pmtiles/releases). `ia maps extract <pack-id>` runs that one command directly. `--dry-run` prints the argv and does not write.
+The same search is the assistant tool `ia_maps_search`.
 
-## The page
+An empty archive shows the extract command on the Maps page instead of a map.
 
-The Maps page uses MapLibre GL. The style, glyphs, and sprites are files in this repo (`apps/web/static/map-assets`). PMTiles are read from the armory through `GET /api/maps/tiles`, which answers HTTP range requests. An empty armory shows the `ia maps extract` command instead of a map.
+## Caution
 
-The corner line is `© OpenStreetMap contributors`. The data is ODbL. Attribution on the packs is `OpenStreetMap contributors`, license id `odbl-1.0`.
+The place index is older than the 2026 map tiles. You get places and streets. You get door numbers only where that file has them. The command does not download. If the index has not been built, the search exits with code 1.
 
-## Search is a gazetteer, not a tile server
+`ia search` does not query maps. Use `ia maps search`.
 
-Place and address search is a SQLite FTS5 index, not Photon or Nominatim. Those need Elasticsearch or Postgres. `ia maps index` reads an OSMNames TSV (the top 100k in K0, the planet gazetteer and the 2019 house-number file in K1) into `knowledge/maps/geocoder.sqlite`. `ia maps search` and the MCP tool `ia_maps_search` query it.
+Node may print `ExperimentalWarning` while it builds the index. The command succeeded when the exit code is 0. With `--json`, the normal output is still one JSON document.
 
-The gazetteer is older than the 2026 tiles: places and streets, with door numbers only where that file has them. Building the index needs Node 22.13 or newer, for `node:sqlite`. Node prints an ExperimentalWarning for `node:sqlite` on stderr. With `--json`, stdout is still one JSON document. Exit 1 when the index has not been built. A path outside the armory is rejected. The command does not download.
+## Reference
 
-`ia search` does not query map packs. This index is the one that does.
+Pocket world map: Protomaps build `20261214`, zoom 0–8, about 570 MB. Practical world map: zoom 0–10, about 3.8 GB. Deep world map: about 140 GB. Those sizes do not include regions you add.
+
+A region id is a Geofabrik path, such as `europe/france` or `north-america/us/ohio`. `ia maps regions add` follows the publisher's moving link to a dated file and stores the address, checksum, size, and bounds. It does not download. Saved regions live in `armory.json`. None are saved until you add one.
+
+`ia maps index` reads the place-name tables into `knowledge/maps/geocoder.sqlite`. Pocket has the top 100,000 places. Practical has the full place list and the 2019 house-number file.
+
+Tiles are served from the archive through `GET /api/maps/tiles`. The drawing style, fonts, and icons ship with the screen, so the viewer does not call out for them.
+
+A path outside the archive is rejected.

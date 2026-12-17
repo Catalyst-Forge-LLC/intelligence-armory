@@ -2,9 +2,18 @@
 
 <img src="design/logo/mark.png" width="200" alt="" />
 
-Intelligence Armory (`ia`) is a local, offline-first tool for keeping a personal archive of open-weights models, the runtimes that run them, and the offline knowledge packs that sit beside them. It answers four questions from plain files on disk: what is already here, what is worth keeping for this machine, did the bytes arrive intact, and can the stack still be installed if the upstream disappears.
+Intelligence Armory (`ia`) is a local archive of open models, the programs that run them, and the books and maps that sit beside them. You keep it in a folder you choose. It works with the network off.
 
-It does not run chat, fine-tune, quantize, or delete anything it finds. `ia run` launches an archived llama-server or the archive Ollama on loopback and records the endpoint. It is not an inference engine. Duplicate cleanup is reported. Downloads go only into the armory root, and only when you ask.
+It answers four questions from the files on that drive:
+
+1. What is already here.
+2. What is worth keeping for this computer.
+3. Did the files arrive intact.
+4. Can you still install the stack if a download site disappears.
+
+Downloads go only into that folder, and only when you ask. A scan reports what it finds. It does not rename, move, or delete. `ia run` starts a model you already stored, on this computer, and records the address. Talk to that address from your own program.
+
+The field manual is [`site/docs`](site/docs), published at [intelligencearmory.com/docs](https://intelligencearmory.com/docs/).
 
 ## Layout
 
@@ -149,9 +158,7 @@ Every read and plan command accepts `--json` and writes logs to stderr, so stdou
 | `128gb` | 112 GB | **128 GB Practical.** Also keeps recommended files up to 256 GB (twice the machine), so video models and FP8 MoE weights that need some offload stay in the plan |
 | `unlimited` | none | Every downloadable catalog item that fits the disk budget |
 
-With `--masters keep` and a 5 TB budget, `ia plan --preset 128gb` selects **1.81 TB** (1,806,660,000,000 bytes) from the bundled December 2026 catalog. Kimi-K3.1-Pro is deferred: `1.56 TB; Q4 still ~1.5 TB, beyond 128 GB`. Dropping masters removes the Qwen4-35B-A3B BF16 master, which sits just above the 112 GB run ceiling.
-
-Sizes in the catalog are decimal gigabytes from the December 2026 survey. Entries whose upstream size was an estimate are marked `bytes_estimated`.
+With `--masters keep` and a 5 TB budget, `ia plan --preset 128gb` selects **1.81 TB** (1,806,660,000,000 bytes) from the bundled December 2026 catalog. What that plan is for is in [`site/docs/models.md`](site/docs/models.md).
 
 ## What the scanner is careful about
 

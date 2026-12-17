@@ -2,75 +2,124 @@
 title: Live USB
 ---
 
-`ia usb` builds a bootable image from an armory recipe: a small Linux system, one runner (`llama-server` or Ollama), the models that fit a stick, and knowledge packs in the space that is left. The image is a file. Burning it is a separate, confirmed step.
+Build a bootable image from an archive recipe. The image is a file: a small Linux system, one model server, the models that fit the stick, and knowledge packs in the space left.
+
+Burning the stick is a separate step. It does not run unless you confirm it.
+
+## What you need
+
+- The small models already downloaded. Download the pocket packs too, if you want books on the stick.
+- Linux tools to build the image. On Windows or macOS, use Docker or WSL. Planning works wherever Node runs.
+- The stick, and a second look at the device name before you burn.
+
+## What this gives you
+
+A machine can boot the stick and work from the files you packed. No account. No network.
+
+On boot: a menu, a model server on that machine only, and the book reader when a book is on the image. There is no password and no remote login. This is a live system for the machine in front of you.
+
+| Stick | What you get with llama.cpp, the default |
+| --- | --- |
+| 16 GB | Three small chat models: Qwen2.5-7B Instruct, Qwen3-4B, and Phi-4-mini. |
+| 64 GB | Those three, the small embedding model, and the pocket Wikipedia. |
+
+The default system is Debian. It can hold large files.
+
+`--base mint-xfce` builds a Linux Mint desktop instead. Use it when you want a screen and a browser. The Mint image holds the small go-bag models. Put large practical models on the Debian image.
+
+`--base payload` writes the files only. It does not boot.
+
+## Why it matters
+
+Use the stick on a computer you do not administer, or do not want to change. The files are the ones you packed. The network is not required.
+
+## What to do
+
+**1. Write the recipe.**
 
 ```bash
-ia usb plan --stick 32gb --json
+ia usb plan --stick 32gb --region europe/france --json
+```
+
+32 GB is a valid stick size. The command prints what fits. `--region` saves a home or travel region into that recipe. Repeat the flag, or pass a comma-separated list. The region is packed when it fits. See [Offline maps](/docs/maps). `ia bag` can copy that same selection into a folder first. See [Go-bag](/docs/bag).
+
+**2. Build the image.** This does not open a disk.
+
+```bash
 ia usb build
+```
+
+**3. When the packed files change and the base system has not, update the packed files.**
+
+```bash
 ia usb update
+```
+
+**4. Burn only when the device is the stick.**
+
+```bash
 ia usb write --device /dev/sdX --confirm
 ```
 
-`ia usb plan` writes `usb-recipe.json` (`ia.usb.recipe/1`). `ia usb build` reads that file, or `bag.json` inside `--bag`, and writes `usb/ia-live.img` or `usb/ia-live.iso`, a sibling `.sha256`, and `usb-build.json`. The build does not open a disk. `ia bag` copies the same kind of selection into a folder first. See [Go-bag](/docs/bag).
-
-The `.sha256` is the hash of the image you have. Two Debian rootfs builds are not promised to be byte-identical. Debian's archive moves. Booting the image changes it, because the guest writes a journal.
-
-## What was chosen
-
-The default is **debian-live**, a GPT disk image: 1 MiB BIOS boot, a 64 MiB EFI system partition, an ext4 `IA-ROOT` (Debian bookworm minbase), and an ext4 `IA-PAYLOAD`.
-
-`--base mint-xfce` remasters Linux Mint 22.3 Xfce (`45a835b5dddaf40e84d776549e0b19b3fbd49673b6cc6434ebddbfcd217df776`, 3,033,710,592 bytes). One file on that ISO cannot be 4 GiB or larger. `--base payload` writes only the ext4 payload. It does not boot.
-
-The smallest recommended llama.cpp file in the practical catalog is 14.7 GB, and the smallest Ollama tag in that note is `ollama:granite4.2:8b` at 5.3 GB. Those do not go on the Mint ISO. The go-bag GGUFs are each under 4 GiB.
-
-A stick sold as 16 GB is 16,000,000,000 bytes. The planner reserves the base (1.5 GB for debian-live, measured again at build time), the runner (80 MB for the pinned llama.cpp CPU archive, or a 200 MB placeholder for Ollama), and slack (5% of the stick, at least 256 MB, plus 64 MB). Models may use 70% of what remains, and at most `--models` chat models (default 3). A 16 GB llama.cpp plan selects Qwen2.5-7B Instruct IQ4_XS, Qwen3-4B Q4_K_M, and Phi-4-mini Q4_K_M. The embedding does not fit that budget. A 64 GB plan keeps those three, adds the embedding, and still has room for the Wikipedia mini ZIM.
-
-The go-bag entries are `recommended: false`, so the 1.81 TB Practical plan does not select them.
-
 ## On boot
 
-BIOS grub is `grub-install --target=i386-pc`. The EFI partition is a FAT image written with mtools and `grub-mkstandalone -O x86_64-efi`, with filesystem modules preloaded so `search --label IA-ROOT` can run. llama-server binds `127.0.0.1:8080`. Ollama, when a Linux binary is actually in the archive, binds `127.0.0.1:11434`. `kiwix-serve` uses `127.0.0.1:8081` when a `.zim` is on the payload. tty1 auto-logins as root and opens a menu. There is no password and no SSH daemon. This is a live image, not a multi-user server.
+The model server binds to this computer, port 8080. When the archive holds a Linux Ollama program, Ollama binds to this computer, port 11434. The book reader uses port 8081 when a book is on the image.
 
-`IA_LIVE_READY` is printed when the runner answers its health URL. `--smoke` adds one `/completion` call and prints `IA_SMOKE_OK` or `IA_SMOKE_FAIL`.
+The console logs in and opens a menu. It prints `IA_LIVE_READY` when the server answers. Build with `--smoke` to add one test call. The console then prints `IA_SMOKE_OK` or `IA_SMOKE_FAIL`.
 
-## Burning
+## Burn
 
-`ia usb build` prints the commands. It does not open a disk.
+`ia usb build` prints the burn commands. It does not open a disk.
 
-- Disk image: Rufus in **DD Image mode**, balenaEtcher, or `sudo dd if=ia-live.img of=/dev/sdX bs=4M conv=fsync status=progress`. ISO mode in Rufus will not boot this file.
-- Mint ISO: Rufus in ISO mode, balenaEtcher, or the same `dd` line.
-- `ia usb write --device /dev/sdX --confirm` runs that `dd`. The device must be a whole disk (`/dev/sdb`, `/dev/nvme0n1`), not a partition. It is refused when it holds `/`, when any of its partitions are mounted, or when `--confirm` is missing.
+**1. Debian disk image.** Rufus in DD Image mode, balenaEtcher, or `dd`. Rufus in ISO mode will not boot this file.
+
+**2. Mint image.** Rufus in ISO mode, balenaEtcher, or `dd`.
+
+**3. Or let the tool run `dd`.** The device must be a whole disk (`/dev/sdb`, `/dev/nvme0n1`), not a partition. The command refuses a disk that holds `/`, a disk with a mounted partition, or a run with no `--confirm`.
+
+```bash
+sudo dd if=ia-live.img of=/dev/sdX bs=4M conv=fsync status=progress
+```
 
 ## Windows and macOS
 
-`ia usb plan` works anywhere Node runs. `ia usb build` needs Linux tools. On Windows or macOS, build the image in Docker. The image is Node 22 and installs this repo itself. Mount only the armory. Do not mount the host checkout: Windows `node_modules` are junctions the container cannot follow, and Node 20 has no `node:sqlite`.
+Plan on any machine where Node runs. Build in Docker or in WSL.
+
+**Docker.** The image is Node 22 and contains this repo. Mount the archive only.
 
 ```text
 docker build -t ia-usb -f scripts/usb-builder.Dockerfile .
 docker run --privileged --rm -v "$ARMORY":/armory ia-usb usb build --root /armory
 ```
 
-Under Git Bash, prefix the run line with `MSYS_NO_PATHCONV=1`. The container is privileged because the disk image is assembled with mounts and grub-install.
+Under Git Bash, prefix the run line with `MSYS_NO_PATHCONV=1`. The container is privileged because the disk image is assembled with mounts and a bootloader install.
 
-In WSL, clone the repo into `~/intelligence-armory` and run `pnpm install` there. A checkout under `/mnt` keeps Windows `node_modules`, and those links do not work in WSL. The armory directory can stay on `/mnt`. rsync, used by some knowledge packs and not by this image build, is also absent from Windows. WSL can run it.
+**WSL.** Clone the repo into your Linux home (`~/intelligence-armory`) and install dependencies there. Do not build from a checkout under `/mnt`. The archive folder can stay on `/mnt`.
 
-## What was verified
+rsync, used by some knowledge packs, is not part of this image build. Windows does not include it. WSL can run it.
 
-Unit tests cover the planner, the ISO 9660 cutoff, the partition layout, the update decision, and the refusal to write a disk.
+## Caution
 
-On 2026-12-16 a real image was built and booted in QEMU only.
+Confirm the device name before you burn. A wrong disk is overwritten.
 
-- `ia usb build --smoke` with `stories15M.gguf` wrote a 1,526,726,656 byte GPT image. The Debian rootfs measured 1,039,853,976 bytes. The planner reserves 1.5 GB, which covers it. QEMU (`qemu-system-x86_64 -m 2048`) showed the GRUB entry "Intelligence Armory", booted kernel 6.1.0-50-amd64, and the serial log contained `IA_LIVE_READY runtime=llama.cpp url=http://127.0.0.1:8080` and `IA_SMOKE_OK`.
-- `ia usb update` printed `base unchanged; rewriting the payload partition only` and did not run debootstrap. A second QEMU boot printed `IA_LIVE_READY` again.
-- A later 16 GB-class plan with only `hf:Qwen/Qwen3-0.6B-GGUF` (639,446,688 bytes) wrote a 2,147,483,648 byte image. An earlier image, before filesystem modules were preloaded, booted under BIOS QEMU and then failed under OVMF with `error: no such device: IA-ROOT`. The rebuilt image, modules preloaded, printed `IA_LIVE_READY` and `IA_SMOKE_OK` under both BIOS QEMU and OVMF (`OVMF_CODE_4M.fd`, machine `q35`).
+Two Debian builds are not promised to match byte for byte. The publisher's archive moves. Booting the image changes it, because the guest writes its own journal. The checksum beside the image is the fingerprint of the file you have.
 
-Hashes of those images are in `docs/usb.md` in the repository. A second Debian build is not promised to match them.
+The boot test on 16 December 2026 was a virtual machine. Boot your own image and confirm the menu before you trust the stick.
 
-## What was not verified
+Redistribute Gemma and Llama 3.2 on this stick only under their own terms.
 
-- No physical USB stick was written. BIOS and UEFI were both QEMU.
-- Linux Mint 22.3 was not downloaded or booted. The pin is the sha256 from the kernel.org `sha256sum.txt` and the size from the Content-Length on `pub.linuxmint.io`.
-- Ollama was not started. The catalogued release has no Linux binary. The runner needs `runtimes/bin/ollama/ollama`.
-- No practical-plan GGUF was packed. Those files start at 14.7 GB.
-- `kiwix-tools` is installed in the Debian rootfs. No ZIM was on the proof images, so kiwix-serve was not started.
-- The host kernel used for that write (6.12.115+) cannot mount vfat. The EFI partition is written with mtools instead.
+The catalogued Ollama release has no Linux program. Put a Linux `ollama` program in the archive before you build an Ollama image.
+
+## Reference
+
+`ia usb plan` writes `usb-recipe.json`. `ia usb build` reads that file, or the recipe inside `--bag`, and writes `usb/ia-live.img` or `usb/ia-live.iso`, a sibling `.sha256`, and `usb-build.json`.
+
+The planner assumes 32 GB of RAM unless you pass `--ram`. The stick is not the computer. A model is eligible when its minimum memory is at or under the number you pass.
+
+A stick sold as 16 GB is 16,000,000,000 bytes. The planner reserves the base system, the model program, and slack, then lets models use 70% of what remains, and at most `--models` chat models (default 3).
+
+`--runtime ollama` on a 16 GB stick selects Granite 4.2 8B. The Linux program must be at `runtimes/bin/ollama/ollama`.
+
+Do not mount a Windows checkout into the Docker image. Build from the image's own copy of this repo.
+
+Notes and checksums from the 16 December 2026 virtual-machine boot are in `docs/usb.md` in the repository. Mint 22.3 is pinned in that note. That test did not boot Mint and did not write a physical stick.

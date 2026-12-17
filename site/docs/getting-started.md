@@ -2,55 +2,82 @@
 title: Getting started
 ---
 
-Node.js 22.13 or newer (`node:sqlite`), and pnpm 10. The version is pinned in the root `package.json` as `pnpm@10.33.4`.
+Build the command. Create the archive folder. Open the local screen. Nothing in this procedure downloads a model.
 
-`pnpm ia` runs `node packages/cli/dist/main.js`. That file exists after `pnpm build`, and `pnpm dev` builds it before starting the servers. A fresh clone needs the build before `pnpm ia init` will run.
+## What you need
+
+- Node.js 22.13 or newer
+- pnpm 10
+- A folder path, for example `~/IntelligenceArmory`
+
+From this repository the command is `pnpm ia`. The pages below write it as `ia`.
+
+## What to do
+
+**1. Install and build.**
 
 ```bash
 pnpm install
 pnpm build
-pnpm ia init --root ~/IntelligenceArmory
-pnpm dev
 ```
 
-## What each command does
+**2. Create the archive.**
 
-`pnpm install` installs the workspace. It does not download a model.
+```bash
+pnpm ia init --root ~/IntelligenceArmory
+```
 
-`pnpm build` compiles `@ia/core`, `@ia/cli`, and the web UI.
+This creates the folder, copies the bundled catalog, and writes empty records for the inventory, the plan, the job list, and the checksums. If a settings file is already there, the command stops. Pass `--force` only when you mean to replace it.
 
-`pnpm ia init --root ~/IntelligenceArmory` creates the armory: directory layout, the bundled catalog, and empty inventory, plan, queue, and `manifests/SHA256SUMS`. It refuses to overwrite an existing `armory.json` unless you pass `--force`. You can also point `--scan` at stores you already have:
+**3. Optional: scan stores you already have.**
 
 ```bash
 pnpm ia init --root ~/IntelligenceArmory --scan "$HOME/.ollama/models;$HOME/.cache/huggingface"
 ```
 
-`pnpm dev` builds `@ia/core` and `@ia/cli`, then starts the local API and the Vite dev server. The API listens on `127.0.0.1:7788`. Vite listens on `127.0.0.1:5173` and proxies `/api` to that API. Saving a file under `packages/core/src` or `packages/cli/src` rebuilds those packages and restarts the API. Ctrl+C stops both.
-
-`IA_HOST` and `IA_PORT` change the API bind. `IA_WEB_HOST` and `IA_WEB_PORT` change the Vite bind. `IA_ROOT` selects the armory directory. When `IA_ROOT` is unset and no `armory.json` is found above the working directory, `pnpm dev` initializes a gitignored armory at `.ia-dev/`.
-
-## First selection, still without a download
-
-`ia setup` reads free space and installed memory (or a discrete GPU when one is reported) and suggests a model preset and a knowledge tier that fit. `--queue` writes that plan and adds the jobs. It does not download. `ia queue start` does. In a terminal it asks before queueing.
+**4. Open the local screen.**
 
 ```bash
-pnpm ia setup --root ~/IntelligenceArmory --preset 128gb --tier K1 --queue
+pnpm dev
+```
+
+**5. Choose a plan.** This writes the plan and can add jobs. It does not download.
+
+```bash
+pnpm ia setup --root ~/IntelligenceArmory --preset 128gb --tier K1
 pnpm ia queue start --dry-run
 ```
 
-`--dry-run` prints the commands. Nothing is fetched until you run `ia queue start` without it.
+The command above names the plan (`128gb`) and the library (`K1`). It does not add jobs. Pass `--queue` when you want the jobs added. Leave off `--preset` and `--tier` in a terminal and setup will ask, including a last question before it adds jobs.
 
-## The other two servers
+**6. Download when the dry run looks right.**
 
 ```bash
-pnpm serve
-pnpm preview
+pnpm ia queue start
 ```
 
-`pnpm serve` is the built server, static UI and API together, and expects `pnpm build` plus an initialized armory. `pnpm preview` serves the built web app and proxies `/api` the same way.
+`--dry-run` prints the commands. It fetches nothing.
 
-`ia serve` binds to `127.0.0.1` unless you pass another host. Any non-loopback bind, including a Tailscale address, requires `--token`. Clients then send `Authorization: Bearer <token>`.
+## Why it matters
 
-## This website
+Setup reads free space and installed memory, including a separate graphics card when the machine reports one, and suggests a model plan and a library that fit. You confirm the selection before any download starts.
 
-`pnpm site:dev` and `pnpm site:build` belong to the FilePress site in `site/`. They do not start the armory. The armory dev server stays `pnpm dev`.
+## Caution
+
+`ia serve` listens only on this computer unless you name another address. Any address that is not local, including a Tailscale address, requires `--token`. Clients then send `Authorization: Bearer <token>`.
+
+## Reference
+
+A fresh clone needs `pnpm build` before `pnpm ia init`. `pnpm dev` builds before it starts.
+
+`pnpm dev` starts the API on `127.0.0.1:7788` and the screen on `127.0.0.1:5173`. The screen forwards `/api` to the API. Saving a file under `packages/core/src` or `packages/cli/src` rebuilds those packages and restarts the API. Ctrl+C stops both.
+
+`IA_HOST` and `IA_PORT` change the API address. `IA_WEB_HOST` and `IA_WEB_PORT` change the screen address. `IA_ROOT` selects the archive. When `IA_ROOT` is unset and no settings file is found above the working directory, `pnpm dev` creates a gitignored archive at `.ia-dev/`.
+
+`pnpm serve` is the built server, screen and API together. It expects `pnpm build` and an initialized archive. `pnpm preview` serves the built screen and forwards `/api` the same way.
+
+`pnpm site:dev` and `pnpm site:build` belong to this website. They do not start the archive.
+
+The pnpm pin in the root `package.json` is `pnpm@10.33.4`. Node.js 22.13 is the minimum.
+
+`--budget`, `--masters`, `--ram`, and `--free` answer setup's remaining questions for a script. `--ram` and `--free` are the memory and free space of the disk you are planning. That disk may be another machine.

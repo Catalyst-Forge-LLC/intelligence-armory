@@ -1,38 +1,76 @@
 ---
-title: Run and endpoints
+title: Run
 ---
 
-`ia run` starts a model the catalog already maps to a runtime. The model's `runtimes` field decides. It is not a chat app and not an inference engine. The process listens on `127.0.0.1` only. A binary on `PATH` is not used.
+Start a model you already stored. It listens on this computer only. Point your own program at that address.
+
+## What you need
+
+- The model file, already in the archive.
+- The matching program, already in the archive. The catalog says whether that model runs under llama.cpp or under Ollama.
+
+## What this gives you
+
+A local model server, checked against the archive before it starts. Chat stays in the program you point at the address. This page does not open a chat window.
+
+## What to do
+
+**1. Print the command first.**
 
 ```bash
 ia run hf:unsloth/Qwen4-35B-A3B-GGUF --alias qwen4 --dry-run
-ia run --list
-ia run --stop
 ```
 
-`--dry-run` prints the argv, the environment ia sets, the armory-relative binary path, and which files were checked. It does not spawn. Secrets are not copied into `runs.json`.
+The dry run prints the arguments, the environment the tool sets, the program path inside the archive, and which files were checked. It does not start the program.
 
-## Which binary
+**2. Start it.** Run the same command without `--dry-run`.
 
-`llama.cpp` runs `llama-server` from `runtimes/bin/llama.cpp` (the `git:ggml-org/llama.cpp:bin` release, extracted for this machine). `ollama` runs the `ollama` binary from `runtimes/bin/ollama` (the `git:ollama/ollama:bin` archive), with `OLLAMA_HOST=127.0.0.1:11435` and `OLLAMA_MODELS` pointed at `weights/ollama`. That is the archive store, not your daily Ollama on port 11434.
+**3. List what is running.**
 
-The runtime binary is re-hashed against `manifests/SHA256SUMS`. Weight files at or under 64 MB are re-hashed. Larger weights must already have a checksum row and the size must match. A missing file is `not downloaded`. A file with no checksum, a size mismatch, or a bad hash is `not verified`. A `.zip` in `runtimes/bin/` is not a binary. Extract the archive for this OS.
+```bash
+ia run --list
+```
 
-`ia run --list` marks a dead pid as `exited`. `ia run --stop` stops every running process. `ia run --stop <id>` stops one, by run id or catalog id. Stop does not delete files.
+A process that has already exited is marked exited.
 
-## Endpoints, and ollanet
+**4. Stop.** Stop does not delete files.
 
-`ia endpoints --json` lists OpenAI-compatible bases (`…/v1`) for running local processes and for servers you registered. The document is `ia.endpoints/1`, with `endpoints`, `ollanet.hosts`, `ollanet.aliases`, `runs`, and `registered`.
+```bash
+ia run --stop
+ia run --stop <id>
+```
+
+The first stops every running process. The second stops one, by run id or by catalog id.
+
+## Why it matters
+
+The program comes from the archive, not from whatever happens to be installed today. After a download site goes away, the same folder still starts.
+
+## Add a server on another machine
+
+Record an OpenAI-compatible server you already run:
 
 ```bash
 ia endpoints add sam-macbook http://sams-macbook-pro:8000/v1 --model qwen4 --kind omlx
 ia endpoints --json
 ```
 
-oMLX, llama-server, vLLM, and LM Studio are `backend: "openai"` in the `ollanet` object. That is the shape [ollanet](https://ollanet.dev) stores under `config.hosts`: `name`, `host`, `port`, `backend`. Aliases match ollanet's alias map (`machine` plus `model`) and skip names that contain a colon.
+`ia endpoints` lists local servers the archive started and servers you registered. It does not start or stop them.
 
-ollanet does not read `endpoints.json`. Paste `ollanet.hosts` and `ollanet.aliases` into its config. Archive Ollama is `backend: "ollama"` on port 11435, and its `url` is still the OpenAI `/v1` base.
+To use the list with [ollanet](https://ollanet.dev), copy the hosts and aliases from the JSON into ollanet's config. ollanet does not read the archive's endpoint file. A Kiwix reader is listed and left out of the ollanet hosts. Kiwix serves books, not models.
 
-A `runs.json` row with `kind` `kiwix` is listed and left out of `ollanet.hosts`. Kiwix is not an OpenAI server. `ia endpoints` does not start or stop a runtime.
+The Runtimes page shows the same runs and the registered remotes. There is no chat box. Start takes a catalog id. Registered servers stay remote. The page does not start them.
 
-The Runtimes page shows the same runs and the registered remotes. There is no chat box. Start takes a catalog id. Registered servers are remote: the page does not start them.
+## Caution
+
+The listener is this computer only. A program on your PATH is not used. If the check fails, the run does not start. Extract the program archive for this operating system before you run. A zip that is still zipped is not a program.
+
+Secrets are not written into the run record.
+
+## Reference
+
+llama.cpp runs `llama-server` from `runtimes/bin/llama.cpp`. Ollama runs from `runtimes/bin/ollama`, with its model store at `weights/ollama` and its port at 11435. That store is the archive copy, not a daily Ollama on port 11434.
+
+Before a start, the program is checked against `manifests/SHA256SUMS`. Weight files at or under 64 MB are checked again. Larger weights must already have a checksum row, and the size must match. A missing file is not downloaded. A file with no checksum, a size mismatch, or a bad hash is not verified.
+
+`ia endpoints --json` is the document `ia.endpoints/1`, with `endpoints`, `ollanet.hosts`, `ollanet.aliases`, `runs`, and `registered`. oMLX, llama-server, vLLM, and LM Studio are recorded as OpenAI-compatible. Archive Ollama is recorded as Ollama, and its URL is still the OpenAI base. Aliases are a machine name plus a model name. Names that contain a colon are skipped.
