@@ -49,7 +49,7 @@
   const views = [
     { id: "all", label: "All" },
     { id: "selected", label: "Selected" },
-    { id: "deferred", label: "Deferred" },
+    { id: "deferred", label: "Left out" },
   ];
 
   let plan = $state<Plan | null>(null);
@@ -141,7 +141,8 @@
 <div class="page-head">
   <div>
     <h1><SlidersHorizontal size={22} strokeWidth={1.75} aria-hidden="true" /> Planner</h1>
-    <p class="lede">Pick a hardware ceiling and a disk budget. The 128 GB Practical preset keeps Tier 1 BF16 masters and recommended files up to twice that memory. Knowledge packs share that budget. Larger frontier weights stay visible, with the reason they were cut.</p>
+    <p class="lede">Choose what fits this computer and this disk. The list is not a download.</p>
+    <p class="hint">The large-computer plan also keeps some bigger files that need part of the work to spill out of memory, and the original weights when you keep them. The library shares the same disk. Items that do not fit stay visible, with the reason.</p>
   </div>
 </div>
 
@@ -159,8 +160,8 @@
   </div>
 
   <div class="controls stack">
-    <button class="chip" type="button" class:on={plan.masters === "keep"} aria-pressed={plan.masters === "keep"} disabled={saving} onclick={() => apply({ preset: plan?.preset ?? "128gb", masters: "keep", sort: plan?.sort ?? "default", budget })}>Keep Tier 1 masters</button>
-    <button class="chip" type="button" class:on={plan.masters === "drop"} aria-pressed={plan.masters === "drop"} disabled={saving} onclick={() => apply({ preset: plan?.preset ?? "128gb", masters: "drop", sort: plan?.sort ?? "default", budget })}>Drop masters</button>
+    <button class="chip" type="button" class:on={plan.masters === "keep"} aria-pressed={plan.masters === "keep"} disabled={saving} title="Keep the original weights, including ones too large to run entirely in memory" onclick={() => apply({ preset: plan?.preset ?? "128gb", masters: "keep", sort: plan?.sort ?? "default", budget })}>Keep originals</button>
+    <button class="chip" type="button" class:on={plan.masters === "drop"} aria-pressed={plan.masters === "drop"} disabled={saving} title="Leave out original weights that are too large to run" onclick={() => apply({ preset: plan?.preset ?? "128gb", masters: "drop", sort: plan?.sort ?? "default", budget })}>Drop originals</button>
     <span class="inline-label">Sort</span>
     {#each sorts as mode}
       <button class="chip" type="button" class:on={plan.sort === mode.id} aria-pressed={plan.sort === mode.id} disabled={saving} onclick={() => apply({ preset: plan?.preset ?? "128gb", masters: plan?.masters ?? "keep", sort: mode.id, budget })}>{mode.label}</button>

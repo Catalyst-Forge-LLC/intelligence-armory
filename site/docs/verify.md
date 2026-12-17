@@ -2,23 +2,21 @@
 title: Verify and licenses
 ---
 
-Three checks. Run them in this order.
+## What
 
-1. **Intact.** Do the files still match the record?
-2. **Licensed.** What may you redistribute, from the licenses already stored?
-3. **Current.** Does the publisher have a newer snapshot?
+Three checks, in this order. Intact: do the files still match the record? Licensed: what may you redistribute, from the licenses already stored? Current: does the publisher have a newer snapshot?
 
-Only the third check uses the network. It does not download.
+## What for
+
+You are about to trust a file, copy it onto a stick, or hand the archive to someone else. You need to know the bytes are the ones you saved, and which license travels with them. The freshness check is how you learn that a newer snapshot exists, without downloading it. Skip that check when you are offline. The files you hold stay as they are.
 
 A checksum is a fingerprint of a file. If the file changes, the fingerprint changes.
 
-## What you need
+## How
 
-- An archive.
-- For the first check, at least one download, or a baseline you choose to trust.
-- For the third check, a network path to the publishers. Skip it when you are offline. The files you hold stay as they are.
+You need an archive. For the first check, at least one download, or a baseline you choose to trust. For the third check, a network path to the publishers.
 
-## Check the files
+**1. Check the files.**
 
 ```bash
 ia verify --json
@@ -39,19 +37,19 @@ Extra files, partial downloads, and packs accepted on first download are reporte
 
 `ia check <file>` names the catalog item or pack. For a file under knowledge, the status is the same one verify uses: verified, trust on first download, changed, missing, partial, or unverified. Add `--hash` to re-check that pack.
 
-## Set a baseline
-
-An empty checksum list is not a failure, and it is not a clean baseline. The verdict is "not baselined."
+**2. Set a baseline when you trust what is on disk.**
 
 ```bash
 ia verify --baseline
 ```
 
+An empty checksum list is not a failure, and it is not a clean baseline. The verdict is "not baselined."
+
 `--baseline` writes checksums for the files currently under models, programs, and knowledge, then verifies. It does not delete files. The web screen requires you to confirm before that rewrite.
 
 `--quick` compares sizes and does not re-read file contents. `--sample` re-checks small files and one in sixteen larger files.
 
-## Read the licenses
+**3. Read the licenses.**
 
 ```bash
 ia licenses
@@ -65,7 +63,7 @@ The command is read-only unless you pass `--write`.
 | Flag | What it covers |
 | --- | --- |
 | (none) | What is on disk. |
-| `--tier` | That library plan plus the model plan. |
+| `--tier` | That library plan plus the model plan. Pocket is `K0`. |
 | `--from-plan` | The saved model plan. |
 | `--usb` | The USB recipe. |
 | `--all` | Both catalogs. |
@@ -74,7 +72,7 @@ The text groups items by license, prints the attribution, and marks licenses tha
 
 iFixit is CC BY-NC-SA 3.0. Map packs are ODbL. Credit OpenStreetMap contributors. Redistribute Gemma and Llama 3.2 in the USB go-bag only under their own terms. The other small go-bag models in that set are Apache-2.0 or MIT.
 
-## Write NOTICE and ATTRIBUTION
+**4. Write the license files.**
 
 ```bash
 ia licenses --write
@@ -84,7 +82,7 @@ This saves `NOTICE` and `ATTRIBUTION` in the archive root. `--usb` writes the sa
 
 Those files record the licenses. They do not grant them. Model weights keep their own licenses. The archive stores the license name and whether it still needs a human review. It does not grant a license.
 
-## See if a newer snapshot exists
+**5. Ask if a newer snapshot exists.** This uses the network. It does not download.
 
 ```bash
 ia packs outdated
@@ -93,13 +91,9 @@ ia outdated
 ia outdated --all
 ```
 
-`ia packs outdated` asks the publisher about knowledge packs. It does not download them.
-
-`--queue` adds a new file name beside the one you have, when the update is a new name. A same-name file, a dataset revision, a source mirror, or a map extract is reported and not queued. Rebuild a map extract with [Offline maps](/docs/maps).
+`ia packs outdated` asks the publisher about knowledge packs. `--queue` adds a new file name beside the one you have, when the update is a new name. A same-name file, a dataset revision, a source mirror, or a map extract is reported and not queued. Rebuild a map extract with [Offline maps](/docs/maps).
 
 `ia outdated` checks the saved model plan and the programs. `--all` checks the whole model catalog. It does not queue. A newer release is reported against the pinned catalog entry.
-
-## Caution
 
 When the network fails, the command prints `Offline. Upstream was not checked.` and leaves the previous report in place. The web screen can show an update badge from that file. The page itself does not contact the publisher.
 

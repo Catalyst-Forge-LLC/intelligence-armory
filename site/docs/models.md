@@ -2,39 +2,25 @@
 title: Models
 ---
 
-The planner writes a list of models and programs that fit one computer and one disk budget. Use the list to run those models with the network off. The list is not a download.
+**Your mission:** Choose the models this computer can run, and this disk can hold.
 
-## What you need
+## What
 
-- An archive. See [Getting started](/docs/getting-started).
-- The computer you will run on: a laptop, a large machine, or "keep everything that fits the disk."
-- A disk budget.
+The planner writes a list of models and the programs that run them. The list matches one computer and one disk budget. The list is not a download.
 
-## What this gives you
-
-The catalog is a shelf of open models, grouped by the job they do. The planner keeps the files that fit the computer and the disk you name.
-
-| Job | What you can do offline |
-| --- | --- |
-| General models | Ask, draft, and explain. Includes smaller models that run on a laptop. |
-| Coding | Work on code without a hosted assistant. |
-| Reading | Read a photo, a scanned page, or a screen. |
-| Speech | Transcribe speech, and generate speech. |
-| Pictures, video, music | Generate from the models you stored. |
-| Search helpers | Rank passages by meaning. See [Search](/docs/search). |
-| Programs and source | Run the models, and rebuild them if a download site is gone. |
+The shelf is grouped by the job a model does: ask and draft, write code, read a page or a photo, hear and speak, make a picture or a video, and rank a search by meaning. The programs are stored beside the models.
 
 A separate set of very small models is for a USB stick. That set is the [Go-bag](/docs/bag). It is not this plan.
 
 Books and maps are a second list. They use the disk space left after the models. See [Knowledge packs](/docs/packs).
 
-## Why these
+## What for
 
-You can store the files and run them with no account. Keep the original weights when you want the full file a smaller copy was made from. Store the program beside the model, so it still starts after a download site disappears.
+You want a model that answers with no account and no network. You want the program that runs it stored next to it, so a missing website does not take the runner with it. You want the original weights when you may need to rebuild a smaller copy later.
 
 Original weights are the full files. `--masters keep` includes them, including originals too large to run entirely in memory. `--masters drop` leaves those oversized originals out. Copies that already fit stay either way.
 
-## What to do
+## How
 
 **1. Write the plan.** This does not download.
 
@@ -68,8 +54,6 @@ To see what a smaller computer would keep, without writing a plan:
 ia fit 12 --json
 ```
 
-## How to choose
-
 | Plan | Use it when |
 | --- | --- |
 | `12gb` | The computer has about 12 GB of memory. |
@@ -81,8 +65,6 @@ ia fit 12 --json
 On the smaller plans, pass `--masters keep` when you also want the original weights.
 
 The Planner page on this site shows the same choices, and it can show a PowerShell or bash script. It does not run the script.
-
-## Caution
 
 A scan of disks you already have lists what is there. It does not rename, move, or delete.
 

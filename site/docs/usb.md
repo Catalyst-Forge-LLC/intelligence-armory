@@ -2,21 +2,17 @@
 title: Live USB
 ---
 
-Build a bootable image from an archive recipe. The image is a file: a small Linux system, one model server, the models that fit the stick, and knowledge packs in the space left.
+**Your mission:** Boot a machine from files you packed. No account. No network.
 
-Burning the stick is a separate step. It does not run unless you confirm it.
+## What
 
-## What you need
+A live USB is a bootable image: a small Linux system, one model server, the models that fit the stick, and knowledge packs in the space left. The image is a file. Burning the stick is a separate step. It does not run unless you confirm it.
 
-- The small models already downloaded. Download the pocket packs too, if you want books on the stick.
-- Linux tools to build the image. On Windows or macOS, use Docker or WSL. Planning works wherever Node runs.
-- The stick, and a second look at the device name before you burn.
+On boot you get a menu, a model server on that machine only, and the book reader when a book is on the image. There is no password and no remote login. This is a live system for the machine in front of you.
 
-## What this gives you
+## What for
 
-A machine can boot the stick and work from the files you packed. No account. No network.
-
-On boot: a menu, a model server on that machine only, and the book reader when a book is on the image. There is no password and no remote login. This is a live system for the machine in front of you.
+The computer is not yours to change, or you do not want to change it. You still want a model and the Pocket library from files you chose.
 
 | Stick | What you get with llama.cpp, the default |
 | --- | --- |
@@ -29,11 +25,9 @@ The default system is Debian. It can hold large files.
 
 `--base payload` writes the files only. It does not boot.
 
-## Why it matters
+## How
 
-Use the stick on a computer you do not administer, or do not want to change. The files are the ones you packed. The network is not required.
-
-## What to do
+You need the small models already downloaded, and the Pocket packs if you want books on the stick. Planning works wherever Node runs. Building the image needs Linux tools. On Windows or macOS, use Docker or WSL. Look twice at the device name before you burn.
 
 **1. Write the recipe.**
 
@@ -61,13 +55,9 @@ ia usb update
 ia usb write --device /dev/sdX --confirm
 ```
 
-## On boot
-
 The model server binds to this computer, port 8080. When the archive holds a Linux Ollama program, Ollama binds to this computer, port 11434. The book reader uses port 8081 when a book is on the image.
 
 The console logs in and opens a menu. It prints `IA_LIVE_READY` when the server answers. Build with `--smoke` to add one test call. The console then prints `IA_SMOKE_OK` or `IA_SMOKE_FAIL`.
-
-## Burn
 
 `ia usb build` prints the burn commands. It does not open a disk.
 
@@ -81,10 +71,6 @@ The console logs in and opens a menu. It prints `IA_LIVE_READY` when the server 
 sudo dd if=ia-live.img of=/dev/sdX bs=4M conv=fsync status=progress
 ```
 
-## Windows and macOS
-
-Plan on any machine where Node runs. Build in Docker or in WSL.
-
 **Docker.** The image is Node 22 and contains this repo. Mount the archive only.
 
 ```text
@@ -97,8 +83,6 @@ Under Git Bash, prefix the run line with `MSYS_NO_PATHCONV=1`. The container is 
 **WSL.** Clone the repo into your Linux home (`~/intelligence-armory`) and install dependencies there. Do not build from a checkout under `/mnt`. The archive folder can stay on `/mnt`.
 
 rsync, used by some knowledge packs, is not part of this image build. Windows does not include it. WSL can run it.
-
-## Caution
 
 Confirm the device name before you burn. A wrong disk is overwritten.
 

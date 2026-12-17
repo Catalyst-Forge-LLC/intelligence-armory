@@ -21,9 +21,9 @@ const hasLogo = existsSync(join(repoRoot(process.cwd()), 'site', 'static', 'logo
 export default defineFilepressConfig({
 	title: 'Intelligence Armory',
 	description:
-		'Store models, a reference library, and maps on a drive you name. Keep what fits. Leave the rest.',
-	tagline: 'Keep models, reference, and maps on the drive.',
-	lede: 'Models, a reference library, and maps. Sized to the drive.',
+		'Models, books, and maps on a drive you name. They answer when the internet is down.',
+	tagline: 'Models, books, and maps. Yours when the network is not.',
+	lede: 'Hold the copy. Use it when the network is down.',
 	url: 'https://intelligencearmory.com',
 	author: 'Catalyst Forge LLC',
 	// Omitted logo defaults to /logo.png and the build expects the file.

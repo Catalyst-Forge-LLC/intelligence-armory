@@ -17,9 +17,9 @@ pnpm dev
 
 `pnpm build` prepares the command. `pnpm dev` starts the app on this computer so you can click through it. The steps, and what happens if you skip a folder, are in [Getting started](/docs/getting-started).
 
-### What those commands do not do
+### What you have after those commands
 
-Creating the folder does not download anything. Opening the app does not start a model. Files are fetched only when you start a download.
+A folder, the bundled catalog, and a screen on this computer. Models stay where they are until you start a download. Opening the app does not start a model.
 
 ### While you are in the repo
 

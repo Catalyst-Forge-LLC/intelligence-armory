@@ -7,7 +7,7 @@
     { href: "/", label: "Inventory", icon: Archive },
     { href: "/planner", label: "Planner", icon: SlidersHorizontal },
     { href: "/queue", label: "Queue", icon: Download },
-    { href: "/runtimes", label: "Runtimes", icon: Cpu },
+    { href: "/runtimes", label: "Programs", icon: Cpu },
     { href: "/maps", label: "Maps", icon: Map },
   ];
   function active(href: string, pathname: string): boolean {
@@ -34,7 +34,7 @@
         </a>
       {/each}
     </nav>
-    <p class="foot">Plain files on disk. Offline unless you ask it to download. Nothing here deletes a model.</p>
+    <p class="foot">Files on your drive. They work with the network off. A download starts only when you ask.</p>
   </aside>
   <main class="main">
     {@render children()}

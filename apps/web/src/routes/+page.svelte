@@ -146,10 +146,11 @@
 <div class="page-head">
   <div>
     <h1><Archive size={22} strokeWidth={1.75} aria-hidden="true" /> Inventory</h1>
-    <p class="lede">What is already on disk. Shared Ollama blobs are counted once. Permission-locked folders stay listed, and they are not treated as empty.</p>
+    <p class="lede">What is already on this computer. Scan before you download a copy you already hold.</p>
+    <p class="hint">A model stored twice is counted once. A folder this computer will not open stays on the list. It is not treated as an empty model.</p>
   </div>
   <div class="page-actions">
-    <button class="btn primary" type="button" disabled={busy} onclick={scan}><ScanSearch size={16} strokeWidth={1.75} aria-hidden="true" />{busy ? "Scanning…" : "Scan roots"}</button>
+    <button class="btn primary" type="button" disabled={busy} onclick={scan}><ScanSearch size={16} strokeWidth={1.75} aria-hidden="true" />{busy ? "Scanning…" : "Scan"}</button>
   </div>
 </div>
 
@@ -159,13 +160,14 @@
 <section class="knowledge" aria-labelledby="held-heading">
   <div class="section-head">
     <h2 id="held-heading"><Library size={18} strokeWidth={1.75} aria-hidden="true" /> Knowledge</h2>
-    <p class="lede">Packs in the armory's knowledge folder. Status is the last verify report when that pack is in it. Otherwise it follows the queue.</p>
+    <p class="lede">Books and files already in the archive. Read them when you cannot reach the publisher.</p>
+    <p class="hint">Status comes from the last check, or from the download queue if that pack was not in the check.</p>
     {#if held?.freshness && !held.freshness.online}
       <p class="notice">Last upstream check did not reach the network. {held.freshness.offline_reason ?? ""}</p>
     {:else if held?.freshness}
       <p class="meta">Upstream check {held.freshness.checked_at}. An update badge is a newer snapshot. The file on disk stays until you queue it.</p>
     {:else if held}
-      <p class="meta">Upstream freshness is not checked from the browser. Run ia packs outdated.</p>
+      <p class="meta">This page does not ask the publisher for a newer copy. Run <span class="mono">ia packs outdated</span> when you are online.</p>
     {/if}
   </div>
   {#if held && held.items.length}
@@ -229,7 +231,7 @@
       </table>
     </div>
   {:else if held}
-    <p class="empty-panel"><Inbox size={18} strokeWidth={1.75} aria-hidden="true" /> No knowledge packs on disk yet. Pick a tier in the Planner and queue it. Nothing downloads until you start the queue.</p>
+    <p class="empty-panel"><Inbox size={18} strokeWidth={1.75} aria-hidden="true" /> No books on disk yet. Choose a library in the Planner, then start the download on the Queue page.</p>
   {:else if !loaded}
     <p class="empty-panel">Reading downloaded packs…</p>
   {/if}
@@ -250,10 +252,10 @@
 
 {#if inventory}
   <section class="stats">
-    <div class="stat"><div class="k"><HardDrive size={14} strokeWidth={1.75} aria-hidden="true" /> Unique on disk</div><div class="v">{formatBytes(inventory.totals.unique_bytes)}</div></div>
-    <div class="stat"><div class="k"><Layers size={14} strokeWidth={1.75} aria-hidden="true" /> Logical sum</div><div class="v">{formatBytes(inventory.totals.logical_bytes)}</div></div>
-    <div class="stat"><div class="k"><EyeOff size={14} strokeWidth={1.75} aria-hidden="true" /> Unreadable</div><div class="v">{inventory.totals.unreadable}</div></div>
-    <div class="stat"><div class="k"><Cloud size={14} strokeWidth={1.75} aria-hidden="true" /> Cloud proxies</div><div class="v">{inventory.totals.cloud_proxies}</div></div>
+    <div class="stat"><div class="k"><HardDrive size={14} strokeWidth={1.75} aria-hidden="true" /> On disk</div><div class="v">{formatBytes(inventory.totals.unique_bytes)}</div></div>
+    <div class="stat" title="Size if a shared file were counted every time it appears"><div class="k"><Layers size={14} strokeWidth={1.75} aria-hidden="true" /> If counted twice</div><div class="v">{formatBytes(inventory.totals.logical_bytes)}</div></div>
+    <div class="stat"><div class="k"><EyeOff size={14} strokeWidth={1.75} aria-hidden="true" /> Unopened</div><div class="v">{inventory.totals.unreadable}</div></div>
+    <div class="stat" title="Names that point at a remote server, not a file on this computer"><div class="k"><Cloud size={14} strokeWidth={1.75} aria-hidden="true" /> Cloud only</div><div class="v">{inventory.totals.cloud_proxies}</div></div>
   </section>
 
   {#if inventory.ollama.stores.length}
@@ -273,7 +275,7 @@
 
   {#if inventory.unreadable.length}
     <div class="banner">
-      <strong>Unreadable.</strong> These paths were skipped. They are not empty models.
+      <strong>Could not open.</strong> These folders were skipped. They are not empty models.
       <ul class="unreadable">
         {#each inventory.unreadable as item}
           <li>
@@ -332,5 +334,5 @@
 {:else if !loaded}
   <p class="empty-panel">Reading the last scan…</p>
 {:else if !error}
-  <p class="empty-panel"><Inbox size={18} strokeWidth={1.75} aria-hidden="true" /> No inventory yet. Scan reads the roots in armory.json and does not move or delete anything.</p>
+  <p class="empty-panel"><Inbox size={18} strokeWidth={1.75} aria-hidden="true" /> Nothing scanned yet. Scan reads the folders you named. It does not move or delete files.</p>
 {/if}

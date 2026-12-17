@@ -196,7 +196,8 @@
   <header class="page-head">
     <div>
       <h1><Map size={22} strokeWidth={1.75} aria-hidden="true" /> Maps</h1>
-      <p class="lede">Offline basemap. Tiles, fonts, and icons are read from this machine. © OpenStreetMap contributors, ODbL.</p>
+      <p class="lede">Maps on this computer. Find a street when no tile service answers.</p>
+      <p class="hint">Tiles, fonts, and icons stay on this machine. © OpenStreetMap contributors, ODbL.</p>
     </div>
     <div class="page-actions">
       <button class="chip" class:on={flavor === "dark"} type="button" onclick={() => void setFlavor("dark")}>Dark</button>
@@ -229,9 +230,9 @@
     {/if}
     {#if loaded && present.length === 0}
       <div class="empty">
-        <p><Inbox size={18} strokeWidth={1.75} aria-hidden="true" /> No PMTiles archive is in this armory yet.</p>
+        <p><Inbox size={18} strokeWidth={1.75} aria-hidden="true" /> No map file yet. Queue the world map, then start the download.</p>
         <p><code>ia maps extract pmtiles:protomaps-world-z8</code></p>
-        <p>That needs the <code>pmtiles</code> command. Or queue the pack and run <code>ia queue start</code>.</p>
+        <p>Or run that command if <code>pmtiles</code> is installed. It fetches the zoom levels you need, not the whole planet.</p>
       </div>
     {/if}
     <p class="credit">© OpenStreetMap contributors · ODbL</p>
@@ -240,7 +241,8 @@
   <section class="regions">
     <h2 class="group-label">Home regions</h2>
     {#if savedRegions.length === 0}
-      <p class="lede">No home region yet. Search for a country or state and add it. The planner includes its map and PBF from K1.</p>
+      <p class="lede">No home region yet. Search for home, or a place you travel, and add it.</p>
+      <p class="hint">From Practical up, the plan includes that street map. Adding a region does not download it.</p>
     {/if}
     <form class="controls" onsubmit={searchRegions}>
       <label class="field grow">
@@ -265,7 +267,7 @@
           <li>
             <span>
               <strong>{region.name}</strong> <code>{region.id}</code>
-              · PBF {formatBytes(region.pbf.bytes)} · tiles {formatBytes(region.tiles.bytes)}{region.tiles.bytes_estimated ? " est." : ""}
+              · source {formatBytes(region.pbf.bytes)} · map {formatBytes(region.tiles.bytes)}{region.tiles.bytes_estimated ? " estimated" : ""}
             </span>
             <button class="btn" type="button" disabled={regionBusy === region.id} onclick={() => void removeRegion(region.id)}>Remove</button>
           </li>
@@ -293,7 +295,7 @@
       {#if overview.index.present}
         Place index: {overview.index.rows ?? "?"} rows in {overview.index.path}
       {:else}
-        Place index not built. <code>ia maps index</code> reads an OSMNames TSV into {overview.index.path}.
+        Place names are not indexed yet. Run <code>ia maps index</code> after the place-name pack is on disk.
       {/if}
     </p>
   {/if}
