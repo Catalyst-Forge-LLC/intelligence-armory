@@ -8,7 +8,7 @@ Use it when the internet is down, when you are off the grid, or when a download 
 
 Downloads go only into that archive, and only when you ask. A scan reports what it finds and leaves every file where it is. `ia run` starts a model you already stored, on this computer, and records the address. Talk to that address from your own program.
 
-The field manual is [`site/docs`](site/docs), published at [intelligencearmory.com/docs](https://intelligencearmory.com/docs/).
+Open the app with `pnpm dev`. The screens are Inventory, Planner, Queue, Programs, Maps, Search, and Stick. The field manual is [`site/docs`](site/docs), published at [intelligencearmory.com/docs](https://intelligencearmory.com/docs/). The commands later in this file are the same work from a terminal.
 
 ## Layout
 

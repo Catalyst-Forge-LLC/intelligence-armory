@@ -9,6 +9,7 @@ import {
   openPacks,
   openPacksWithRegions,
   parsePackTier,
+  planSummary,
   planText,
   planUsb,
   readCatalog,
@@ -64,16 +65,24 @@ export async function runUsbCommand(
 async function planCommand(root: string, flags: Record<string, string | boolean>, json: boolean): Promise<number> {
   const recipe = await makeRecipe(root, flags);
   await writeJson(path.join(root, "usb-recipe.json"), recipe);
+  const verbose = flags.verbose === true;
+  const missing = await missingTools(recipe.base.id);
   const hint = hostBuildHint({
     platform: process.platform,
-    missing: await missingTools(recipe.base.id),
+    missing,
     base: recipe.base.id,
     armoryRoot: path.resolve(root),
     repoDir: usbRepoDir(),
     msystem: process.env.MSYSTEM,
   });
-  const text = planText(recipe) + (hint ? `\n${hint}\n` : "");
-  await writeRegionHint(root);
+  const native = process.platform === "linux" && missing.length === 0;
+  const next = native
+    ? "build the image. Open Stick in the app and press Build, or run `ia usb build`."
+    : "open Stick in the app and press Build. On this machine that uses Docker.";
+  const text = verbose
+    ? `${planSummary(recipe, next)}\n${planText(recipe)}${hint ? `\n${hint}\n` : ""}`
+    : planSummary(recipe, next);
+  await writeRegionHint(root, verbose);
   emit(json, hint ? { ...recipe, host_hint: hint } : recipe, text);
   return 0;
 }

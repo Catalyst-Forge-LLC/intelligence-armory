@@ -12,6 +12,12 @@ The network is down and you need a page you can point at: which pack, which lice
 
 ## How
 
+Open Search. Type the words. The page names the pack and the place to quote when a pack is on disk.
+
+![Search with no packs on disk](/screenshots/search.webp)
+
+A search before any pack is downloaded.
+
 You need packs already on disk. For Kiwix books, search starts a reader on this computer if none is running.
 
 **1. Search.**

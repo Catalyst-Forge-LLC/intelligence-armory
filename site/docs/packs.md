@@ -21,6 +21,12 @@ Medical packs are reference texts. They record the date of the snapshot. They ar
 
 ## How
 
+Open Inventory. The knowledge list is the packs already in the archive. Choose a rung in the Planner, then start the download on Queue.
+
+![Inventory, no books yet](/screenshots/home.webp)
+
+An archive with no books on disk yet.
+
 You need an archive, disk space for the rung you choose, and, for a few large text collections, a Hugging Face token in the environment: `HF_TOKEN`.
 
 In commands, the rungs are `K0` Pocket, `K1` Practical, `K2` Deep, and `K3` Archive.

@@ -95,9 +95,13 @@ export async function saveRegionsFromFlags(root: string, flags: Record<string, s
   await ensureMapRegions(root, ids);
 }
 
-export async function writeRegionHint(root: string): Promise<void> {
+export async function writeRegionHint(root: string, verbose = false): Promise<void> {
   const config = await loadArmory(root);
-  if (mapRegions(config).length === 0) process.stderr.write(`${HOME_REGION_HINT}\n`);
+  if (mapRegions(config).length > 0) return;
+  const line = verbose
+    ? HOME_REGION_HINT
+    : "No home region yet. Pick one on the Stick page, or pass --region.";
+  process.stderr.write(`${line}\n`);
 }
 
 async function regionsCommand(root: string, args: string[], json: boolean): Promise<void> {

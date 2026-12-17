@@ -16,6 +16,12 @@ The Maps page does the same search-and-add as the commands below. The credit lin
 
 ## How
 
+Open Maps. Search for a place, save it, and the page names the files still to download.
+
+![Maps with Monaco saved](/screenshots/maps.webp)
+
+Monaco is saved. The street tiles are not on disk yet.
+
 **1. Find the region, then save it.** The id is a path: a country, or a state.
 
 ```bash

@@ -1,3 +1,4 @@
+import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { loadArmory, readLocal, readQueue } from "./armory.js";
 import { diffCatalog, mergeCatalog, readCatalog } from "./catalog.js";
@@ -5,7 +6,7 @@ import { readJson, writeJson } from "./jsonfile.js";
 import { findItem, fitReport, makePlan } from "./plan.js";
 import { FRESHNESS_PACKS_FILE, type FreshnessHit, type FreshnessReport } from "./freshness.js";
 import { licenseWarnings } from "./licenses.js";
-import { addPackJobs, makePackPlan, measurePackHoldings, PACK_TIERS, packDownloadFiles, parsePackTier, selectPacks } from "./packs.js";
+import { addPackJobs, makePackPlan, measurePackHoldings, openPacks, PACK_TIERS, packDownloadFiles, parsePackTier, selectPacks } from "./packs.js";
 import {
   addCatalogJob,
   addFromPlan,
@@ -25,6 +26,10 @@ import { exportScript } from "./script.js";
 import type { ArmoryConfig, InventoryFile, MastersMode, PackItem, PackPlanFile, PackTier, PackVerify, PlanFile, PresetId, QueueFile, QueueJob, SortMode, VerifyReport } from "./types.js";
 import { listMaps, searchMaps } from "./maps.js";
 import { addMapRegion, listMapRegions, openPacksWithRegions, removeMapRegion, searchGeofabrikRegions } from "./regions.js";
+import { parseUsbRecipe, planUsb } from "./usb.js";
+import { cancelUsbJob, confirmUsbWrite, listRemovableDrives, startUsbJob, usbJob, usbReadiness } from "./usb-host.js";
+import { searchPacks } from "./search.js";
+import { checkFile, importPackFiles } from "./adopt.js";
 import { formatBytes, parseBytes } from "./units.js";
 import { parseVerifyOptions, recordBaseline, verifyArmory, verifyVerdict } from "./verify.js";
 
@@ -311,6 +316,57 @@ async function dispatch(root: string, method: string, pathname: string, search: 
     const region = await addMapRegion(root, id);
     return { status: 200, body: { region, ...(await listMapRegions(root)) } };
   }
+  if (method === "GET" && pathname === "/api/usb/ready") {
+    return { status: 200, body: await usbReadiness() };
+  }
+  if (pathname === "/api/usb/build" && method === "POST") {
+    return { status: 200, body: startUsbJob(root) };
+  }
+  if (pathname === "/api/usb/build" && method === "GET") {
+    return { status: 200, body: usbJob() ?? { status: "idle", log: "", error: null } };
+  }
+  if (pathname === "/api/usb/build/cancel" && method === "POST") {
+    return { status: 200, body: cancelUsbJob() ?? { status: "idle", log: "", error: null } };
+  }
+  if (method === "GET" && pathname === "/api/usb/drives") {
+    return { status: 200, body: { drives: await listRemovableDrives() } };
+  }
+  if (method === "POST" && pathname === "/api/usb/write") {
+    const body = asRecord(payload);
+    const device = typeof body.device === "string" ? body.device : "";
+    const typed = typeof body.typed === "string" ? body.typed : "";
+    const result = await confirmUsbWrite(root, device, typed);
+    return { status: result.ok ? 200 : 400, body: result };
+  }
+  if ((method === "GET" || method === "POST") && pathname === "/api/usb/plan") {
+    if (method === "GET") {
+      try {
+        return { status: 200, body: parseUsbRecipe(JSON.parse(await readFile(path.join(root, "usb-recipe.json"), "utf8"))) };
+      } catch {
+        return { status: 200, body: { recipe: null } };
+      }
+    }
+    return { status: 200, body: await planUsbRequest(root, asRecord(payload)) };
+  }
+  if (method === "POST" && pathname === "/api/search") {
+    const query = asRecord(payload).q;
+    if (typeof query !== "string" || !query.trim()) return { status: 400, body: { error: "pass q" } };
+    const limit = Number(asRecord(payload).limit ?? 8);
+    return {
+      status: 200,
+      body: await searchPacks(root, { query: query.trim(), limit, start: false, semantic: false }),
+    };
+  }
+  if (method === "POST" && pathname === "/api/check") {
+    const file = asRecord(payload).path;
+    if (typeof file !== "string" || !file.trim()) return { status: 400, body: { error: "pass path" } };
+    return { status: 200, body: await checkFile(file, { root, hash: true }) };
+  }
+  if (method === "POST" && pathname === "/api/packs/import") {
+    const file = asRecord(payload).path;
+    if (typeof file !== "string" || !file.trim()) return { status: 400, body: { error: "pass path" } };
+    return { status: 200, body: await importPackFiles(root, file) };
+  }
   if (method === "POST" && pathname === "/api/maps/regions/remove") {
     const id = asRecord(payload).id;
     if (typeof id !== "string" || !id.trim()) return { status: 400, body: { error: "pass id" } };
@@ -551,6 +607,31 @@ export async function resolveQueuePlan(root: string): Promise<PlanFile> {
   const existing = await readOptional<PlanFile>(path.join(root, "plan.json"));
   if (existing && Array.isArray(existing.selected) && existing.selected.length > 0) return existing;
   return currentPlan(root, true);
+}
+
+async function planUsbRequest(root: string, body: Record<string, unknown>) {
+  const stick = typeof body.stick === "string" && body.stick.trim() ? body.stick.trim() : "32gb";
+  const ram = body.ram != null && body.ram !== "" ? Number(body.ram) : undefined;
+  const packsRaw = typeof body.packs === "string" ? body.packs : "K0";
+  const packTier = packsRaw === "off" ? "off" : parsePackTier(packsRaw);
+  const catalog = mergeCatalog(await readCatalog(path.join(root, "catalog.json")), await readLocal(root));
+  const opened = packTier === "off" ? await openPacks(root) : { packs: await openPacksWithRegions(root, packTier) };
+  const ids = (value: unknown): string[] => Array.isArray(value) ? value.filter((item): item is string => typeof item === "string") : [];
+  const base = body.base === "mint-xfce" || body.base === "payload" ? body.base : "debian-live";
+  const recipe = planUsb({
+    stick,
+    ramGb: Number.isFinite(ram) ? ram : undefined,
+    runtime: body.runtime === "ollama" ? "ollama" : "llama.cpp",
+    base,
+    packTier,
+    catalog,
+    packs: opened.packs,
+    modelIds: ids(body.addModels),
+    omitModelIds: ids(body.omitModels),
+    omitPackIds: ids(body.omitPacks),
+  });
+  await writeJson(path.join(root, "usb-recipe.json"), recipe);
+  return recipe;
 }
 
 async function currentPlan(root: string, write: boolean, patch: Record<string, unknown> = {}): Promise<PlanFile> {

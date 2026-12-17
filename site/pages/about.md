@@ -33,6 +33,28 @@ The library is four rungs. Each one is a list of books and maps, separate from t
 
 Search returns a passage, the pack, and the license, so you can quote the source. The screen shows what you have, the plan, and the download list. A download starts after you confirm. Files stay where they are until you ask for them.
 
+## The screens
+
+![Inventory](/screenshots/home.webp)
+
+Inventory. What is already on this computer.
+
+![Planner](/screenshots/planner.webp)
+
+Planner. Choose what fits the computer.
+
+![Maps with Monaco saved](/screenshots/maps.webp)
+
+Maps. A home region is saved. The tiles are not downloaded yet.
+
+![Search](/screenshots/search.webp)
+
+Search. A query with nothing on disk yet returns no passage.
+
+![Stick plan](/screenshots/usb-plan.webp)
+
+Stick. The plan for a 32 GB drive, with space left free.
+
 <div class="cta-row">
   <a class="cta cta-primary" href="/install">Install</a>
   <a class="cta cta-secondary" href="/docs">Read the docs</a>

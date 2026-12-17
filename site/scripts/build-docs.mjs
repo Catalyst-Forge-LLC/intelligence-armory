@@ -165,6 +165,19 @@ function renderMarkdown(md) {
 			continue;
 		}
 
+		const shot = /^!\[([^\]]*)\]\(([^)]+)\)$/.exec(line.trim());
+		if (shot) {
+			flushPara();
+			flushList();
+			const alt = shot[1] ?? "";
+			const src = shot[2] ?? "";
+			html.push(
+				`<figure class="doc-shot"><img src="${escapeHtml(src)}" alt="${escapeHtml(alt)}" /><figcaption>${escapeHtml(alt)}</figcaption></figure>`,
+			);
+			i += 1;
+			continue;
+		}
+
 		if (/^\s*$/.test(line)) {
 			flushPara();
 			flushList();
