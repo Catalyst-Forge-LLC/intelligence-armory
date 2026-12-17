@@ -17,6 +17,7 @@ import {
   MINT_XFCE_PIN,
   mintRemasterArgv,
   parseUsbRecipe,
+  planSummary,
   planText,
   planUsb,
   USB_BUILD_SCHEMA,
@@ -41,6 +42,14 @@ function assertFits(recipe: UsbRecipe): void {
 }
 
 describe("usb planner", () => {
+  it("leaves at least 1 GB free on a 32 GB stick", async () => {
+    const { catalog, packs } = await inputs();
+    const recipe = planUsb({ stick: "32gb", catalog, packs, now: NOW });
+    assert.ok(recipe.totals.free_bytes >= 1_000_000_000, planText(recipe));
+    assert.match(planSummary(recipe, "open Stick and press Build."), /left free/);
+    assert.match(planSummary(recipe, "open Stick and press Build."), /Next: open Stick and press Build/);
+  });
+
   it("fits three go-bag chat models on a 16 GB llama.cpp stick", async () => {
     const { catalog, packs } = await inputs();
     const recipe = planUsb({ stick: "16gb", catalog, packs, now: NOW });

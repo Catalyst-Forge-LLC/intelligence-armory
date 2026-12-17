@@ -12,7 +12,18 @@ You need the archive in place before you choose models or books. This procedure 
 
 ## How
 
+Open the app. Inventory is what you already have. Planner chooses models. Queue downloads. Maps picks a region. Search reads the packs. Stick builds a bootable drive.
+
 You need Node.js 22.13 or newer, pnpm 10, and a folder path, for example `~/IntelligenceArmory`.
+
+```bash
+pnpm install
+pnpm dev
+```
+
+`pnpm dev` opens the screen at `http://127.0.0.1:5173`. The first run uses a local archive if you have not named one.
+
+## From the command line
 
 From this repository the command is `pnpm ia`. The pages below write it as `ia`.
 

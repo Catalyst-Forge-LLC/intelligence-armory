@@ -184,6 +184,9 @@ export interface UsbPlanInput {
   packs: PacksFile;
   /** Catalog ids to include first. They must fit, or planning throws. */
   modelIds?: string[];
+  /** Catalog or pack ids the person removed from this stick. */
+  omitModelIds?: string[];
+  omitPackIds?: string[];
   /** Extra GGUF files already in the armory. `path` is armory-relative. */
   modelFiles?: Array<{ path: string; bytes: number; name?: string }>;
   now?: string;
@@ -219,6 +222,13 @@ export function parseStick(input: string): { id: StickId; bytes: number } {
 
 export function overheadBytes(stickBytes: number): number {
   return Math.max(256_000_000, Math.round(stickBytes * 0.05)) + 64_000_000;
+}
+
+/** Left empty on purpose. Packs stop before this, so the stick is not filled to the last megabyte. */
+export function headroomBytes(stickBytes: number): number {
+  const fraction = Math.round(stickBytes * 0.08);
+  const floor = Math.min(1_000_000_000, Math.round(stickBytes * 0.15));
+  return Math.max(fraction, floor);
 }
 
 export function baseBytes(id: UsbBaseId): number {
@@ -424,6 +434,10 @@ export function planUsb(input: UsbPlanInput): UsbRecipe {
   for (const item of input.catalog.items) {
     if (!isAutoModel(item, runtime)) continue;
     if (forcedIds.includes(item.id)) continue;
+    if ((input.omitModelIds ?? []).includes(item.id)) {
+      deferredModels.push(refFromItem(item, "removed from this stick"));
+      continue;
+    }
     if (item.memory_gb.min > ramGb) {
       deferredModels.push(refFromItem(item, `needs ${item.memory_gb.min} GB, above the ${ramGb} GB RAM assumption`));
       continue;
@@ -461,7 +475,9 @@ export function planUsb(input: UsbPlanInput): UsbRecipe {
   if (runtime === "llama.cpp" && maxModels > 0) {
     const embedding = input.catalog.items.find((item) => isGoBagEmbedding(item));
     if (embedding && !selectedModels.some((row) => row.id === embedding.id) && !forcedIds.includes(embedding.id)) {
-      if (embedding.memory_gb.min > ramGb) {
+      if ((input.omitModelIds ?? []).includes(embedding.id)) {
+        deferredModels.push(refFromItem(embedding, "removed from this stick"));
+      } else if (embedding.memory_gb.min > ramGb) {
         deferredModels.push(refFromItem(embedding, `needs ${embedding.memory_gb.min} GB, above the ${ramGb} GB RAM assumption`));
       } else if (iso && exceedsIso9660(embedding.bytes)) {
         deferredModels.push(refFromItem(embedding, `larger than the ISO 9660 limit of ${formatBytes(ISO9660_MAX_FILE_BYTES)}; mint-xfce cannot hold this file`));
@@ -497,11 +513,24 @@ export function planUsb(input: UsbPlanInput): UsbRecipe {
     packSource = { ...input.packs, items: kept };
   }
 
+  const removedPacks: PackItem[] = [];
+  const omitPacks = new Set(input.omitPackIds ?? []);
+  if (omitPacks.size > 0) {
+    const kept: PackItem[] = [];
+    for (const item of packSource.items) {
+      if (!omitPacks.has(item.id)) kept.push(item);
+      else removedPacks.push(item);
+    }
+    packSource = { ...packSource, items: kept };
+  }
+
+  const headroom = stick.bytes >= 8_000_000_000 ? headroomBytes(stick.bytes) : 0;
+  const packCeiling = Math.max(packModels, room.usable - headroom);
   const packPlan = packTier === "off"
     ? null
     : makePackPlan(packSource, {
       tier: packTier,
-      budgetBytes: room.usable,
+      budgetBytes: packCeiling,
       modelSelectedBytes: packModels,
       modelPreset: `usb-${stick.id}`,
       modelPlan: "computed",
@@ -527,6 +556,16 @@ export function planUsb(input: UsbPlanInput): UsbRecipe {
     reason: row.reason,
     path: "",
   }));
+  for (const item of removedPacks) {
+    deferredPacks.push({
+      id: item.id,
+      name: item.name,
+      tier: item.tier,
+      bytes: item.bytes,
+      reason: "removed from this stick",
+      path: packRelativeDir(item),
+    });
+  }
   for (const item of isoSkipped) {
     deferredPacks.push({
       id: item.id,
@@ -657,6 +696,17 @@ export function parseUsbRecipe(value: unknown): UsbRecipe {
     throw new Error("usb recipe has no base profile");
   }
   return recipe;
+}
+
+export function planSummary(recipe: UsbRecipe, next: string): string {
+  const models = recipe.models.length === 1 ? "1 model" : `${recipe.models.length} models`;
+  const packs = recipe.packs.length === 1 ? "1 pack" : `${recipe.packs.length} packs`;
+  return [
+    `${formatBytes(recipe.stick_bytes)} stick. ${models}, ${packs}. ${formatBytes(recipe.totals.free_bytes)} left free.`,
+    "",
+    `Next: ${next}`,
+    "",
+  ].join("\n");
 }
 
 export function planText(recipe: UsbRecipe): string {

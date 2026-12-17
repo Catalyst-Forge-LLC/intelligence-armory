@@ -25,64 +25,40 @@ The default system is Debian. It can hold large files.
 
 ## How
 
-You need the small models already downloaded, and the Pocket packs if you want books on the stick. Planning works wherever Node runs. Building the image needs Linux tools. On Windows or macOS, use Docker or WSL. Look twice at the device name before you burn.
+Open the app with `pnpm dev` and choose Stick.
 
-**1. Write the recipe.**
+1. Pick the stick size and the RAM of the computer you will boot.
+2. Pick a home region if you want that place's map on the stick. A region adds the street map and its source file when they fit.
+3. Read the bar. It shows reserve, models, packs, and maps. Remove a row if you do not want it. The bar leaves space free on purpose.
+4. Readiness names one path. On Windows and macOS that path is Docker. On Linux, with the tools installed, the build runs on this machine.
+5. Press Build. The log stays on the page. Cancel stops it. A failure says what to fix.
+6. Write with balenaEtcher, or Rufus in DD Image mode. The image path is on the page. A built-in writer lists removable drives only, and it asks you to type the device name.
 
-```bash
-ia usb plan --stick 32gb --region europe/france --json
-```
+The model server on the stick answers on that machine, port 8080. The book reader uses port 8081 when a book is packed.
 
-32 GB is a valid stick size. The command prints what fits. `--region` saves a home or travel region into that recipe. Repeat the flag, or pass a comma-separated list. The region is packed when it fits. See [Offline maps](/docs/maps). `ia bag` can copy that same selection into a folder first. See [Go-bag](/docs/bag).
+![Stick size](/screenshots/usb-stick.webp)
 
-**2. Build the image.** This does not open a disk.
+The stick size and the RAM of the computer you will boot.
 
-```bash
-ia usb build
-```
+![Home region](/screenshots/usb-region.webp)
 
-**3. When the packed files change and the base system has not, update the packed files.**
+A region adds that place's map when it fits.
 
-```bash
-ia usb update
-```
+![Stick plan](/screenshots/usb-plan.webp)
 
-**4. Burn only when the device is the stick.**
+The plan for a 32 GB stick, with the capacity bar and the lists.
 
-```bash
-ia usb write --device /dev/sdX --confirm
-```
+![Readiness](/screenshots/usb-ready.webp)
 
-The model server binds to this computer, port 8080. When the archive holds a Linux Ollama program, Ollama binds to this computer, port 11434. The book reader uses port 8081 when a book is on the image.
+Docker is the path on a machine that does not have the Linux build tools.
 
-The console logs in and opens a menu. It prints `IA_LIVE_READY` when the server answers. Build with `--smoke` to add one test call. The console then prints `IA_SMOKE_OK` or `IA_SMOKE_FAIL`.
+![Build](/screenshots/usb-build.webp)
 
-`ia usb build` prints the burn commands. It does not open a disk.
+The build log while the image is written.
 
-**1. Debian disk image.** Rufus in DD Image mode, balenaEtcher, or `dd`. Rufus in ISO mode will not boot this file.
+![Write](/screenshots/usb-write.webp)
 
-**2. Mint image.** Rufus in ISO mode, balenaEtcher, or `dd`.
-
-**3. Or let the tool run `dd`.** The device must be a whole disk (`/dev/sdb`, `/dev/nvme0n1`), not a partition. The command refuses a disk that holds `/`, a disk with a mounted partition, or a run with no `--confirm`.
-
-```bash
-sudo dd if=ia-live.img of=/dev/sdX bs=4M conv=fsync status=progress
-```
-
-**Docker.** The image is Node 22 and contains this repo. Mount the archive only.
-
-```text
-docker build -t ia-usb -f scripts/usb-builder.Dockerfile .
-docker run --privileged --rm -v "$ARMORY":/armory ia-usb usb build --root /armory
-```
-
-Under Git Bash, prefix the run line with `MSYS_NO_PATHCONV=1`. The container is privileged because the disk image is assembled with mounts and a bootloader install.
-
-**WSL.** Clone the repo into your Linux home (`~/intelligence-armory`) and install dependencies there. Do not build from a checkout under `/mnt`. The archive folder can stay on `/mnt`.
-
-rsync, used by some knowledge packs, is not part of this image build. Windows does not include it. WSL can run it.
-
-Confirm the device name before you burn. A wrong disk is overwritten.
+Etcher or Rufus is the step that touches a disk. The image path is ready to copy.
 
 Two Debian builds are not promised to match byte for byte. The publisher's archive moves. Booting the image changes it, because the guest writes its own journal. The checksum beside the image is the fingerprint of the file you have.
 
@@ -92,9 +68,31 @@ Redistribute Gemma and Llama 3.2 on this stick only under their own terms.
 
 The catalogued Ollama release has no Linux program. Put a Linux `ollama` program in the archive before you build an Ollama image.
 
-## Reference
+## From the command line
+
+`ia usb plan` prints a short summary and the next step. `--verbose` prints the reserve, the lists, and the Docker lines.
+
+```bash
+ia usb plan --stick 32gb --region europe/france
+ia usb build
+ia usb update
+ia usb write --device /dev/sdX --confirm
+```
 
 `ia usb plan` writes `usb-recipe.json`. `ia usb build` reads that file, or the recipe inside `--bag`, and writes `usb/ia-live.img` or `usb/ia-live.iso`, a sibling `.sha256`, and `usb-build.json`.
+
+The Docker image is Node 22 and contains this repo. Mount the archive only. Under Git Bash, prefix the run line with `MSYS_NO_PATHCONV=1`.
+
+```text
+docker build -t ia-usb -f scripts/usb-builder.Dockerfile .
+docker run --privileged --rm -v "$ARMORY":/armory ia-usb usb build --root /armory
+```
+
+A disk image is written with Rufus in DD mode, balenaEtcher, or `dd`. Rufus in ISO mode will not boot it. `ia usb write` refuses a partition, a disk that holds `/`, a mounted disk, and a run without `--confirm`.
+
+```bash
+sudo dd if=ia-live.img of=/dev/sdX bs=4M conv=fsync status=progress
+```
 
 The planner assumes 32 GB of RAM unless you pass `--ram`. The stick is not the computer. A model is eligible when its minimum memory is at or under the number you pass.
 

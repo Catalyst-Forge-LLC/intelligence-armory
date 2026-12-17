@@ -333,6 +333,26 @@ input:focus, button:focus-visible, a:focus-visible, .copy-text:focus-visible {
 }
 .swatch.models { background: var(--brass); }
 .swatch.knowledge { background: var(--good); }
+.swatch.reserve { background: var(--faint); }
+.swatch.maps { background: #7f9cb5; }
+.bar.combined > span.reserve { background: var(--faint); }
+.bar.combined > span.models { background: var(--brass); }
+.bar.combined > span.packs { background: var(--good); }
+.bar.combined > span.maps { background: #7f9cb5; }
+.steps { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 18px; }
+.steps button { background: transparent; }
+.log {
+  margin: 12px 0 0;
+  max-height: 280px;
+  overflow: auto;
+  padding: 12px;
+  background: var(--bg-sink);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  font-family: var(--mono);
+  font-size: 12px;
+  white-space: pre-wrap;
+}
 .bar-meta.legend { justify-content: flex-start; }
 .section-head { margin: 28px 0 12px; }
 .section-head h2 {

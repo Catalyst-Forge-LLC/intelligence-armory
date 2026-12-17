@@ -20,6 +20,12 @@ Original weights are the full files. `--masters keep` includes them, including o
 
 ## How
 
+Open Planner. Pick the computer, then the list. Nothing downloads until you start the queue.
+
+![Planner](/screenshots/planner.webp)
+
+The planner for the archive on this computer.
+
 **1. Write the plan.** This does not download.
 
 ```bash

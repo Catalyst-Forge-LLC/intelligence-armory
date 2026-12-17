@@ -27,6 +27,7 @@ const BOOL_FLAGS = new Set([
   "write",
   "all",
   "usb",
+  "verbose",
 ]);
 
 export interface ParsedArgs {

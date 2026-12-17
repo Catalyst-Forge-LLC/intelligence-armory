@@ -62,6 +62,10 @@
   let loaded = $state(false);
   let query = $state("");
   let only = $state("all");
+  let checkPath = $state("");
+  let checkNote = $state("");
+  let importPath = $state("");
+  let importNote = $state("");
 
   async function loadHeld(): Promise<void> {
     held = await api<Held>("/api/packs/held");
@@ -336,3 +340,40 @@
 {:else if !error}
   <p class="empty-panel"><Inbox size={18} strokeWidth={1.75} aria-hidden="true" /> Nothing scanned yet. Scan reads the folders you named. It does not move or delete files.</p>
 {/if}
+
+<details class="panel">
+  <summary>Check or adopt a file</summary>
+  <form onsubmit={async (event) => {
+    event.preventDefault();
+    checkNote = "";
+    try {
+      const body = await api<{ name: string | null; detail: string }>("/api/check", { method: "POST", body: JSON.stringify({ path: checkPath }) });
+      checkNote = body.name ? `${body.name}. ${body.detail}` : body.detail;
+    } catch (err) {
+      checkNote = err instanceof Error ? err.message : String(err);
+    }
+  }}>
+    <label class="field">File to check
+      <input type="text" bind:value={checkPath} />
+    </label>
+    <button class="btn" type="submit">Check</button>
+    {#if checkNote}<p>{checkNote}</p>{/if}
+  </form>
+  <form onsubmit={async (event) => {
+    event.preventDefault();
+    importNote = "";
+    try {
+      const body = await api<{ imported: unknown[]; unmatched: unknown[] }>("/api/packs/import", { method: "POST", body: JSON.stringify({ path: importPath }) });
+      importNote = `Adopted ${body.imported.length}. Unmatched ${body.unmatched.length}. The source file stays where it is.`;
+      await loadHeld();
+    } catch (err) {
+      importNote = err instanceof Error ? err.message : String(err);
+    }
+  }}>
+    <label class="field">Pack file or folder to adopt
+      <input type="text" bind:value={importPath} />
+    </label>
+    <button class="btn" type="submit">Adopt</button>
+    {#if importNote}<p>{importNote}</p>{/if}
+  </form>
+</details>

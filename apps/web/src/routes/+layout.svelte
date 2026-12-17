@@ -2,7 +2,7 @@
   import "../app.css";
   import "../../../../design/brand/ia-lockup.js";
   import { page } from "$app/stores";
-  import { Archive, Cpu, Download, Map, SlidersHorizontal } from "@lucide/svelte";
+  import { Archive, Cpu, Download, Map, Search, SlidersHorizontal, Usb } from "@lucide/svelte";
   let { children } = $props();
   const links = [
     { href: "/", label: "Inventory", icon: Archive },
@@ -10,6 +10,8 @@
     { href: "/queue", label: "Queue", icon: Download },
     { href: "/runtimes", label: "Programs", icon: Cpu },
     { href: "/maps", label: "Maps", icon: Map },
+    { href: "/usb", label: "Stick", icon: Usb },
+    { href: "/search", label: "Search", icon: Search },
   ];
   function active(href: string, pathname: string): boolean {
     if (href === "/") return pathname === "/";
