@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 import { describe, it } from "node:test";
 import { loadBundledCatalog } from "../src/catalog.js";
 import { loadBundledPacks } from "../src/packs.js";
@@ -10,6 +11,8 @@ import {
   decideUpdate,
   hostBuildHint,
   imageLayout,
+  usbHostPackages,
+  usbToolNames,
   ISO9660_MAX_FILE_BYTES,
   MINT_XFCE_PIN,
   mintRemasterArgv,
@@ -243,8 +246,119 @@ describe("usb live scripts", () => {
     });
     assert.ok(argv.includes("replay"));
     assert.equal(argv.some((arg) => arg.startsWith("/dev/sd")), false);
-    const hint = hostBuildHint("win32", ["debootstrap"]);
-    assert.match(hint ?? "", /Docker/);
-    assert.equal(hostBuildHint("linux", []), null);
+    assert.equal(hostBuildHint({
+      platform: "linux",
+      missing: [],
+      base: "debian-live",
+      armoryRoot: "/armory",
+      repoDir: "/src",
+    }), null);
+  });
+});
+
+describe("host build hint", () => {
+  const missing = ["debootstrap", "parted", "mkfs.vfat", "mcopy", "mmd", "grub-mkstandalone"];
+  const armory = "S:\\IntelligenceArmory";
+  const repo = "S:\\src\\intelligence-armory";
+  const apt = `sudo apt install ${usbHostPackages("debian-live").join(" ")}`;
+
+  function linesOf(text: string): string[] {
+    return text.split("\n");
+  }
+
+  it("prints Git Bash commands with the resolved paths and the real package list", () => {
+    const hint = hostBuildHint({
+      platform: "win32",
+      missing,
+      base: "debian-live",
+      armoryRoot: armory,
+      repoDir: repo,
+      msystem: "MINGW64",
+    });
+    assert.ok(hint);
+    assert.doesNotMatch(hint, /`/);
+    assert.doesNotMatch(hint, /xorriso/);
+    assert.doesNotMatch(hint, /squashfs-tools/);
+    assert.match(hint, /^- debootstrap \(package debootstrap\)$/m);
+    assert.match(hint, /^- mkfs\.vfat \(package dosfstools\)$/m);
+    assert.match(hint, /^- mcopy \(package mtools\)$/m);
+    assert.match(hint, /^- mmd \(package mtools\)$/m);
+    assert.match(hint, /^- grub-mkstandalone \(package grub-common, grub-efi-amd64-bin\)$/m);
+    const packages = usbHostPackages("debian-live").join(", ");
+    assert.match(hint, new RegExp(`A debian-live image needs these Debian packages: ${packages}\\.`));
+    const lines = linesOf(hint);
+    assert.ok(lines.includes("The container is privileged because the disk image is assembled with mounts and grub-install."));
+    assert.ok(lines.includes(`docker build -t ia-usb -f "S:/src/intelligence-armory/scripts/usb-builder.Dockerfile" "S:/src/intelligence-armory"`));
+    assert.ok(lines.includes(`MSYS_NO_PATHCONV=1 docker run --privileged --rm -v "S:/IntelligenceArmory":/armory -v "S:/src/intelligence-armory":/src -w /src ia-usb node packages/cli/dist/main.js usb build --root /armory`));
+    assert.ok(lines.includes("wsl"));
+    assert.ok(lines.includes(`cd "/mnt/s/src/intelligence-armory"`));
+    assert.ok(lines.includes(apt));
+    assert.ok(lines.includes(`pnpm ia usb build --root "/mnt/s/IntelligenceArmory"`));
+    for (const line of lines) {
+      if (/^(docker |MSYS_NO_PATHCONV=1 |wsl$|cd |sudo apt |pnpm )/.test(line)) {
+        assert.equal(line, line.trim());
+        assert.equal(line.includes(" then "), false);
+      }
+    }
+  });
+
+  it("uses a PowerShell docker run when MSYSTEM is unset", () => {
+    const hint = hostBuildHint({
+      platform: "win32",
+      missing,
+      base: "debian-live",
+      armoryRoot: armory,
+      repoDir: repo,
+    }) ?? "";
+    assert.equal(hint.includes("MSYS_NO_PATHCONV"), false);
+    assert.ok(hint.split("\n").includes(`docker run --privileged --rm -v "S:/IntelligenceArmory:/armory" -v "S:/src/intelligence-armory:/src" -w /src ia-usb node packages/cli/dist/main.js usb build --root /armory`));
+    assert.match(hint, /pnpm ia usb build --root "\/mnt\/s\/IntelligenceArmory"/);
+  });
+
+  it("keeps a macOS hint on one docker line and skips WSL", () => {
+    const hint = hostBuildHint({
+      platform: "darwin",
+      missing: [],
+      base: "debian-live",
+      armoryRoot: "/Users/me/IntelligenceArmory",
+      repoDir: "/Users/me/src/intelligence-armory",
+    }) ?? "";
+    assert.equal(hint.includes("wsl"), false);
+    assert.equal(hint.includes("MSYS_NO_PATHCONV"), false);
+    assert.ok(hint.split("\n").includes(`docker run --privileged --rm -v "/Users/me/IntelligenceArmory":/armory -v "/Users/me/src/intelligence-armory":/src -w /src ia-usb node packages/cli/dist/main.js usb build --root /armory`));
+  });
+
+  it("tells a Linux host to apt install only the packages for that base", () => {
+    const live = hostBuildHint({
+      platform: "linux",
+      missing: ["debootstrap"],
+      base: "debian-live",
+      armoryRoot: "/armory",
+      repoDir: "/src",
+    }) ?? "";
+    assert.match(live, /^- debootstrap \(package debootstrap\)$/m);
+    assert.ok(live.split("\n").includes(apt));
+    assert.equal(live.includes("docker run"), false);
+    assert.equal(live.includes("xorriso"), false);
+    const mint = hostBuildHint({
+      platform: "linux",
+      missing: usbToolNames("mint-xfce"),
+      base: "mint-xfce",
+      armoryRoot: "/armory",
+      repoDir: "/src",
+    }) ?? "";
+    assert.ok(mint.split("\n").includes(`sudo apt install ${usbHostPackages("mint-xfce").join(" ")}`));
+    assert.equal(mint.includes("debootstrap"), false);
+    assert.match(mint, /xorriso/);
+    assert.match(mint, /squashfs-tools/);
+  });
+
+  it("installs every host package the Dockerfile claims to provide", async () => {
+    const docker = await readFile(new URL("../../../scripts/usb-builder.Dockerfile", import.meta.url), "utf8");
+    for (const base of ["debian-live", "mint-xfce", "payload"] as const) {
+      for (const pkg of usbHostPackages(base)) {
+        assert.match(docker, new RegExp(`^    ${pkg} \\\\?$`, "m"), pkg);
+      }
+    }
   });
 });

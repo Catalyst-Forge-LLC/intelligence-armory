@@ -1,4 +1,6 @@
 import { createHash } from "node:crypto";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { applyBudget } from "./plan.js";
 import { makePackPlan, packDownloadFiles, packRelativeDir } from "./packs.js";
 import type { CatalogFile, CatalogItem, PackItem, PackTier, PacksFile } from "./types.js";
@@ -840,17 +842,125 @@ export function usbToolNames(base: UsbBaseId): string[] {
   return ["debootstrap", "parted", "mke2fs", "mkfs.vfat", "tar", "mcopy", "mmd", "grub-mkstandalone"];
 }
 
-export function hostBuildHint(platform: NodeJS.Platform, missing: string[]): string | null {
-  const windowsOrMac = platform === "win32" || platform === "darwin";
-  if (!windowsOrMac && missing.length === 0) return null;
-  const tools = missing.length ? `Missing on this machine: ${missing.join(", ")}. ` : "";
-  return (
-    `${tools}Building the image uses debootstrap, parted, xorriso, and squashfs-tools. ` +
-    "On Windows or macOS, run it in WSL or in Docker: " +
-    "`docker build -t ia-usb -f scripts/usb-builder.Dockerfile .` then " +
-    "`docker run --privileged --rm -v \"$ARMORY\":/armory -v \"$PWD\":/src -w /src ia-usb node packages/cli/dist/main.js usb build --root /armory`. " +
-    "The container is privileged because the disk image is assembled with mounts and grub-install."
-  );
+/**
+ * Debian packages the host must have for this base. grub-mkstandalone is in
+ * grub-common; the x86_64-efi modules it reads are in grub-efi-amd64-bin.
+ * grub-pc-bin is the BIOS platform used when the image is assembled.
+ */
+export function usbHostPackages(base: UsbBaseId): readonly string[] {
+  if (base === "mint-xfce") return ["xorriso", "squashfs-tools"];
+  if (base === "payload") return ["e2fsprogs"];
+  return [
+    "debootstrap",
+    "parted",
+    "e2fsprogs",
+    "dosfstools",
+    "tar",
+    "mtools",
+    "grub-common",
+    "grub-efi-amd64-bin",
+    "grub-pc-bin",
+  ];
+}
+
+const COMMAND_PACKAGES: Record<string, readonly string[]> = {
+  debootstrap: ["debootstrap"],
+  parted: ["parted"],
+  mke2fs: ["e2fsprogs"],
+  "mkfs.vfat": ["dosfstools"],
+  tar: ["tar"],
+  mcopy: ["mtools"],
+  mmd: ["mtools"],
+  "grub-mkstandalone": ["grub-common", "grub-efi-amd64-bin"],
+  xorriso: ["xorriso"],
+  mksquashfs: ["squashfs-tools"],
+  unsquashfs: ["squashfs-tools"],
+};
+
+/** Checkout that contains `scripts/usb-builder.Dockerfile` and `packages/cli`. */
+export function usbRepoDir(): string {
+  return path.resolve(fileURLToPath(new URL("../../..", import.meta.url)));
+}
+
+export interface HostBuildHintInput {
+  platform: NodeJS.Platform;
+  missing: string[];
+  base: UsbBaseId;
+  armoryRoot: string;
+  repoDir: string;
+  /** Set by Git Bash and MSYS. `MSYSTEM=MINGW64` is the usual value. */
+  msystem?: string;
+}
+
+/**
+ * Copy-paste instructions when the host cannot build an image.
+ * Commands are one per line, with no backticks.
+ * Returns null on Linux when every tool is already installed.
+ */
+export function hostBuildHint(input: HostBuildHintInput): string | null {
+  const windows = input.platform === "win32";
+  const mac = input.platform === "darwin";
+  if (!windows && !mac && input.missing.length === 0) return null;
+
+  const packages = usbHostPackages(input.base);
+  const lines: string[] = [];
+  if (input.missing.length === 0) {
+    lines.push("ia usb build on this machine runs in Docker.");
+  } else {
+    lines.push("ia usb build needs Linux tools that are not on this machine.");
+    lines.push("");
+    for (const name of input.missing) {
+      const provided = COMMAND_PACKAGES[name];
+      lines.push(provided ? `- ${name} (package ${provided.join(", ")})` : `- ${name}`);
+    }
+  }
+  lines.push("");
+  lines.push(`A ${input.base} image needs these Debian packages: ${packages.join(", ")}.`);
+  if (input.platform === "linux") lines.push(`sudo apt install ${packages.join(" ")}`);
+
+  if (windows || mac) {
+    const repo = forwardSlashes(input.repoDir);
+    const armory = forwardSlashes(input.armoryRoot);
+    const dockerfile = `${repo}/scripts/usb-builder.Dockerfile`;
+    lines.push("");
+    lines.push("The container is privileged because the disk image is assembled with mounts and grub-install.");
+    lines.push(`docker build -t ia-usb -f ${quote(dockerfile)} ${quote(repo)}`);
+    lines.push(dockerRun(input, armory, repo));
+  }
+
+  if (windows) {
+    const repoWsl = wslPath(input.repoDir) ?? forwardSlashes(input.repoDir);
+    const armoryWsl = wslPath(input.armoryRoot) ?? forwardSlashes(input.armoryRoot);
+    lines.push("");
+    lines.push("wsl");
+    lines.push(`cd ${quote(repoWsl)}`);
+    lines.push(`sudo apt install ${packages.join(" ")}`);
+    lines.push(`pnpm ia usb build --root ${quote(armoryWsl)}`);
+  }
+  return lines.join("\n");
+}
+
+function dockerRun(input: HostBuildHintInput, armory: string, repo: string): string {
+  const gitBash = input.platform === "win32" && Boolean(input.msystem);
+  const powershell = input.platform === "win32" && !input.msystem;
+  const armoryVol = powershell ? `-v ${quote(`${armory}:/armory`)}` : `-v ${quote(armory)}:/armory`;
+  const repoVol = powershell ? `-v ${quote(`${repo}:/src`)}` : `-v ${quote(repo)}:/src`;
+  const command = `docker run --privileged --rm ${armoryVol} ${repoVol} -w /src ia-usb node packages/cli/dist/main.js usb build --root /armory`;
+  return gitBash ? `MSYS_NO_PATHCONV=1 ${command}` : command;
+}
+
+function forwardSlashes(value: string): string {
+  return value.replace(/\\/g, "/");
+}
+
+function quote(value: string): string {
+  return `"${forwardSlashes(value).replace(/"/g, "")}"`;
+}
+
+function wslPath(value: string): string | null {
+  const match = /^([A-Za-z]):\/(.*)$/.exec(forwardSlashes(value));
+  if (!match?.[1] || match[2] == null) return null;
+  return `/mnt/${match[1].toLowerCase()}/${match[2].replace(/^\/+/, "")}`;
 }
 
 export function recipeBaseId(recipe: UsbRecipe, stubSha256: string): string {

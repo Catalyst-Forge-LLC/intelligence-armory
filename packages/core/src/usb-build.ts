@@ -15,6 +15,7 @@ import {
   checkWriteDevice,
   decideUpdate,
   hostBuildHint,
+  usbRepoDir,
   imageLayout,
   LLAMA_LINUX_ASSET,
   mintRemasterArgv,
@@ -575,7 +576,14 @@ export async function buildUsb(opts: BuildOptions): Promise<{ record: UsbBuildRe
   if (!recipe.buildable) throw new Error(recipe.block ?? "This recipe cannot be built");
   const missing = await missingTools(recipe.base.id);
   if (missing.length && !opts.dryRun) {
-    throw new Error(hostBuildHint(process.platform, missing) ?? `Missing tools: ${missing.join(", ")}`);
+    throw new Error(hostBuildHint({
+      platform: process.platform,
+      missing,
+      base: recipe.base.id,
+      armoryRoot: path.resolve(opts.root),
+      repoDir: usbRepoDir(),
+      msystem: process.env.MSYSTEM,
+    }) ?? `Missing tools: ${missing.join(", ")}`);
   }
   const resolved = await resolvePayload(opts.payloadRoot ?? opts.root, recipe);
   const image = outputPath(opts.root, recipe, opts.output);
