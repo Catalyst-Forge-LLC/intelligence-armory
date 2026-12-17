@@ -45,6 +45,7 @@ export function defaultConfig(root: string, scanRoots: string[] = []): ArmoryCon
     archive_ollama: { host: "127.0.0.1:11435", models: "weights/ollama" },
     catalogs: [{ url: "bundled:december-2026", trust: "bundled" }],
     server: { host: "127.0.0.1", port: 7788, token: null },
+    map_regions: [],
   };
 }
 

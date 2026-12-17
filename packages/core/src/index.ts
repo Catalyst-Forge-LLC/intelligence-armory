@@ -24,6 +24,7 @@ export * from "./semantic-index.js";
 export * from "./api.js";
 export * from "./mcp.js";
 export * from "./maps.js";
+export * from "./regions.js";
 export * from "./usb.js";
 export * from "./usb-live.js";
 export * from "./usb-build.js";

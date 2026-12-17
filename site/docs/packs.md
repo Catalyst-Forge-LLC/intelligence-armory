@@ -35,7 +35,7 @@ The go-bag: Wikipedia intros, Wikivoyage, ready.gov, MedlinePlus, mdwiki, Wikipe
 
 ### K1 Practical
 
-Wikipedia text, sister projects, LibreTexts, Stack Exchange, Gutenberg PR+PS+Q, FineWeb-Edu 10BT, Wikipedia parquet, OpenWebMath, instruction sets, language and OS git mirrors, Go 1.27.5 source, a zoom 0–10 world map, Luxembourg, Rhode Island, and New Zealand tiles, those Geofabrik PBFs, and OSMNames streets and house numbers.
+Wikipedia text, sister projects, LibreTexts, Stack Exchange, Gutenberg PR+PS+Q, FineWeb-Edu 10BT, Wikipedia parquet, OpenWebMath, instruction sets, language and OS git mirrors, Go 1.27.5 source, a zoom 0–10 world map, regions you choose, and OSMNames streets and house numbers.
 
 ### K2 Deep
 

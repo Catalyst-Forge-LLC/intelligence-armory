@@ -52,7 +52,7 @@ export function parseArgs(argv: string[]): ParsedArgs {
     const eq = arg.indexOf("=");
     const key = eq === -1 ? arg.slice(2) : arg.slice(2, eq);
     if (eq !== -1) {
-      flags[key] = arg.slice(eq + 1);
+      flags[key] = joinRegion(key, flags[key], arg.slice(eq + 1));
       continue;
     }
     const next = source[i + 1];
@@ -60,7 +60,7 @@ export function parseArgs(argv: string[]): ParsedArgs {
       flags[key] = true;
       continue;
     }
-    flags[key] = next;
+    flags[key] = joinRegion(key, flags[key], next);
     i += 1;
   }
   return { positionals, flags };
@@ -70,4 +70,16 @@ export function flagString(flags: Record<string, string | boolean>, key: string)
   const value = flags[key];
   if (typeof value === "string") return value;
   return undefined;
+}
+
+/** Repeated `--region a --region b` and `--region a,b` both become a list. */
+export function flagList(flags: Record<string, string | boolean>, key: string): string[] {
+  const value = flagString(flags, key);
+  if (!value) return [];
+  return value.split(",").map((item) => item.trim()).filter(Boolean);
+}
+
+function joinRegion(key: string, current: string | boolean | undefined, next: string): string {
+  if (key === "region" && typeof current === "string" && current.length > 0) return `${current},${next}`;
+  return next;
 }

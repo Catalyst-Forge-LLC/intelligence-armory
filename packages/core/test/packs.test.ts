@@ -45,18 +45,10 @@ function mapTierTotals(packs: PacksFile): Record<PackTier, number> {
   const places = packBytes(packs, "dataset:osmnames-100k");
   const gazetteer = packBytes(packs, "dataset:osmnames-planet");
   const doors = packBytes(packs, "dataset:osmnames-housenumbers");
-  const regions = [
-    "pmtiles:protomaps-luxembourg",
-    "pmtiles:protomaps-rhode-island",
-    "pmtiles:protomaps-new-zealand",
-    "dump:geofabrik-luxembourg",
-    "dump:geofabrik-rhode-island",
-    "dump:geofabrik-new-zealand",
-  ].reduce((sum, id) => sum + packBytes(packs, id), 0);
-  const keptAfterPlanet = gazetteer + doors + regions;
+  const keptAfterPlanet = gazetteer + doors;
   return {
     K0: PRIOR_TIER.K0 + z8 + places,
-    K1: PRIOR_TIER.K1 + z10 + gazetteer + doors + regions,
+    K1: PRIOR_TIER.K1 + z10 + gazetteer + doors,
     K2: PRIOR_TIER.K2 + keptAfterPlanet,
     K3: PRIOR_TIER.K3 + keptAfterPlanet,
   };

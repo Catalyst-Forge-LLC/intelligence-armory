@@ -5,7 +5,7 @@ import { readJson, writeJson } from "./jsonfile.js";
 import { findItem, fitReport, makePlan } from "./plan.js";
 import { FRESHNESS_PACKS_FILE, type FreshnessHit, type FreshnessReport } from "./freshness.js";
 import { licenseWarnings } from "./licenses.js";
-import { addPackJobs, makePackPlan, measurePackHoldings, openPacks, PACK_TIERS, packDownloadFiles, parsePackTier, selectPacks } from "./packs.js";
+import { addPackJobs, makePackPlan, measurePackHoldings, PACK_TIERS, packDownloadFiles, parsePackTier, selectPacks } from "./packs.js";
 import {
   addCatalogJob,
   addFromPlan,
@@ -24,6 +24,7 @@ import { filterInventory, scan } from "./scan.js";
 import { exportScript } from "./script.js";
 import type { ArmoryConfig, InventoryFile, MastersMode, PackItem, PackPlanFile, PackTier, PackVerify, PlanFile, PresetId, QueueFile, QueueJob, SortMode, VerifyReport } from "./types.js";
 import { listMaps, searchMaps } from "./maps.js";
+import { addMapRegion, listMapRegions, openPacksWithRegions, removeMapRegion, searchGeofabrikRegions } from "./regions.js";
 import { formatBytes, parseBytes } from "./units.js";
 import { parseVerifyOptions, recordBaseline, verifyArmory, verifyVerdict } from "./verify.js";
 
@@ -229,13 +230,13 @@ async function dispatch(root: string, method: string, pathname: string, search: 
     return { status: 200, body: diffCatalog(catalog, catalog) };
   }
   if (method === "GET" && pathname === "/api/packs") {
-    return { status: 200, body: (await openPacks(root)).packs };
+    return { status: 200, body: await openPacksWithRegions(root) };
   }
   if ((method === "GET" || method === "POST") && pathname === "/api/packs/plan") {
     return packPlanResult(root, search, method === "POST" ? asRecord(payload) : {});
   }
   if (method === "GET" && pathname === "/api/packs/held") {
-    const { packs } = await openPacks(root);
+    const packs = await openPacksWithRegions(root);
     const queue = liveQueue(root) ?? await readQueue(root);
     const measured = await measurePackHoldings(root, packs.items, queue.jobs);
     const verified = await lastPackVerify(root);
@@ -296,11 +297,31 @@ async function dispatch(root: string, method: string, pathname: string, search: 
     const limit = Number(search.get("limit") ?? "8");
     return { status: 200, body: await searchMaps(root, search.get("q") ?? "", limit) };
   }
+  if (method === "GET" && pathname === "/api/maps/regions") {
+    return { status: 200, body: await listMapRegions(root) };
+  }
+  if (method === "GET" && pathname === "/api/maps/regions/search") {
+    const limit = Number(search.get("limit") ?? "12");
+    const regions = await searchGeofabrikRegions(search.get("q") ?? "", limit);
+    return { status: 200, body: { regions } };
+  }
+  if (method === "POST" && pathname === "/api/maps/regions/add") {
+    const id = asRecord(payload).id;
+    if (typeof id !== "string" || !id.trim()) return { status: 400, body: { error: "pass id" } };
+    const region = await addMapRegion(root, id);
+    return { status: 200, body: { region, ...(await listMapRegions(root)) } };
+  }
+  if (method === "POST" && pathname === "/api/maps/regions/remove") {
+    const id = asRecord(payload).id;
+    if (typeof id !== "string" || !id.trim()) return { status: 400, body: { error: "pass id" } };
+    const removed = await removeMapRegion(root, id);
+    return { status: 200, body: { removed, ...(await listMapRegions(root)) } };
+  }
   return { status: 404, body: { error: `No route ${method} ${pathname}` } };
 }
 
 async function packPlanResult(root: string, search: URLSearchParams, body: Record<string, unknown>): Promise<ApiResult> {
-  const { packs } = await openPacks(root);
+  const packs = await openPacksWithRegions(root);
   const config = await loadArmory(root);
   const budgetInput = body.budget ?? search.get("budget");
   const budgetBytes = budgetInput != null && budgetInput !== "" ? parseBytes(String(budgetInput)) : config.budget.bytes;
@@ -403,7 +424,7 @@ async function queuePacks(root: string, body: Record<string, unknown>): Promise<
   const tierRaw = typeof body.tier === "string" ? body.tier : undefined;
   if (!ids && !tierRaw) return { status: 400, body: { error: "pass tier or ids" } };
   const dryRunOnly = body.dry_run === true;
-  const { packs } = await openPacks(root);
+  const packs = await openPacksWithRegions(root);
   const config = await loadArmory(root);
   const budgetBytes = body.budget != null && body.budget !== "" ? parseBytes(String(body.budget)) : config.budget.bytes;
   const model = await modelSelectionBytes(root);
