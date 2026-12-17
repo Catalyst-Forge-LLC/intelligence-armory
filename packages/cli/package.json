@@ -4,6 +4,9 @@
   "type": "module",
   "description": "ia command-line, local web server, and stdio MCP server.",
   "license": "MIT",
+  "engines": {
+    "node": ">=22.13.0"
+  },
   "bin": {
     "ia": "./dist/main.js"
   },

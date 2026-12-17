@@ -18,6 +18,7 @@ export * from "./run.js";
 export * from "./endpoints.js";
 export * from "./armory.js";
 export * from "./kiwix.js";
+export * from "./node-sqlite.js";
 export * from "./search.js";
 export * from "./semantic-index.js";
 export * from "./api.js";

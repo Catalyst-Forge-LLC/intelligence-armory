@@ -42,7 +42,7 @@ Paths inside the armory are forward-slash and relative when they can be, so a co
 
 ## Install
 
-Node.js 20 or newer, and pnpm 10 (the version is pinned in the root `package.json` `packageManager` field).
+Node.js 22.13 or newer (`node:sqlite`), and pnpm 10 (the version is pinned in the root `package.json` `packageManager` field).
 
 ```bash
 pnpm install

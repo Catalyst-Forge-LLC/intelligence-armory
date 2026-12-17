@@ -4,6 +4,9 @@
   "type": "module",
   "description": "Intelligence Armory engine: scan, plan, queue, verify, catalog.",
   "license": "MIT",
+  "engines": {
+    "node": ">=22.13.0"
+  },
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",

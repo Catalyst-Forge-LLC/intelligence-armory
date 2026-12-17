@@ -227,11 +227,13 @@ describe("usb live scripts", () => {
     assert.match(scripts["menu.sh"], /Chat UI/);
     assert.doesNotMatch(scripts["start.sh"], /\/dev\/sd/);
     assert.match(scriptsForTest.assemble, /IA-PAYLOAD/);
-    assert.match(scriptsForTest.assemble, /grub-install/);
+    assert.match(scriptsForTest.assemble, /grub-install --target=i386-pc --boot-directory=\/boot --modules="biosdisk part_gpt ext2"/);
     assert.match(scriptsForTest.assemble, /grub-mkstandalone/);
     assert.match(scriptsForTest.assemble, /--modules=/);
     assert.match(scriptsForTest.assemble, /BOOTX64.EFI/);
     assert.match(scriptsForTest.assemble, /mcopy/);
+    assert.match(scriptsForTest.assemble, /--sizelimit/);
+    assert.match(scriptsForTest.payload, /--sizelimit/);
     assert.match(scripts["start.sh"], /--address=127\.0\.0\.1/);
     assert.match(scripts["start.sh"], /--port=8081/);
     assert.doesNotMatch(scriptsForTest.assemble, /of=\/dev\/sd/);
@@ -289,13 +291,20 @@ describe("host build hint", () => {
     const lines = linesOf(hint);
     assert.ok(lines.includes("The container is privileged because the disk image is assembled with mounts and grub-install."));
     assert.ok(lines.includes(`docker build -t ia-usb -f "S:/src/intelligence-armory/scripts/usb-builder.Dockerfile" "S:/src/intelligence-armory"`));
-    assert.ok(lines.includes(`MSYS_NO_PATHCONV=1 docker run --privileged --rm -v "S:/IntelligenceArmory":/armory -v "S:/src/intelligence-armory":/src -w /src ia-usb node packages/cli/dist/main.js usb build --root /armory`));
+    assert.ok(lines.includes(`MSYS_NO_PATHCONV=1 docker run --privileged --rm -v "S:/IntelligenceArmory":/armory ia-usb usb build --root /armory`));
+    assert.equal(hint.includes("packages/cli/dist"), false);
+    assert.equal(hint.includes("\":/src"), false);
+    assert.equal(hint.includes("-w /src"), false);
     assert.ok(lines.includes("wsl"));
-    assert.ok(lines.includes(`cd "/mnt/s/src/intelligence-armory"`));
+    assert.ok(lines.includes("git clone https://github.com/Catalyst-Forge-LLC/intelligence-armory.git ~/intelligence-armory"));
+    assert.ok(lines.includes("cd ~/intelligence-armory"));
+    assert.ok(lines.includes("corepack enable"));
+    assert.ok(lines.includes("pnpm install"));
+    assert.equal(hint.includes("/mnt/s/src"), false);
     assert.ok(lines.includes(apt));
     assert.ok(lines.includes(`pnpm ia usb build --root "/mnt/s/IntelligenceArmory"`));
     for (const line of lines) {
-      if (/^(docker |MSYS_NO_PATHCONV=1 |wsl$|cd |sudo apt |pnpm )/.test(line)) {
+      if (/^(docker |MSYS_NO_PATHCONV=1 |wsl$|git clone |cd |corepack |sudo apt |pnpm )/.test(line)) {
         assert.equal(line, line.trim());
         assert.equal(line.includes(" then "), false);
       }
@@ -311,7 +320,7 @@ describe("host build hint", () => {
       repoDir: repo,
     }) ?? "";
     assert.equal(hint.includes("MSYS_NO_PATHCONV"), false);
-    assert.ok(hint.split("\n").includes(`docker run --privileged --rm -v "S:/IntelligenceArmory:/armory" -v "S:/src/intelligence-armory:/src" -w /src ia-usb node packages/cli/dist/main.js usb build --root /armory`));
+    assert.ok(hint.split("\n").includes(`docker run --privileged --rm -v "S:/IntelligenceArmory:/armory" ia-usb usb build --root /armory`));
     assert.match(hint, /pnpm ia usb build --root "\/mnt\/s\/IntelligenceArmory"/);
   });
 
@@ -325,7 +334,7 @@ describe("host build hint", () => {
     }) ?? "";
     assert.equal(hint.includes("wsl"), false);
     assert.equal(hint.includes("MSYS_NO_PATHCONV"), false);
-    assert.ok(hint.split("\n").includes(`docker run --privileged --rm -v "/Users/me/IntelligenceArmory":/armory -v "/Users/me/src/intelligence-armory":/src -w /src ia-usb node packages/cli/dist/main.js usb build --root /armory`));
+    assert.ok(hint.split("\n").includes(`docker run --privileged --rm -v "/Users/me/IntelligenceArmory":/armory ia-usb usb build --root /armory`));
   });
 
   it("tells a Linux host to apt install only the packages for that base", () => {
@@ -355,10 +364,19 @@ describe("host build hint", () => {
 
   it("installs every host package the Dockerfile claims to provide", async () => {
     const docker = await readFile(new URL("../../../scripts/usb-builder.Dockerfile", import.meta.url), "utf8");
+    const ignore = await readFile(new URL("../../../.dockerignore", import.meta.url), "utf8");
+    assert.match(docker, /^FROM node:22-bookworm$/m);
+    assert.doesNotMatch(docker, /node:20/);
+    assert.match(docker, /corepack pnpm install --frozen-lockfile/);
+    assert.match(docker, /corepack pnpm build/);
+    assert.match(docker, /ENTRYPOINT \["node", "\/src\/packages\/cli\/dist\/main\.js"\]/);
     for (const base of ["debian-live", "mint-xfce", "payload"] as const) {
       for (const pkg of usbHostPackages(base)) {
         assert.match(docker, new RegExp(`^    ${pkg} \\\\?$`, "m"), pkg);
       }
+    }
+    for (const name of ["node_modules", "dist", ".git", "weights", "knowledge", "usb"]) {
+      assert.match(ignore, new RegExp(`(^|\\n)${name}(\\n|$)`), name);
     }
   });
 });

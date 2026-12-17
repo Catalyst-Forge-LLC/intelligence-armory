@@ -2,7 +2,7 @@
 title: Getting started
 ---
 
-Node.js 20 or newer, and pnpm 10. The version is pinned in the root `package.json` as `pnpm@10.33.4`.
+Node.js 22.13 or newer (`node:sqlite`), and pnpm 10. The version is pinned in the root `package.json` as `pnpm@10.33.4`.
 
 `pnpm ia` runs `node packages/cli/dist/main.js`. That file exists after `pnpm build`, and `pnpm dev` builds it before starting the servers. A fresh clone needs the build before `pnpm ia init` will run.
 
