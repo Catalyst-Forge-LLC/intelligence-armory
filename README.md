@@ -2,11 +2,11 @@
 
 <img src="design/logo/mark.png" width="200" alt="" />
 
-Intelligence Armory (`ia`) is a folder of models, the programs that run them, and the books and maps beside them. You choose the folder. You run it on the machine in front of you.
+Intelligence Armory (`ia`) is a local archive of models, the programs that run them, and the books and maps beside them. You choose where it lives. You run it on the machine in front of you.
 
 Use it when the internet is down, when you are off the grid, or when a download site disappears. The files on the drive answer four questions: what is already here, what is worth keeping for this computer, whether the files arrived intact, and whether you can still install the programs later.
 
-Downloads go only into that folder, and only when you ask. A scan reports what it finds and leaves every file where it is. `ia run` starts a model you already stored, on this computer, and records the address. Talk to that address from your own program.
+Downloads go only into that archive, and only when you ask. A scan reports what it finds and leaves every file where it is. `ia run` starts a model you already stored, on this computer, and records the address. Talk to that address from your own program.
 
 The field manual is [`site/docs`](site/docs), published at [intelligencearmory.com/docs](https://intelligencearmory.com/docs/).
 

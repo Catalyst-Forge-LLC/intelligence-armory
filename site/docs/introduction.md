@@ -4,7 +4,7 @@ title: Introduction
 
 ## What
 
-Intelligence Armory is a folder you choose. It holds models, the programs that run them, and the books and maps beside them. You run that copy on the machine in front of you. The folder is what you keep when you still need a model, a procedure, or a map and the network is not there.
+Intelligence Armory is a local archive of models, the programs that run them, and the books and maps beside them. You choose where it lives. You run that copy on the machine in front of you. The archive is what you keep when you still need a model, a procedure, or a map and the network is not there.
 
 An open model here is a model file you can store and run yourself. You do not need an account at the moment you use it.
 
@@ -12,7 +12,7 @@ An open model here is a model file you can store and run yourself. You do not ne
 
 The internet goes down. You are on a plane, off the grid, or in a room with no service. A download site vanishes. You still need an answer, a procedure, or a street.
 
-The folder answers four questions from the files on the drive:
+The archive answers four questions from the files on the drive:
 
 1. What is already here.
 2. What is worth keeping for this computer.

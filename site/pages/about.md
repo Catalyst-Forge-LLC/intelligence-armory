@@ -1,10 +1,10 @@
 ---
 title: "Models, books, and maps."
-description: "A folder of models, the programs that run them, and a reference library with maps. You name the drive. The plan keeps what fits."
+description: "A local archive of models, the programs that run them, and a reference library with maps. You name the drive. The plan keeps what fits."
 order: 1
 ---
 
-<section class="value-hero" aria-label="Intelligence Armory overview"><div class="value-intro"><p class="value-kind">On this computer</p><h1 class="hero-phrased"><span class="hero-phrase">Models, books, and maps.</span> <span class="hero-phrase">Yours when the network is not.</span></h1><p class="value-lede">Intelligence Armory is a folder of models, the programs that run them, and a reference library with maps. You name the drive. The plan keeps what fits.</p><div class="cta-row"><a class="cta cta-primary" href="/docs/getting-started">Start here</a><a class="cta cta-secondary" href="/docs/models">Choose the models</a></div><p class="value-limit">The screen shows the archive. Chat stays in the program you point at a stored model. A download starts only after you confirm it.</p></div><!-- hero-logo:start -->
+<section class="value-hero" aria-label="Intelligence Armory overview"><div class="value-intro"><p class="value-kind">On this computer</p><h1 class="hero-phrased"><span class="hero-phrase">Models, books, and maps.</span> <span class="hero-phrase">Yours when the network is not.</span></h1><p class="value-lede">Intelligence Armory is a local archive of models, the programs that run them, and a reference library with maps. You name the drive. The plan keeps what fits.</p><div class="cta-row"><a class="cta cta-primary" href="/docs/getting-started">Start here</a><a class="cta cta-secondary" href="/docs/models">Choose the models</a></div><p class="value-limit">The screen shows the archive. Chat stays in the program you point at a stored model. A download starts only after you confirm it.</p></div><!-- hero-logo:start -->
 <figure class="value-proof hero-mark"><img src="/logo.png?v=428bbdb2" alt="" width="320" height="320" /></figure>
 <!-- hero-logo:end --></section>
 

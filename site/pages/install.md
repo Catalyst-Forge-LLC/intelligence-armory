@@ -19,7 +19,7 @@ pnpm dev
 
 ### What you have after those commands
 
-A folder, the bundled catalog, and a screen on this computer. Models stay where they are until you start a download. Opening the app does not start a model.
+A local archive, the bundled catalog, and a screen on this computer. Models stay where they are until you start a download. Opening the app does not start a model.
 
 ### While you are in the repo
 
