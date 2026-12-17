@@ -12,7 +12,7 @@ You need the archive in place before you choose models or books. This procedure 
 
 ## How
 
-Open the app. Inventory is what you already have. Planner chooses models. Queue downloads. Maps picks a region. Search reads the packs. Stick builds a bootable drive.
+Open the app. Inventory is what you already have, including licenses and newer snapshots. Planner chooses models. Queue downloads. Maps picks a region and shows an extract command. Search reads the packs, previews an index, and plans the book reader. Stick builds a bootable drive. Bag copies that selection into a folder. Connect lists servers and the MCP block to paste.
 
 You need Node.js 22.13 or newer, pnpm 10, and a folder path, for example `~/IntelligenceArmory`.
 

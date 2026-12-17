@@ -17,8 +17,25 @@
   let query = $state("");
   let report = $state<Report | null>(null);
   let error = $state("");
+  let indexNote = $state("");
+  let libraryNote = $state("");
 
   onMount(() => {
+    void api<{ packs: unknown[]; embedder_id: string | null }>("/api/index").then((body) => {
+      indexNote = body.embedder_id
+        ? `Index is present. Embedder ${body.embedder_id}. ${body.packs.length} packs recorded.`
+        : "No search index yet. A dry run lists what a build would embed. It does not start a model.";
+    }).catch(() => { indexNote = "No search index yet."; });
+    void api<{ error?: string; endpoint?: string; zims?: string[] }>("/api/kiwix", { method: "POST", body: JSON.stringify({ action: "plan" }) }).then((body) => {
+      libraryNote = body.error
+        ? body.error
+        : `Reader would serve ${body.zims?.length ?? 0} books at ${body.endpoint ?? "this machine"}.`;
+    }).catch((err) => {
+      const message = err instanceof Error ? err.message : String(err);
+      libraryNote = message.includes("no .zim")
+        ? "No books are on disk yet. Queue a library, then the reader can start."
+        : message;
+    });
     const q = new URLSearchParams(location.search).get("q");
     if (!q) return;
     query = q;
@@ -54,6 +71,20 @@
   </label>
   <button class="btn primary" type="submit">Search</button>
   {#if error}<p class="error">{error}</p>{/if}
+  <h2>Index</h2>
+  <p>{indexNote}</p>
+  <button class="btn" type="button" onclick={async () => {
+    try {
+      const body = await api<{ dry_run: boolean; packs: Array<{ pack_id: string; action: string }> }>("/api/index/build", { method: "POST", body: JSON.stringify({ dryRun: true }) });
+      indexNote = body.dry_run
+        ? `Dry run. ${body.packs.length} packs would be considered. Nothing was embedded.`
+        : "Index build started.";
+    } catch (err) {
+      indexNote = err instanceof Error ? err.message : String(err);
+    }
+  }}>Preview the index build</button>
+  <h2>Library reader</h2>
+  <p>{libraryNote}</p>
   {#if report}
     {#if report.results.length === 0}
       <p>No passage matched.</p>

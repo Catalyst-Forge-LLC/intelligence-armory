@@ -43,6 +43,8 @@
   let savedRegions = $state<Array<{ id: string; name: string; pbf: { bytes: number }; tiles: { bytes: number; bytes_estimated: boolean } }>>([]);
   let regionNote = $state("");
   let regionBusy = $state("");
+  let extractId = $state("pmtiles:protomaps-world-z8");
+  let extractNote = $state("");
   let canvas = $state<HTMLDivElement | null>(null);
   let map: MlMap | null = null;
   let marker: MlMarker | null = null;
@@ -299,6 +301,24 @@
       {/if}
     </p>
   {/if}
+
+  <section class="panel">
+    <h2>Extract a map</h2>
+    <p>An extract fetches the zoom levels you need from the pinned planet build. It does not download the whole planet.</p>
+    <label class="field">Pack
+      <input type="text" bind:value={extractId} />
+    </label>
+    <button class="btn" type="button" onclick={async () => {
+      extractNote = "";
+      try {
+        const body = await api<{ argv: string[]; target: string }>("/api/maps/extract", { method: "POST", body: JSON.stringify({ id: extractId }) });
+        extractNote = `${body.target}\n${body.argv.join(" ")}`;
+      } catch (err) {
+        extractNote = err instanceof Error ? err.message : String(err);
+      }
+    }}>Show the extract command</button>
+    {#if extractNote}<pre class="log">{extractNote}</pre>{/if}
+  </section>
 </section>
 
 <style>

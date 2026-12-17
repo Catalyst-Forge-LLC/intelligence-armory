@@ -78,14 +78,14 @@ function cliEntry(): string {
   return path.join(usbRepoDir(), "packages/cli/dist/main.js");
 }
 
-export function startUsbJob(root: string): UsbJob {
+export function startUsbJob(root: string, opts: { update?: boolean; replan?: boolean } = {}): UsbJob {
   if (job?.status === "running") return job;
   job = { status: "running", log: "", error: null };
-  void runJob(root);
+  void runJob(root, opts);
   return job;
 }
 
-async function runJob(root: string): Promise<void> {
+async function runJob(root: string, opts: { update?: boolean; replan?: boolean }): Promise<void> {
   const ready = await usbReadiness();
   if (ready.path === "none") {
     job = { status: "failed", log: job?.log ?? "", error: ready.summary };
@@ -100,10 +100,12 @@ async function runJob(root: string): Promise<void> {
       return;
     }
   }
+  const verb = opts.update ? "update" : "build";
+  const extra = opts.replan ? ["--replan"] : [];
   const argv = ready.path === "native"
-    ? [process.execPath, cliEntry(), "usb", "build", "--root", armory]
-    : ["docker", "run", "--privileged", "--rm", "-v", `${armory}:/armory`, "ia-usb", "usb", "build", "--root", "/armory"];
-  append("Running the build.\n");
+    ? [process.execPath, cliEntry(), "usb", verb, "--root", armory, ...extra]
+    : ["docker", "run", "--privileged", "--rm", "-v", `${armory}:/armory`, "ia-usb", "usb", verb, "--root", "/armory", ...extra];
+  append(opts.update ? "Updating the existing image.\n" : "Running the build.\n");
   const code = await stream(argv, ready.path === "native" ? usbRepoDir() : undefined);
   if (code === null) return;
   finish(code === 0, code === 0 ? null : `The build stopped with exit code ${code}.`);

@@ -19,6 +19,14 @@ Inside the folder: the selected files, a checksum list, a short readme and start
 
 ## How
 
+Open Bag. Pick 16, 32, or 64 GB. The page lists the models and packs. Preview the copy names a folder and does not copy until you run the command below.
+
+![Bag plan](/screenshots/bag.webp)
+
+A 16 GB bag: the same small models a stick would carry.
+
+## From the command line
+
 The selected files must already be in the archive. If one is missing, the command stops before it copies. The destination cannot be the archive itself.
 
 **1. See what fits.** This writes the recipe in the archive. It does not copy and does not download.

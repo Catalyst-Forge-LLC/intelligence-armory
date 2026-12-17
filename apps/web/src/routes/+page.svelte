@@ -66,6 +66,8 @@
   let checkNote = $state("");
   let importPath = $state("");
   let importNote = $state("");
+  let licenseNote = $state("");
+  let updateNote = $state("");
 
   async function loadHeld(): Promise<void> {
     held = await api<Held>("/api/packs/held");
@@ -340,6 +342,33 @@
 {:else if !error}
   <p class="empty-panel"><Inbox size={18} strokeWidth={1.75} aria-hidden="true" /> Nothing scanned yet. Scan reads the folders you named. It does not move or delete files.</p>
 {/if}
+
+<section class="panel" id="updates">
+  <h2>Updates and licenses</h2>
+  <p>A license check reads the catalog. It does not call the publisher. A freshness check does.</p>
+  <button class="btn" type="button" onclick={async () => {
+    try {
+      const body = await api<{ totals: { count: number }; review: string[]; scope: string }>("/api/licenses", { method: "POST", body: "{}" });
+      const items = body.totals.count === 1 ? "item" : "items";
+      const need = body.review.length === 1 ? "needs" : "need";
+      licenseNote = `${body.totals.count} ${items} on ${body.scope}. ${body.review.length} still ${need} a license review.`;
+    } catch (err) {
+      licenseNote = err instanceof Error ? err.message : String(err);
+    }
+  }}>Check licenses</button>
+  <button class="btn" type="button" onclick={async () => {
+    try {
+      const body = await api<{ detail?: string; catalog: { outdated: number; online: boolean } | null; packs: { outdated: number } | null }>("/api/outdated", { method: "POST", body: JSON.stringify({ confirm: true }) });
+      updateNote = body.detail ?? (body.catalog
+        ? `Catalog newer: ${body.catalog.outdated}. Packs newer: ${body.packs?.outdated ?? 0}. Online: ${body.catalog.online ? "yes" : "no"}.`
+        : "No report.");
+    } catch (err) {
+      updateNote = err instanceof Error ? err.message : String(err);
+    }
+  }}>Check for newer snapshots</button>
+  {#if licenseNote}<p>{licenseNote}</p>{/if}
+  {#if updateNote}<p>{updateNote}</p>{/if}
+</section>
 
 <details class="panel">
   <summary>Check or adopt a file</summary>
