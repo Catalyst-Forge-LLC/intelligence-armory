@@ -49,6 +49,7 @@ import {
   readQueue,
   removeEndpoint,
   resumeQueue,
+  assertNodeSqlite,
   buildSemanticIndex,
   scan,
   searchPacks,
@@ -268,6 +269,7 @@ async function run(command: string, args: string[], flags: Record<string, string
     return;
   }
   if (command === "maps") {
+    assertNodeSqlite();
     await runMapsCommand(root, args, flags, json);
     return;
   }
@@ -280,6 +282,7 @@ async function run(command: string, args: string[], flags: Record<string, string
     return;
   }
   if (command === "index") {
+    assertNodeSqlite();
     await indexCommand(root, args, flags, json);
     return;
   }

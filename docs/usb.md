@@ -75,7 +75,7 @@ A 16 GB llama.cpp plan selects the three largest that fit the model budget: Qwen
 
 The rootfs stub waits for `/opt/ia/start.sh` and runs it. That script lives on the payload, so changing it does not rebuild Debian.
 
-BIOS grub is installed with `grub-install --target=i386-pc`. The EFI system partition is a FAT image written with `mtools` (`mmd` / `mcopy`) and `grub-mkstandalone -O x86_64-efi`, then copied into the image at the 2 MiB ESP offset. That path does not mount vfat, so a kernel without the vfat driver can still build a bootable EFI partition. The standalone binary preloads `part_gpt`, `ext2`, `fat`, `search`, `search_label`, `normal`, and `linux`. Without that preload, GRUB looks for those modules under `/boot/grub/x86_64-efi` on a disk it has not opened, and `search --label IA-ROOT` fails. The embedded config then loads the same kernel the BIOS menu uses.
+BIOS grub is installed with `grub-install --target=i386-pc`. The EFI system partition is a FAT image written with `mtools` (`mmd` / `mcopy`) and `grub-mkstandalone -O x86_64-efi`, then copied into the image at the 2 MiB ESP offset. That path does not mount vfat, so a kernel without the vfat driver can still build a bootable EFI partition. The standalone binary preloads `part_gpt`, `ext2`, `fat`, `search`, `search_label`, `normal`, and `linux`. Without that preload, GRUB looks for those modules under `/boot/grub/x86_64-efi` on a disk it has not opened, and `search --label IA-ROOT` fails. The embedded config then loads the same kernel the BIOS menu uses. When the kernel does not publish `/dev/loop0pN` (a Docker `/dev` does not), each partition is bound with `losetup --offset --sizelimit` instead. BIOS `grub-install` embeds `biosdisk`, `part_gpt`, and `ext2` so that prefix still finds `IA-ROOT` when the root filesystem was mounted from an offset loop.
 
 - llama.cpp: `llama-server --host 127.0.0.1 --port 8080 --parallel 1`. One model is loaded with `-m`. Several models use `--models-dir`. The binary's own web UI is `http://127.0.0.1:8080`.
 - Ollama: `OLLAMA_HOST=127.0.0.1:11434` and `OLLAMA_MODELS=/opt/ia/ollama`.
@@ -112,20 +112,27 @@ The base id is the profile, the Mint checksum or `debian-bookworm-minbase`, the 
 
 A debian-live image needs these Debian packages: debootstrap, parted, e2fsprogs, dosfstools, tar, mtools, grub-common, grub-efi-amd64-bin, grub-pc-bin. `grub-mkstandalone` comes from grub-common, and the EFI modules it reads come from grub-efi-amd64-bin. grub-pc-bin is the BIOS platform. A mint-xfce image needs xorriso and squashfs-tools. A payload image needs e2fsprogs. The printed package sentence matches that list.
 
-Under Git Bash or MSYS (`MSYSTEM` is set) the Docker run line starts with `MSYS_NO_PATHCONV=1`, so `/armory` and `/src` are left alone. Otherwise the Windows line is the PowerShell form, with the volume written as one quoted `-v "S:/armory:/armory"` argument. macOS gets an ordinary Docker line.
+The Docker image is `node:22-bookworm`. It copies this repo, ignores `node_modules`, `dist`, `.git`, and armory data, and runs `corepack pnpm install --frozen-lockfile` and `pnpm build` inside the image. The run line mounts only the armory. A host checkout's `node_modules` are Windows junctions, and Node 20 has no `node:sqlite`.
+
+Under Git Bash or MSYS (`MSYSTEM` is set) the Docker run line starts with `MSYS_NO_PATHCONV=1`, so `/armory` is left alone. Otherwise the Windows line is the PowerShell form, with the volume written as one quoted `-v "S:/armory:/armory"` argument. macOS gets an ordinary Docker line.
 
 The container is privileged because the disk image is assembled with mounts and grub-install.
 
 ```text
 docker build -t ia-usb -f "S:/src/intelligence-armory/scripts/usb-builder.Dockerfile" "S:/src/intelligence-armory"
-MSYS_NO_PATHCONV=1 docker run --privileged --rm -v "S:/IntelligenceArmory":/armory -v "S:/src/intelligence-armory":/src -w /src ia-usb node packages/cli/dist/main.js usb build --root /armory
+MSYS_NO_PATHCONV=1 docker run --privileged --rm -v "S:/IntelligenceArmory":/armory ia-usb usb build --root /armory
 wsl
-cd "/mnt/s/src/intelligence-armory"
+git clone https://github.com/Catalyst-Forge-LLC/intelligence-armory.git ~/intelligence-armory
+cd ~/intelligence-armory
+corepack enable
+pnpm install
 sudo apt install debootstrap parted e2fsprogs dosfstools tar mtools grub-common grub-efi-amd64-bin grub-pc-bin
 pnpm ia usb build --root "/mnt/s/IntelligenceArmory"
 ```
 
-`scripts/usb-builder.Dockerfile` installs that same set, plus xorriso and squashfs-tools for a Mint remaster.
+Clone into the WSL home directory. A checkout under `/mnt` keeps the Windows `node_modules`, and those links do not work in WSL. The armory can stay on `/mnt`.
+
+`scripts/usb-builder.Dockerfile` installs the Debian packages above, plus xorriso and squashfs-tools for a Mint remaster. `package.json` pins pnpm with `packageManager`, and corepack activates that pin. `engines.node` is `>=22.13.0`. `ia maps` and `ia index` check that version and say so. `ia usb` does not load `node:sqlite` at startup.
 
 ## Try it
 

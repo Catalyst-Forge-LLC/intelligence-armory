@@ -1,10 +1,10 @@
 ---
 title: Install
-description: Install Intelligence Armory from a checkout. Node.js 20 or newer, pnpm 10.
+description: Install Intelligence Armory from a checkout. Node.js 22.13 or newer, pnpm 10.
 order: 1
 ---
 
-Requires **Node.js 20+** and **pnpm 10**. The pnpm version is pinned in the root `package.json` `packageManager` field (`pnpm@10.33.4`). There is no npm package. The `ia` command is `node packages/cli/dist/main.js`, which you can call as `pnpm ia` from this repo.
+Requires **Node.js 22.13+** (`node:sqlite`) and **pnpm 10**. The pnpm version is pinned in the root `package.json` `packageManager` field (`pnpm@10.33.4`). There is no npm package. The `ia` command is `node packages/cli/dist/main.js`, which you can call as `pnpm ia` from this repo.
 
 ### Checkout
 

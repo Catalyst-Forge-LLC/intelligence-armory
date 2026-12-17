@@ -6,6 +6,7 @@ import { createGunzip } from "node:zlib";
 import { openPacks, packRelativeDir, pmtilesExtractArgv } from "./packs.js";
 import { insideRoot, relForward } from "./paths.js";
 import type { DatabaseSync } from "node:sqlite";
+import { importNodeSqlite } from "./node-sqlite.js";
 import type { PackItem } from "./types.js";
 
 export const OSM_ATTRIBUTION = "© OpenStreetMap contributors";
@@ -81,16 +82,8 @@ interface PlaceRow {
 }
 
 async function openDatabase(file: string, readOnly: boolean): Promise<DatabaseSync> {
-  try {
-    const { DatabaseSync } = await import("node:sqlite");
-    return new DatabaseSync(file, { readOnly });
-  } catch (error) {
-    const message = error instanceof Error ? error.message : String(error);
-    if (message.includes("Cannot find module") || message.includes("node:sqlite") || message.includes("No such built-in module")) {
-      throw new Error(`ia maps needs Node's built-in sqlite (Node 22.13 or newer). This runtime is ${process.version}.`);
-    }
-    throw error;
-  }
+  const { DatabaseSync } = await importNodeSqlite();
+  return new DatabaseSync(file, { readOnly });
 }
 
 export async function listMaps(root: string): Promise<MapsOverview> {

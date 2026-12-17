@@ -308,6 +308,30 @@ parted -s "$IMG" unit MiB mkpart IA-PAYLOAD ext4 "$ROOT_END_MIB" "$PAYLOAD_END_M
 LOOP=$("\${SUDO[@]}" losetup -Pf --show "$IMG")
 "\${SUDO[@]}" partprobe "$LOOP" || true
 sleep 0.2
+EXTRA_LOOPS=()
+part_dev() {
+  local n="$1" dest="$2" node line start end size bound
+  node="\${LOOP}p\${n}"
+  if [ -b "$node" ]; then
+    printf -v "$dest" '%s' "$node"
+    return
+  fi
+  line=$(parted -m -s "$IMG" unit B print | awk -F: -v n="$n" '$1 == n { print; exit }')
+  if [ -z "$line" ]; then
+    echo "ia usb: partition $n is not in $IMG" >&2
+    exit 1
+  fi
+  start=$(printf '%s' "$line" | awk -F: '{ gsub(/B/, "", $2); print $2 }')
+  end=$(printf '%s' "$line" | awk -F: '{ gsub(/B/, "", $3); print $3 }')
+  size=$((end - start + 1))
+  bound=$("\${SUDO[@]}" losetup -f --show -o "$start" --sizelimit "$size" "$IMG")
+  EXTRA_LOOPS+=("$bound")
+  echo "ia usb: $node did not appear. Using $bound at offset $start." >&2
+  printf -v "$dest" '%s' "$bound"
+}
+part_dev 2 P2
+part_dev 3 P3
+part_dev 4 P4
 MNT=$(mktemp -d)
 cleanup() {
   "\${SUDO[@]}" umount "$MNT/opt/ia" 2>/dev/null || true
@@ -316,19 +340,23 @@ cleanup() {
   "\${SUDO[@]}" umount "$MNT/proc" 2>/dev/null || true
   "\${SUDO[@]}" umount "$MNT/dev" 2>/dev/null || true
   "\${SUDO[@]}" umount "$MNT" 2>/dev/null || true
+  if [ "\${#EXTRA_LOOPS[@]}" -gt 0 ]; then
+    local extra
+    for extra in "\${EXTRA_LOOPS[@]}"; do "\${SUDO[@]}" losetup -d "$extra" 2>/dev/null || true; done
+  fi
   if [ -n "\${LOOP:-}" ]; then "\${SUDO[@]}" losetup -d "$LOOP" 2>/dev/null || true; fi
   rmdir "$MNT" 2>/dev/null || true
 }
 trap cleanup EXIT
-"\${SUDO[@]}" mkfs.vfat -F 32 -n IA-ESP "\${LOOP}p2"
-"\${SUDO[@]}" mkfs.ext4 -F -L IA-ROOT "\${LOOP}p3"
-"\${SUDO[@]}" mkfs.ext4 -F -L IA-PAYLOAD "\${LOOP}p4"
+"\${SUDO[@]}" mkfs.vfat -F 32 -n IA-ESP "$P2"
+"\${SUDO[@]}" mkfs.ext4 -F -L IA-ROOT "$P3"
+"\${SUDO[@]}" mkfs.ext4 -F -L IA-PAYLOAD "$P4"
 "\${SUDO[@]}" mkdir -p "$MNT"
-"\${SUDO[@]}" mount "\${LOOP}p3" "$MNT"
+"\${SUDO[@]}" mount "$P3" "$MNT"
 "\${SUDO[@]}" mkdir -p "$MNT/boot/efi" "$MNT/opt/ia" "$MNT/boot/grub"
 "\${SUDO[@]}" cp -a "$ROOTFS"/. "$MNT"/
 ESP_MOUNTED=0
-if "\${SUDO[@]}" mount "\${LOOP}p2" "$MNT/boot/efi"; then
+if "\${SUDO[@]}" mount "$P2" "$MNT/boot/efi"; then
   ESP_MOUNTED=1
 else
   echo "ia usb: this kernel cannot mount vfat. The EFI partition is written with mtools." >&2
@@ -361,12 +389,12 @@ menuentry "Intelligence Armory" {
   initrd $irel
 }
 EOF
-"\${SUDO[@]}" mount "\${LOOP}p4" "$MNT/opt/ia"
+"\${SUDO[@]}" mount "$P4" "$MNT/opt/ia"
 "\${SUDO[@]}" cp -a "$PAYLOAD"/. "$MNT/opt/ia"/
 "\${SUDO[@]}" mount --bind /dev "$MNT/dev"
 "\${SUDO[@]}" mount --bind /proc "$MNT/proc"
 "\${SUDO[@]}" mount --bind /sys "$MNT/sys"
-"\${SUDO[@]}" chroot "$MNT" grub-install --target=i386-pc --boot-directory=/boot "$LOOP"
+"\${SUDO[@]}" chroot "$MNT" grub-install --target=i386-pc --boot-directory=/boot --modules="biosdisk part_gpt ext2" "$LOOP"
 if [ "$ESP_MOUNTED" = 1 ]; then
   if ! "\${SUDO[@]}" chroot "$MNT" grub-install --target=x86_64-efi --efi-directory=/boot/efi --boot-directory=/boot --removable --no-nvram; then
     echo "ia usb: EFI grub-install failed. The image still boots from BIOS." >&2
@@ -381,6 +409,9 @@ sync
 "\${SUDO[@]}" umount "$MNT/opt/ia"
 if [ "$ESP_MOUNTED" = 1 ]; then "\${SUDO[@]}" umount "$MNT/boot/efi"; fi
 "\${SUDO[@]}" umount "$MNT"
+if [ "\${#EXTRA_LOOPS[@]}" -gt 0 ]; then
+  for extra in "\${EXTRA_LOOPS[@]}"; do "\${SUDO[@]}" losetup -d "$extra"; done
+fi
 "\${SUDO[@]}" losetup -d "$LOOP"
 LOOP=
 echo "ia usb: writing the EFI system partition with mtools" >&2
@@ -419,23 +450,47 @@ if [ "$(id -u)" -ne 0 ]; then SUDO=(sudo); fi
 LOOP=$("\${SUDO[@]}" losetup -Pf --show "$IMG")
 "\${SUDO[@]}" partprobe "$LOOP" || true
 sleep 0.3
+EXTRA_LOOPS=()
+part_dev() {
+  local n="$1" dest="$2" node line start end size bound
+  node="\${LOOP}p\${n}"
+  if [ -b "$node" ]; then
+    printf -v "$dest" '%s' "$node"
+    return
+  fi
+  line=$(parted -m -s "$IMG" unit B print | awk -F: -v n="$n" '$1 == n { print; exit }')
+  if [ -z "$line" ]; then
+    echo "ia usb: partition $n is not in $IMG" >&2
+    exit 1
+  fi
+  start=$(printf '%s' "$line" | awk -F: '{ gsub(/B/, "", $2); print $2 }')
+  end=$(printf '%s' "$line" | awk -F: '{ gsub(/B/, "", $3); print $3 }')
+  size=$((end - start + 1))
+  bound=$("\${SUDO[@]}" losetup -f --show -o "$start" --sizelimit "$size" "$IMG")
+  EXTRA_LOOPS+=("$bound")
+  echo "ia usb: $node did not appear. Using $bound at offset $start." >&2
+  printf -v "$dest" '%s' "$bound"
+}
 MNT=$(mktemp -d)
 cleanup() {
   "\${SUDO[@]}" umount "$MNT" 2>/dev/null || true
+  if [ "\${#EXTRA_LOOPS[@]}" -gt 0 ]; then
+    local extra
+    for extra in "\${EXTRA_LOOPS[@]}"; do "\${SUDO[@]}" losetup -d "$extra" 2>/dev/null || true; done
+  fi
   if [ -n "\${LOOP:-}" ]; then "\${SUDO[@]}" losetup -d "$LOOP" 2>/dev/null || true; fi
   rmdir "$MNT" 2>/dev/null || true
 }
 trap cleanup EXIT
-part="\${LOOP}p\${PART}"
-if [ ! -b "$part" ]; then
-  echo "ia usb: $part did not appear. The kernel did not publish partition devices." >&2
-  exit 1
-fi
+part_dev "$PART" part
 "\${SUDO[@]}" mkfs.ext4 -F -L IA-PAYLOAD "$part"
 "\${SUDO[@]}" mount "$part" "$MNT"
 "\${SUDO[@]}" cp -a "$PAYLOAD"/. "$MNT"/
 sync
 "\${SUDO[@]}" umount "$MNT"
+if [ "\${#EXTRA_LOOPS[@]}" -gt 0 ]; then
+  for extra in "\${EXTRA_LOOPS[@]}"; do "\${SUDO[@]}" losetup -d "$extra"; done
+fi
 "\${SUDO[@]}" losetup -d "$LOOP"
 LOOP=
 trap - EXIT

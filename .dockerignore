@@ -1,0 +1,21 @@
+# Host installs and build output. The image runs its own pnpm install.
+.git
+**/.git
+node_modules
+**/node_modules
+dist
+**/dist
+**/.svelte-kit
+apps/web/build
+
+# Armory data. Models and images stay on the mounted armory, not in the image.
+.ia-dev
+weights
+knowledge
+runtimes
+usb
+**/*.img
+**/*.iso
+**/*.gguf
+**/*.zim
+**/*.pmtiles

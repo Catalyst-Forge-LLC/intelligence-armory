@@ -923,29 +923,32 @@ export function hostBuildHint(input: HostBuildHintInput): string | null {
     const armory = forwardSlashes(input.armoryRoot);
     const dockerfile = `${repo}/scripts/usb-builder.Dockerfile`;
     lines.push("");
+    lines.push("The image installs this repo on Node 22. It does not use the checkout's node_modules or dist.");
     lines.push("The container is privileged because the disk image is assembled with mounts and grub-install.");
     lines.push(`docker build -t ia-usb -f ${quote(dockerfile)} ${quote(repo)}`);
-    lines.push(dockerRun(input, armory, repo));
+    lines.push(dockerRun(input, armory));
   }
 
   if (windows) {
-    const repoWsl = wslPath(input.repoDir) ?? forwardSlashes(input.repoDir);
     const armoryWsl = wslPath(input.armoryRoot) ?? forwardSlashes(input.armoryRoot);
     lines.push("");
+    lines.push("Clone the repo into the WSL home directory and install it there. A checkout under /mnt keeps Windows node_modules, and those links do not work in WSL. The armory can stay on /mnt.");
     lines.push("wsl");
-    lines.push(`cd ${quote(repoWsl)}`);
+    lines.push("git clone https://github.com/Catalyst-Forge-LLC/intelligence-armory.git ~/intelligence-armory");
+    lines.push("cd ~/intelligence-armory");
+    lines.push("corepack enable");
+    lines.push("pnpm install");
     lines.push(`sudo apt install ${packages.join(" ")}`);
     lines.push(`pnpm ia usb build --root ${quote(armoryWsl)}`);
   }
   return lines.join("\n");
 }
 
-function dockerRun(input: HostBuildHintInput, armory: string, repo: string): string {
+function dockerRun(input: HostBuildHintInput, armory: string): string {
   const gitBash = input.platform === "win32" && Boolean(input.msystem);
   const powershell = input.platform === "win32" && !input.msystem;
   const armoryVol = powershell ? `-v ${quote(`${armory}:/armory`)}` : `-v ${quote(armory)}:/armory`;
-  const repoVol = powershell ? `-v ${quote(`${repo}:/src`)}` : `-v ${quote(repo)}:/src`;
-  const command = `docker run --privileged --rm ${armoryVol} ${repoVol} -w /src ia-usb node packages/cli/dist/main.js usb build --root /armory`;
+  const command = `docker run --privileged --rm ${armoryVol} ia-usb usb build --root /armory`;
   return gitBash ? `MSYS_NO_PATHCONV=1 ${command}` : command;
 }
 

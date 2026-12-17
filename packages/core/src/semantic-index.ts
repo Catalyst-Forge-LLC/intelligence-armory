@@ -2,8 +2,8 @@ import { createHash } from "node:crypto";
 import { mkdir, open, readdir, stat } from "node:fs/promises";
 import path from "node:path";
 import zlib from "node:zlib";
-import { DatabaseSync } from "node:sqlite";
-import * as sqliteVec from "sqlite-vec";
+import type { DatabaseSync } from "node:sqlite";
+import { importNodeSqlite } from "./node-sqlite.js";
 import { findPack, openPacks, packRelativeDir } from "./packs.js";
 import { listRuns, planRun, startTrackedRun } from "./run.js";
 import type { PackItem } from "./types.js";
@@ -715,6 +715,8 @@ function databasePath(root: string): string {
 
 async function openDatabase(root: string): Promise<DatabaseSync> {
   await mkdir(path.dirname(databasePath(root)), { recursive: true });
+  const { DatabaseSync } = await importNodeSqlite();
+  const sqliteVec = await import("sqlite-vec");
   const db = new DatabaseSync(databasePath(root), { allowExtension: true });
   sqliteVec.load(db);
   db.exec(`

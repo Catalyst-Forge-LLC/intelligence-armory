@@ -43,19 +43,16 @@ BIOS grub is `grub-install --target=i386-pc`. The EFI partition is a FAT image w
 
 ## Windows and macOS
 
-`ia usb plan` works anywhere Node runs. `ia usb build` needs debootstrap, parted, xorriso, and squashfs-tools, which are Linux tools. On Windows or macOS, run the build in WSL or in Docker:
+`ia usb plan` works anywhere Node runs. `ia usb build` needs Linux tools. On Windows or macOS, build the image in Docker. The image is Node 22 and installs this repo itself. Mount only the armory. Do not mount the host checkout: Windows `node_modules` are junctions the container cannot follow, and Node 20 has no `node:sqlite`.
 
-```bash
+```text
 docker build -t ia-usb -f scripts/usb-builder.Dockerfile .
-docker run --privileged --rm \
-  -v "$ARMORY":/armory \
-  -v "$PWD":/src \
-  -w /src \
-  ia-usb \
-  node packages/cli/dist/main.js usb build --root /armory
+docker run --privileged --rm -v "$ARMORY":/armory ia-usb usb build --root /armory
 ```
 
-The container is privileged because the image is assembled with loop mounts and `grub-install`. rsync, used by some knowledge packs and not by this image build, is also absent from Windows. WSL can run it.
+Under Git Bash, prefix the run line with `MSYS_NO_PATHCONV=1`. The container is privileged because the disk image is assembled with mounts and grub-install.
+
+In WSL, clone the repo into `~/intelligence-armory` and run `pnpm install` there. A checkout under `/mnt` keeps Windows `node_modules`, and those links do not work in WSL. The armory directory can stay on `/mnt`. rsync, used by some knowledge packs and not by this image build, is also absent from Windows. WSL can run it.
 
 ## What was verified
 
