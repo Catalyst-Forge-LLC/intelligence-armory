@@ -1,27 +1,70 @@
 ---
 title: "Models, books, and maps."
-description: "A local archive of models, the programs that run them, and a reference library with maps. You choose where it lives. The plan keeps what fits."
+description: "A free, open-source local app for an offline AI and reference archive: models, the programs that run them, Wikipedia, books, and maps. Windows, macOS, and Linux."
 order: 1
 ---
 
-<section class="value-hero" aria-label="Intelligence Armory overview"><div class="value-intro"><p class="value-kind">On this computer</p><h1 class="hero-phrased"><span class="hero-phrase">Models, books, and maps.</span> <span class="hero-phrase">Yours when the network is not.</span></h1><p class="value-lede">Intelligence Armory is a local archive of models, the programs that run them, and a reference library with maps. You choose where it lives. The plan keeps what fits.</p><div class="cta-row"><a class="cta cta-primary" href="/docs/getting-started">Start here</a><a class="cta cta-secondary" href="/docs/models">Choose the models</a></div><p class="value-limit">The app shows the archive. Chat stays in the program you point at a stored model. A download starts only after you confirm it.</p></div><!-- hero-logo:start -->
+<section class="value-hero" aria-label="Intelligence Armory overview"><div class="value-intro"><p class="value-kind">On this computer</p><h1 class="hero-phrased"><span class="hero-phrase">Models, books, and maps.</span> <span class="hero-phrase">Yours when the network is not.</span></h1><p class="value-lede">Intelligence Armory is a free, open-source local app for building a self-contained offline AI and reference archive. It keeps local AI models, the programs that run them, Wikipedia, books, and offline maps on a drive you choose, from a 32 GB bootable USB stick to an 8 TB disk. It runs on Windows, macOS, and Linux.</p><div class="cta-row"><a class="cta cta-primary" href="/docs/getting-started">Start here</a><a class="cta cta-secondary" href="/docs/models">Choose the models</a></div><p class="value-limit">The app shows the archive. Chat stays in the program you point at a stored model. A download starts only after you confirm it.</p></div><!-- hero-logo:start -->
 <figure class="value-proof hero-mark"><img src="/logo.png?v=428bbdb2" alt="" width="320" height="320" /></figure>
 <!-- hero-logo:end --></section>
 
-## What you can answer
+<section class="who-block" aria-labelledby="who-heading">
+<h2 id="who-heading">Who it is for</h2>
+<p>You get a local archive you can size to the machine, download only after you approve the list, check with checksums, and use with the network off. Search returns a passage and the source to quote. A stored model runs in the local chat or agent client you already use.</p>
+<p>It is for developers, homelabbers, travelers, and anyone who wants working AI and human reference knowledge that still runs when the internet, a cloud service, or a download site is gone.</p>
+</section>
 
-- **What is already here.** Read the models already on this computer. The scan leaves every file where it is.
-- **What to keep.** Name the computer and the disk. The plan keeps what fits.
-- **Whether the files are whole.** Compare them with the record made when they arrived.
-- **Whether you can still run them.** The programs sit next to the files. A missing website does not stop you.
+## How it works
+
+<ol class="loop-path">
+  <li>
+    <div class="loop-body">
+      <strong>Size to your hardware and drive.</strong>
+      <p>Pick your computer and disk, from a 32 GB bootable stick to an 8 TB archive. Intelligence Armory builds a storage plan so books never crowd out your AI models.</p>
+    </div>
+  </li>
+  <li>
+    <div class="loop-body">
+      <strong>Download and verify only what you approve.</strong>
+      <p>Pull local AI models, the programs that run them, Wikipedia, manuals, and offline maps. The programs stay in the archive, so a vanished download site does not strand the files. Checksum verification catches corruption.</p>
+    </div>
+  </li>
+  <li>
+    <div class="loop-body">
+      <strong>Use it offline anywhere.</strong>
+      <p>Search the reference archive with source citations. Connect it to a local chat or agent client such as Ollama, LM Studio, or any OpenAI-compatible or MCP tool. Or build a bootable USB stick.</p>
+    </div>
+  </li>
+</ol>
 
 ## Start here
 
 <ol class="start-path">
-  <li><strong>Install the tools.</strong> Node.js 22.13 or newer, and pnpm 10.</li>
-  <li><strong>Copy the repository, then open the app.</strong> <code>pnpm install</code>, then <code>pnpm dev</code>.</li>
-  <li><strong>Choose where the archive lives.</strong> The first run can use a default location. Name a drive when you are ready to keep the files.</li>
-  <li><strong>Plan, then download.</strong> Planner writes the list. Queue starts the download after you confirm.</li>
+  <li>
+    <div class="start-body">
+      <strong>Install the tools.</strong>
+      <p>Node.js 22.13 or newer, and pnpm 10. Git is required to copy the repository.</p>
+    </div>
+  </li>
+  <li>
+    <div class="start-body">
+      <strong>Copy the repository, then open the app.</strong>
+      <pre class="start-cmd"><code>pnpm install
+pnpm dev</code></pre>
+    </div>
+  </li>
+  <li>
+    <div class="start-body">
+      <strong>Choose where the archive lives.</strong>
+      <p>The first run can use a default location. Name a drive when you are ready to keep the files.</p>
+    </div>
+  </li>
+  <li>
+    <div class="start-body">
+      <strong>Plan, then download.</strong>
+      <p>Planner writes the list. Queue starts the download after you confirm.</p>
+    </div>
+  </li>
 </ol>
 
 <div class="cta-row">
@@ -33,10 +76,15 @@ order: 1
 
 The library is four rungs. Each one is a list of books and maps, separate from the model plan, so a large encyclopedia does not push a model off the disk.
 
-- **Pocket, about 36 GB.** Short Wikipedia, travel and emergency pages, medical reference, repair and low-tech manuals, programming docs, and a zoomed-out world map. This is the bag you copy onto a small drive.
+- **Pocket, about 36 GB.** Short Wikipedia, travel and emergency pages, medical reference, repair and low-tech manuals, programming docs, and a zoomed-out world map. This is the smallest full library.
 - **Practical, about 454 GB.** Full English Wikipedia as text, the other Wikimedia sets, Stack Exchange, a Gutenberg selection, language and Linux source, a closer world map, and a place index with streets and house numbers. Street maps for home and for places you travel are added on top. They are not in the 454 GB.
 - **Deep, about 1.6 TB.** Wikipedia with images, Gutenberg in full, Survivor Library, the full world map, and larger text and code collections.
 - **Archive, about 4.4 TB.** The largest educational text sample, the main Gutenberg collection, further research text, the OpenStreetMap planet file, and TED talks. Archive plus the large-computer model plan (about 1.8 TB, original weights kept, 5 TB model budget) fits an 8 TB drive.
+
+<section class="carry-note" aria-labelledby="carry-sizes-heading">
+<h3 id="carry-sizes-heading">Stick, Bag, and Pocket are different sizes</h3>
+<p><strong>Pocket</strong> is a library size: about 36 GB of books, manuals, and a zoomed-out world map. <strong>Stick</strong> is a bootable USB. A 32 GB Stick holds the operating system, a compact emergency subset of models and Pocket packs, and space left free. The full Pocket library is larger than the space left after that reserve, so the 32 GB Stick carries the emergency subset. A 64 GB Stick has room for the Pocket library, the program that runs a model, and one small model. <strong>Bag</strong> copies a compact selection onto a drive or directory you name. A Bag is the file copy. Build a Stick from a Bag when you need a bootable disk.</p>
+</section>
 
 <div class="cta-row">
   <a class="cta cta-secondary" href="/docs/packs">The library</a>
@@ -45,19 +93,19 @@ The library is four rungs. Each one is a list of books and maps, separate from t
 
 ## How you use it
 
-Search returns a passage, the pack, and the license, so you can quote the source. The app shows what you have, the plan, and the download list. A download starts after you confirm. Files stay where they are until you ask for them.
+Search returns a passage, the pack, and the license, so you can quote the source. Connect lists the local servers this archive can call and the MCP settings an assistant on this computer can use. A download starts after you confirm. Files stay where they are until you ask for them.
 
 ## The screens
 
 <div class="shot-grid">
-<figure class="shot shot-lead"><img src="/screenshots/home.webp" alt="Inventory screen" /><figcaption>Inventory. What is already on this computer.</figcaption></figure>
-<figure class="shot"><img src="/screenshots/planner.webp" alt="Planner screen" /><figcaption>Planner. Choose what fits the computer.</figcaption></figure>
-<figure class="shot"><img src="/screenshots/maps.webp" alt="Maps screen with Monaco saved" /><figcaption>Maps. A home region is saved. The tiles are not downloaded yet.</figcaption></figure>
-<figure class="shot"><img src="/screenshots/search.webp" alt="Search screen" /><figcaption>Search. A query with nothing on disk yet returns no passage.</figcaption></figure>
-<figure class="shot"><img src="/screenshots/usb-plan.webp" alt="Stick plan screen" /><figcaption>Stick. The plan for a 32 GB drive, with space left free.</figcaption></figure>
-<figure class="shot"><img src="/screenshots/bag.webp" alt="Bag screen" /><figcaption>Bag. The same small selection, copied into a destination you name.</figcaption></figure>
-<figure class="shot"><img src="/screenshots/updates.webp" alt="Updates and licenses on Inventory" /><figcaption>Inventory. Licenses for this stick, read from the catalog.</figcaption></figure>
-<figure class="shot"><img src="/screenshots/connect.webp" alt="Connect screen" /><figcaption>Connect. Servers this archive can call, and the block an assistant on this computer can use.</figcaption></figure>
+<figure class="shot shot-lead"><img src="/screenshots/home.webp" alt="Inventory screen listing models and books already on this computer" /><figcaption>Inventory. See which models and books are already on this computer before you download anything.</figcaption></figure>
+<figure class="shot"><img src="/screenshots/planner.webp" alt="Planner screen sizing models and the library to this computer and disk" /><figcaption>Planner. Size the model plan and the library to this computer and this disk, so books never crowd out the models.</figcaption></figure>
+<figure class="shot"><img src="/screenshots/maps.webp" alt="Maps screen for saving a home region and downloading an offline street map" /><figcaption>Maps. Save a home region and download its offline street map, so you can find a place when no tile service answers.</figcaption></figure>
+<figure class="shot"><img src="/screenshots/search.webp" alt="Search screen for looking up a passage in the local reference archive" /><figcaption>Search. Look up a passage in the books on this drive. Each result names the pack, the license, and the source you can quote.</figcaption></figure>
+<figure class="shot"><img src="/screenshots/usb-plan.webp" alt="Stick plan for a bootable 32 GB drive" /><figcaption>Stick. Plan a bootable 32 GB drive: the operating system, compact models, a subset of Pocket packs, and space left free.</figcaption></figure>
+<figure class="shot"><img src="/screenshots/bag.webp" alt="Bag screen for copying a compact selection onto a named drive" /><figcaption>Bag. Copy that same compact selection onto a drive you name. A Bag is the file copy of that selection.</figcaption></figure>
+<figure class="shot"><img src="/screenshots/updates.webp" alt="License and freshness checks for files in the archive" /><figcaption>Licenses. Read the catalog licenses for a planned selection, and check whether a newer snapshot exists.</figcaption></figure>
+<figure class="shot"><img src="/screenshots/connect.webp" alt="Connect screen with local endpoints and MCP settings" /><figcaption>Connect. Point Ollama, LM Studio, or another local chat or agent client at this archive, including MCP.</figcaption></figure>
 </div>
 
 <div class="cta-row">

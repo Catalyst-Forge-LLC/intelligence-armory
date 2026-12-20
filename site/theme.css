@@ -306,20 +306,57 @@ a.site-title[data-lockup] .site-brand-copy {
 	font-family: var(--font-sans);
 }
 
+.who-block {
+	margin: 0 0 0.25rem;
+	padding: 1.15rem 1.25rem 1.2rem;
+	background:
+		linear-gradient(180deg, rgba(224, 185, 135, 0.05), transparent 48%),
+		var(--surface);
+	border: 1px solid var(--rule);
+	border-radius: var(--radius);
+}
+
+.who-block h2 {
+	margin: 0 0 0.7rem;
+	font-size: 1.4rem;
+	line-height: 1.3;
+	letter-spacing: -0.03em;
+	color: var(--ink);
+}
+
+.who-block p {
+	margin: 0;
+	max-width: 68ch;
+	color: var(--ink);
+}
+
+.who-block p + p {
+	margin-top: 0.7rem;
+	color: var(--ink-soft);
+}
+
+.loop-path,
 .start-path {
 	list-style: none;
 	margin: 0.25rem 0 0;
 	padding: 0;
 	display: grid;
 	gap: 0.7rem;
+}
+
+.loop-path {
+	counter-reset: loop-step;
+}
+
+.start-path {
 	counter-reset: start-step;
 }
 
+.loop-path li,
 .start-path li {
-	counter-increment: start-step;
 	display: grid;
-	grid-template-columns: 2.1rem minmax(0, 1fr);
-	gap: 0.85rem;
+	grid-template-columns: 2.25rem minmax(0, 1fr);
+	column-gap: 0.9rem;
 	align-items: start;
 	background: var(--surface);
 	border: 1px solid var(--rule);
@@ -327,13 +364,23 @@ a.site-title[data-lockup] .site-brand-copy {
 	padding: 0.95rem 1.05rem;
 }
 
+.loop-path li {
+	counter-increment: loop-step;
+}
+
+.start-path li {
+	counter-increment: start-step;
+}
+
+.loop-path li::before,
 .start-path li::before {
-	content: counter(start-step);
+	grid-column: 1;
+	grid-row: 1;
 	display: inline-flex;
 	align-items: center;
 	justify-content: center;
-	width: 2.1rem;
-	height: 2.1rem;
+	width: 2.25rem;
+	height: 2.25rem;
 	border-radius: 999px;
 	border: 1px solid var(--rule-strong);
 	background: var(--sink);
@@ -341,6 +388,71 @@ a.site-title[data-lockup] .site-brand-copy {
 	font-family: var(--font-mono);
 	font-size: 0.82rem;
 	font-weight: 650;
+}
+
+.loop-path li::before {
+	content: counter(loop-step);
+}
+
+.start-path li::before {
+	content: counter(start-step);
+}
+
+.loop-body,
+.start-body {
+	grid-column: 2;
+	min-width: 0;
+}
+
+.loop-body strong,
+.start-body strong {
+	display: block;
+	color: var(--ink);
+	font-weight: 650;
+}
+
+.loop-body p,
+.start-body p {
+	margin: 0.4rem 0 0;
+	color: var(--ink-soft);
+	max-width: none;
+}
+
+.start-cmd {
+	margin: 0.7rem 0 0;
+	width: 100%;
+	max-width: 100%;
+	box-sizing: border-box;
+}
+
+.prose .start-cmd code,
+.prose pre code {
+	white-space: pre;
+}
+
+.carry-note {
+	margin: 1.15rem 0 0;
+	padding: 1.05rem 1.15rem;
+	background: var(--surface);
+	border: 1px solid var(--rule);
+	border-radius: var(--radius);
+}
+
+.carry-note h3 {
+	margin: 0 0 0.55rem;
+	font-size: 1.05rem;
+	letter-spacing: -0.02em;
+	color: var(--ink);
+}
+
+.carry-note p {
+	margin: 0;
+	color: var(--ink-soft);
+	max-width: none;
+}
+
+.carry-note strong {
+	color: var(--ink);
 }
 
 .cta-row {
@@ -619,9 +731,22 @@ pre {
 		grid-template-columns: 1fr;
 	}
 
+	.loop-path li,
 	.start-path li {
-		grid-template-columns: 1.85rem minmax(0, 1fr);
+		grid-template-columns: 1.9rem minmax(0, 1fr);
+		column-gap: 0.7rem;
 		padding: 0.85rem 0.9rem;
+	}
+
+	.loop-path li::before,
+	.start-path li::before {
+		width: 1.9rem;
+		height: 1.9rem;
+	}
+
+	.who-block,
+	.carry-note {
+		padding: 1rem 0.95rem;
 	}
 }
 
@@ -660,7 +785,7 @@ main.wrap > .home-with-rail:has(.value-hero) { display: block !important; }
 	color: var(--accent);
 }
 .home-page .value-hero .value-lede {
-	max-width: 48ch;
+	max-width: 58ch;
 	margin: 0;
 	font-size: 1.08rem;
 	line-height: 1.6;
@@ -706,8 +831,12 @@ main.wrap > .home-with-rail:has(.value-hero) { display: block !important; }
 .home-page .value-proof p { margin: 0.5rem 0; color: var(--ink); line-height: 1.55; }
 .home-page .prose:has(.value-hero) > :is(p, ul, ol, blockquote) { max-width: 68ch; }
 .home-page .prose:has(.value-hero) > .start-path,
+.home-page .prose:has(.value-hero) > .loop-path,
+.home-page .prose:has(.value-hero) > .who-block,
+.home-page .prose:has(.value-hero) > .carry-note,
 .home-page .prose:has(.value-hero) > .shot-grid,
 .home-page .prose:has(.value-hero) > .cta-row { max-width: none; }
+.home-page .prose:has(.value-hero) > .who-block h2 { margin-top: 0; }
 .home-page .prose:has(.value-hero) > h2 {
 	font-size: 1.4rem;
 	line-height: 1.3;
