@@ -269,8 +269,8 @@ describe("usb live scripts", () => {
 
 describe("host build hint", () => {
   const missing = ["debootstrap", "parted", "mkfs.vfat", "mcopy", "mmd", "grub-mkstandalone"];
-  const armory = "S:\\IntelligenceArmory";
-  const repo = "S:\\src\\intelligence-armory";
+  const armory = "D:\\IntelligenceArmory";
+  const repo = "D:\\src\\intelligence-armory";
   const apt = `sudo apt install ${usbHostPackages("debian-live").join(" ")}`;
 
   function linesOf(text: string): string[] {
@@ -299,8 +299,8 @@ describe("host build hint", () => {
     assert.match(hint, new RegExp(`A debian-live image needs these Debian packages: ${packages}\\.`));
     const lines = linesOf(hint);
     assert.ok(lines.includes("The container is privileged because the disk image is assembled with mounts and grub-install."));
-    assert.ok(lines.includes(`docker build -t ia-usb -f "S:/src/intelligence-armory/scripts/usb-builder.Dockerfile" "S:/src/intelligence-armory"`));
-    assert.ok(lines.includes(`MSYS_NO_PATHCONV=1 docker run --privileged --rm -v "S:/IntelligenceArmory":/armory ia-usb usb build --root /armory`));
+    assert.ok(lines.includes(`docker build -t ia-usb -f "D:/src/intelligence-armory/scripts/usb-builder.Dockerfile" "D:/src/intelligence-armory"`));
+    assert.ok(lines.includes(`MSYS_NO_PATHCONV=1 docker run --privileged --rm -v "D:/IntelligenceArmory":/armory ia-usb usb build --root /armory`));
     assert.equal(hint.includes("packages/cli/dist"), false);
     assert.equal(hint.includes("\":/src"), false);
     assert.equal(hint.includes("-w /src"), false);
@@ -309,9 +309,9 @@ describe("host build hint", () => {
     assert.ok(lines.includes("cd ~/intelligence-armory"));
     assert.ok(lines.includes("corepack enable"));
     assert.ok(lines.includes("pnpm install"));
-    assert.equal(hint.includes("/mnt/s/src"), false);
+    assert.equal(hint.includes("/mnt/d/src"), false);
     assert.ok(lines.includes(apt));
-    assert.ok(lines.includes(`pnpm ia usb build --root "/mnt/s/IntelligenceArmory"`));
+    assert.ok(lines.includes(`pnpm ia usb build --root "/mnt/d/IntelligenceArmory"`));
     for (const line of lines) {
       if (/^(docker |MSYS_NO_PATHCONV=1 |wsl$|git clone |cd |corepack |sudo apt |pnpm )/.test(line)) {
         assert.equal(line, line.trim());
@@ -329,8 +329,8 @@ describe("host build hint", () => {
       repoDir: repo,
     }) ?? "";
     assert.equal(hint.includes("MSYS_NO_PATHCONV"), false);
-    assert.ok(hint.split("\n").includes(`docker run --privileged --rm -v "S:/IntelligenceArmory:/armory" ia-usb usb build --root /armory`));
-    assert.match(hint, /pnpm ia usb build --root "\/mnt\/s\/IntelligenceArmory"/);
+    assert.ok(hint.split("\n").includes(`docker run --privileged --rm -v "D:/IntelligenceArmory:/armory" ia-usb usb build --root /armory`));
+    assert.match(hint, /pnpm ia usb build --root "\/mnt\/d\/IntelligenceArmory"/);
   });
 
   it("keeps a macOS hint on one docker line and skips WSL", () => {

@@ -87,30 +87,30 @@ describe("runtime selection", () => {
     assert.ok(scoreRuntimeBinary(mac, "llama.cpp", "linux", "x64") < 0);
     assert.equal(scoreRuntimeBinary("runtimes/bin/ollama/OllamaSetup.exe", "ollama", "win32", "x64"), -100);
 
-    const binary = path.win32.join("S:/IntelligenceArmory", "runtimes", "bin", "llama.cpp", "win", "llama-server.exe");
-    const model = path.win32.join("S:/IntelligenceArmory", "weights", "hf", "unsloth", "Qwen4-35B-A3B-GGUF", "UD-Q4_K_XL", "model.gguf");
+    const binary = path.win32.join("D:/IntelligenceArmory", "runtimes", "bin", "llama.cpp", "win", "llama-server.exe");
+    const model = path.win32.join("D:/IntelligenceArmory", "weights", "hf", "unsloth", "Qwen4-35B-A3B-GGUF", "UD-Q4_K_XL", "model.gguf");
     assert.deepEqual(llamaServerArgv(binary, model, 8080, "qwen4"), [
-      "S:\\IntelligenceArmory\\runtimes\\bin\\llama.cpp\\win\\llama-server.exe",
+      "D:\\IntelligenceArmory\\runtimes\\bin\\llama.cpp\\win\\llama-server.exe",
       "--host",
       "127.0.0.1",
       "--port",
       "8080",
       "-m",
-      "S:\\IntelligenceArmory\\weights\\hf\\unsloth\\Qwen4-35B-A3B-GGUF\\UD-Q4_K_XL\\model.gguf",
+      "D:\\IntelligenceArmory\\weights\\hf\\unsloth\\Qwen4-35B-A3B-GGUF\\UD-Q4_K_XL\\model.gguf",
       "--alias",
       "qwen4",
     ]);
-    const ollama = path.win32.join("S:/IntelligenceArmory", "runtimes", "bin", "ollama", "ollama.exe");
-    const models = path.win32.join("S:/IntelligenceArmory", "weights", "ollama");
+    const ollama = path.win32.join("D:/IntelligenceArmory", "runtimes", "bin", "ollama", "ollama.exe");
+    const models = path.win32.join("D:/IntelligenceArmory", "weights", "ollama");
     assert.deepEqual(ollamaServeArgv(ollama), [ollama, "serve"]);
     assert.deepEqual(ollamaServeEnv(models, 11435), {
       OLLAMA_HOST: "127.0.0.1:11435",
-      OLLAMA_MODELS: "S:\\IntelligenceArmory\\weights\\ollama",
+      OLLAMA_MODELS: "D:\\IntelligenceArmory\\weights\\ollama",
     });
     const command = formatRunCommand(ollamaServeArgv(ollama), ollamaServeEnv(models, 11435), "win32");
     assert.match(command, /\$env:OLLAMA_HOST = '127\.0\.0\.1:11435'/);
-    assert.match(command, /\$env:OLLAMA_MODELS = 'S:\\IntelligenceArmory\\weights\\ollama'/);
-    assert.match(command, /& 'S:\\IntelligenceArmory\\runtimes\\bin\\ollama\\ollama\.exe' 'serve'/);
+    assert.match(command, /\$env:OLLAMA_MODELS = 'D:\\IntelligenceArmory\\weights\\ollama'/);
+    assert.match(command, /& 'D:\\IntelligenceArmory\\runtimes\\bin\\ollama\\ollama\.exe' 'serve'/);
   });
 
   it("prefers the weight GGUF over mmproj", () => {
@@ -122,13 +122,13 @@ describe("runtime selection", () => {
   });
 
   it("parses an oMLX URL the way ollanet stores an openai host", () => {
-    const parsed = parseEndpointUrl("http://sams-macbook-pro:8000/v1", { kind: "omlx" });
-    assert.equal(parsed.url, "http://sams-macbook-pro:8000/v1");
-    assert.equal(parsed.host, "sams-macbook-pro");
+    const parsed = parseEndpointUrl("http://workstation.local:8000/v1", { kind: "omlx" });
+    assert.equal(parsed.url, "http://workstation.local:8000/v1");
+    assert.equal(parsed.host, "workstation.local");
     assert.equal(parsed.port, 8000);
     assert.equal(parsed.backend, "openai");
     assert.equal(parsed.kind, "omlx");
-    assert.throws(() => parseEndpointUrl("http://sams-macbook-pro:8000/v1", { backend: "omlx" }), /openai backend/);
+    assert.throws(() => parseEndpointUrl("http://workstation.local:8000/v1", { backend: "omlx" }), /openai backend/);
     assert.equal(parseEndpointUrl("http://127.0.0.1:11435").backend, "ollama");
   });
 });
@@ -239,24 +239,24 @@ describe("ia run", () => {
       await assert.rejects(startRun(root, { catalogId: GGUF, port, readyTimeoutMs: 1_000 }), /already running/);
 
       await addEndpoint(root, {
-        name: "sam-macbook",
-        url: "http://sams-macbook-pro:8000/v1",
+        name: "workstation",
+        url: "http://workstation.local:8000/v1",
         model: "qwen4",
         kind: "omlx",
       });
       const listed = await listEndpoints(root);
       const local = listed.endpoints.find((endpoint) => endpoint.source === "run");
-      const remote = listed.endpoints.find((endpoint) => endpoint.name === "sam-macbook");
+      const remote = listed.endpoints.find((endpoint) => endpoint.name === "workstation");
       assert.ok(local);
       assert.equal(local?.url, `http://127.0.0.1:${port}/v1`);
       assert.equal(local?.backend, "openai");
       assert.equal(local?.kind, "llama-server");
       assert.equal(remote?.backend, "openai");
       assert.equal(remote?.kind, "omlx");
-      assert.equal(remote?.host, "sams-macbook-pro");
-      assert.deepEqual(listed.ollanet.aliases.qwen4, { machine: "sam-macbook", model: "qwen4" });
+      assert.equal(remote?.host, "workstation.local");
+      assert.deepEqual(listed.ollanet.aliases.qwen4, { machine: "workstation", model: "qwen4" });
       assert.equal(listed.ollanet.aliases["local-qwen"]?.model, "local-qwen");
-      assert.equal(listed.ollanet.hosts.some((host) => host.backend === "openai" && host.port === 8000 && host.name === "sam-macbook"), true);
+      assert.equal(listed.ollanet.hosts.some((host) => host.backend === "openai" && host.port === 8000 && host.name === "workstation"), true);
       assert.match(listed.note, /ollanet does not read this file/);
 
       const stopped = await stopRuns(root, run.id);
@@ -331,23 +331,23 @@ describe("ia run", () => {
     const root = await armory();
     try {
       const added = await handleApi(root, "POST", "/api/endpoints/add", new URLSearchParams(), {
-        name: "sam-macbook",
-        url: "http://sams-macbook-pro:8000/v1",
+        name: "workstation",
+        url: "http://workstation.local:8000/v1",
         model: "qwen4",
         kind: "omlx",
       });
       assert.equal(added.status, 200);
       const body = added.body as { ollanet: { hosts: Array<{ name: string; backend: string; port: number }>; aliases: Record<string, { machine: string; model: string }> } };
-      assert.equal(body.ollanet.hosts[0]?.name, "sam-macbook");
+      assert.equal(body.ollanet.hosts[0]?.name, "workstation");
       assert.equal(body.ollanet.hosts[0]?.backend, "openai");
       assert.equal(body.ollanet.hosts[0]?.port, 8000);
-      assert.deepEqual(body.ollanet.aliases.qwen4, { machine: "sam-macbook", model: "qwen4" });
+      assert.deepEqual(body.ollanet.aliases.qwen4, { machine: "workstation", model: "qwen4" });
       await assert.rejects(
-        addEndpoint(root, { name: "sam-macbook", url: "http://sams-macbook-pro:8000/v1" }),
+        addEndpoint(root, { name: "workstation", url: "http://workstation.local:8000/v1" }),
         /already registered/,
       );
-      const removed = await removeEndpoint(root, "sam-macbook");
-      assert.equal(removed.name, "sam-macbook");
+      const removed = await removeEndpoint(root, "workstation");
+      assert.equal(removed.name, "workstation");
       const list = await handleApi(root, "GET", "/api/endpoints", new URLSearchParams(), {});
       assert.equal(list.status, 200);
       const empty = list.body as { endpoints: unknown[]; registered: unknown[] };

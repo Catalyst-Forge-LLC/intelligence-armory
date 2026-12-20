@@ -8,7 +8,7 @@ import { fileURLToPath } from "node:url";
 import { describe, it } from "node:test";
 import { describeOllamaMismatch, isCloudProxyTag, scan } from "../src/scan.js";
 
-const CSV = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../../fixtures/sam-pc-inventory.csv");
+const CSV = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../../fixtures/survey-inventory.csv");
 
 function sparse(file: string, size: number, marker?: Buffer): void {
   mkdirSync(path.dirname(file), { recursive: true });
@@ -75,12 +75,12 @@ function place(root: string, windowsPath: string): string {
 describe("ollama mismatch", () => {
   it("reports the env store and the running store separately", () => {
     const report = describeOllamaMismatch(
-      { process: "Z:\\models", user: null, machine: "Z:\\models" },
+      { process: "E:\\models", user: null, machine: "E:\\models" },
       { host: "127.0.0.1:11434", models: "C:\\Models", reachable: true },
       true,
     );
     assert.equal(report.mismatch, true);
-    assert.match(report.detail, /Z:\\models/);
+    assert.match(report.detail, /E:\\models/);
     assert.match(report.detail, /C:\\Models/);
   });
 
@@ -92,8 +92,8 @@ describe("ollama mismatch", () => {
 });
 
 describe("scanner", () => {
-  it("reproduces Sam's 155.6 GB inventory and the awkward edges", async () => {
-    const root = await mkdtemp(path.join(tmpdir(), "ia-sam-"));
+  it("reproduces the surveyed 155.6 GB inventory and the awkward edges", async () => {
+    const root = await mkdtemp(path.join(tmpdir(), "ia-survey-"));
     const locked: string[] = [];
     try {
       const rows = parseCsv(readFileSync(CSV, "utf8"));
@@ -155,7 +155,7 @@ describe("scanner", () => {
         }
         expected += size;
       }
-      const dupRepo = path.join(root, "Z", "cache", "huggingface", "hub", "models--dup--snap");
+      const dupRepo = path.join(root, "E", "cache", "huggingface", "hub", "models--dup--snap");
       const dupBlob = path.join(dupRepo, "blobs", "same");
       sparse(dupBlob, 64, Buffer.from("dup-snap"));
       for (const snap of ["one", "two"]) {
@@ -173,18 +173,18 @@ describe("scanner", () => {
         layers: [{ mediaType: "application/vnd.ollama.image.model.remote", digest: "sha256:cloudblob", size: 128, from: "https://ollama.com" }],
       }));
       sparse(path.join(active, "blobs", "sha256-cloudblob"), 128);
-      const zStore = path.join(root, "Z", "models");
-      const linkDir = path.join(zStore, ".studio_links");
+      const idleStore = path.join(root, "E", "models");
+      const linkDir = path.join(idleStore, ".studio_links");
       mkdirSync(linkDir, { recursive: true });
-      const nimbleBlob = path.join(zStore, "blobs", `sha256-${createHash("sha256").update("nimble:latest").digest("hex")}`);
+      const nimbleBlob = path.join(idleStore, "blobs", `sha256-${createHash("sha256").update("nimble:latest").digest("hex")}`);
       symlinkSync(path.relative(linkDir, nimbleBlob), path.join(linkDir, "nimble.gguf"));
 
-      const brokenRepo = path.join(root, "Z", "cache", "huggingface", "hub", "models--test--broken");
+      const brokenRepo = path.join(root, "E", "cache", "huggingface", "hub", "models--test--broken");
       const brokenSnap = path.join(brokenRepo, "snapshots", "main");
       mkdirSync(brokenSnap, { recursive: true });
       symlinkSync("../blobs/missing-blob", path.join(brokenSnap, "missing.gguf"));
 
-      const lockedDir = path.join(root, "Z", "cache", "huggingface", "hub", "models--locked--secret");
+      const lockedDir = path.join(root, "E", "cache", "huggingface", "hub", "models--locked--secret");
       mkdirSync(lockedDir, { recursive: true });
       await chmod(lockedDir, 0);
       locked.push(lockedDir);
@@ -195,7 +195,7 @@ describe("scanner", () => {
 
       const inventory = await scan({
         roots: [root],
-        ollamaEnv: { process: path.join(zStore), user: null, machine: path.join(zStore) },
+        ollamaEnv: { process: path.join(idleStore), user: null, machine: path.join(idleStore) },
         ollamaServer: { host: "127.0.0.1:11434", models: active, reachable: true },
       });
 

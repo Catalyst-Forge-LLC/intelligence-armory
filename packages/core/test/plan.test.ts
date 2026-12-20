@@ -16,7 +16,7 @@ describe("units and paths", () => {
 
   it("treats Windows Ollama paths as the same store", () => {
     assert.equal(pathsEqual("C:\\Models", "C:/Models", true), true);
-    assert.equal(pathsEqual("C:\\Models", "Z:\\models", true), false);
+    assert.equal(pathsEqual("C:\\Models", "E:\\models", true), false);
   });
 });
 

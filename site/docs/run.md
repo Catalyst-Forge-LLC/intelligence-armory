@@ -4,21 +4,21 @@ title: Run
 
 ## What
 
-Run starts a model you already stored. It listens on this computer only. You point your own program at that address.
+Run starts a model you already stored. It listens on this computer only. You point Unsloth, Ollama, Open WebUI, LM Studio, llama.cpp, or another OpenAI-compatible or MCP client at that address, and you chat with the model from that client.
 
 ## What for
 
-The model is on disk. The network is optional. You want the program from the archive, not from whatever happens to be installed today, so the same archive still starts after a download site is gone.
+The model is on disk. The network is optional. You want the program from the archive, not from whatever happens to be installed today, so the same archive still starts after a download site is gone. The archive keeps the model and the runner ready to launch, so you can start the model and chat with it from the client you already run.
 
 ## How
 
-You need the model file in the archive, and the matching program. The catalog says whether that model runs under llama.cpp or under Ollama. Those are the two programs that start a stored model.
+You need the model file in the archive, and the matching program. The catalog says whether that model runs under llama.cpp or under Ollama. Those are the two programs that start a stored model. After the server is up, Unsloth, Ollama, Open WebUI, LM Studio, llama.cpp, and other OpenAI-compatible or MCP clients can talk to it.
 
 Open **Programs**.
 
 1. Enter the catalog id of a model you already stored.
 2. Start it. The page records the address.
-3. Point your own program at that address. There is no chat box in this app.
+3. Point Unsloth, Ollama, Open WebUI, LM Studio, llama.cpp, or another OpenAI-compatible or MCP client at that address. There is no chat box in this app. Chat happens in the client you already run.
 4. Stop a run from the same page. Stop does not delete files.
 
 The Programs page also shows the check that the files still match, and any server you recorded on another machine. Registered servers stay remote. The page does not start them.
@@ -55,7 +55,7 @@ The first stops every running process. The second stops one, by run id or by cat
 **5. Record a server on another machine you already run.**
 
 ```bash
-ia endpoints add sam-macbook http://sams-macbook-pro:8000/v1 --model qwen4 --kind omlx
+ia endpoints add workstation http://workstation.local:8000/v1 --model qwen4 --kind omlx
 ia endpoints --json
 ```
 
@@ -71,6 +71,6 @@ llama.cpp runs `llama-server` from `runtimes/bin/llama.cpp`. Ollama runs from `r
 
 Before a start, the program is checked against `manifests/SHA256SUMS`. Weight files at or under 64 MB are checked again. Larger weights must already have a checksum row, and the size must match. A missing file is not downloaded. A file with no checksum, a size mismatch, or a bad hash is not verified.
 
-`ia endpoints --json` is the document `ia.endpoints/1`, with `endpoints`, `ollanet.hosts`, `ollanet.aliases`, `runs`, and `registered`. oMLX, llama-server, vLLM, and LM Studio are recorded as OpenAI-compatible. Archive Ollama is recorded as Ollama, and its URL is still the OpenAI base. Aliases are a machine name plus a model name. Names that contain a colon are skipped.
+`ia endpoints --json` is the document `ia.endpoints/1`, with `endpoints`, `ollanet.hosts`, `ollanet.aliases`, `runs`, and `registered`. oMLX, llama-server, vLLM, LM Studio, Unsloth, and Open WebUI are recorded as OpenAI-compatible when they speak that protocol. Archive Ollama is recorded as Ollama, and its URL is still the OpenAI base. Aliases are a machine name plus a model name. Names that contain a colon are skipped.
 
 GGUF in a catalog id is the model-file format llama.cpp reads.

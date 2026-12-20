@@ -39,27 +39,27 @@ describe("verify verdict", () => {
 });
 
 describe("armory path normalization", () => {
-  const root = "Z:\\IntelligenceArmory";
+  const root = "D:\\IntelligenceArmory";
 
   it("folds Windows separators, drive case, dot prefixes, and absolute paths onto one relative key", () => {
-    const disk = "Z:\\IntelligenceArmory\\runtimes\\bin\\llama.cpp\\llama-cli.exe";
+    const disk = "D:\\IntelligenceArmory\\runtimes\\bin\\llama.cpp\\llama-cli.exe";
     const forms = [
       disk,
-      "Z:/IntelligenceArmory/runtimes/bin/llama.cpp/llama-cli.exe",
-      "z:\\intelligencearmory\\runtimes\\bin\\llama.cpp\\llama-cli.exe",
-      "\\\\?\\Z:\\IntelligenceArmory\\runtimes\\bin\\llama.cpp\\llama-cli.exe",
+      "D:/IntelligenceArmory/runtimes/bin/llama.cpp/llama-cli.exe",
+      "d:\\intelligencearmory\\runtimes\\bin\\llama.cpp\\llama-cli.exe",
+      "\\\\?\\D:\\IntelligenceArmory\\runtimes\\bin\\llama.cpp\\llama-cli.exe",
       "runtimes\\bin\\llama.cpp\\llama-cli.exe",
       "./runtimes/bin/llama.cpp/llama-cli.exe",
       "runtimes/bin/llama.cpp/llama-cli.exe",
     ];
     const keys = forms.map((form) => manifestCompareKey(armoryRelative(root, form, true) ?? "", true));
     assert.equal(keys.every((key) => key === "runtimes/bin/llama.cpp/llama-cli.exe"), true);
-    assert.equal(armoryRelative("z:/IntelligenceArmory", disk, true), "runtimes/bin/llama.cpp/llama-cli.exe");
+    assert.equal(armoryRelative("d:/IntelligenceArmory", disk, true), "runtimes/bin/llama.cpp/llama-cli.exe");
   });
 
-  it("treats a mapped Z: drive and the UNC path of the same share as one tree", () => {
-    const roots = ["Z:\\IntelligenceArmory", "\\\\server\\share\\IntelligenceArmory"];
-    const fromDrive = firstArmoryRelative(roots, "Z:\\IntelligenceArmory\\runtimes\\bin\\adf\\model.bin", true);
+  it("treats a mapped D: drive and the UNC path of the same share as one tree", () => {
+    const roots = ["D:\\IntelligenceArmory", "\\\\server\\share\\IntelligenceArmory"];
+    const fromDrive = firstArmoryRelative(roots, "D:\\IntelligenceArmory\\runtimes\\bin\\adf\\model.bin", true);
     const fromUnc = firstArmoryRelative(roots, "\\\\?\\UNC\\server\\share\\IntelligenceArmory\\runtimes\\bin\\adf\\model.bin", true);
     assert.equal(fromDrive, "runtimes/bin/adf/model.bin");
     assert.equal(fromUnc, "runtimes/bin/adf/model.bin");
@@ -68,7 +68,7 @@ describe("armory path normalization", () => {
 
   it("does not accept a different drive or a parent escape", () => {
     assert.equal(armoryRelative(root, "C:\\IntelligenceArmory\\runtimes\\a.bin", true), null);
-    assert.equal(armoryRelative(root, "Z:\\Elsewhere\\runtimes\\a.bin", true), null);
+    assert.equal(armoryRelative(root, "D:\\Elsewhere\\runtimes\\a.bin", true), null);
     assert.equal(armoryRelative(root, "..\\outside.bin", true), null);
     assert.equal(armoryRelative("/armory", "/armory/weights/hf/org/model.safetensors", false), "weights/hf/org/model.safetensors");
     assert.equal(armoryRelative("/armory", "/tmp/outside.bin", false), null);

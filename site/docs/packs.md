@@ -15,7 +15,7 @@ The library is a ladder. Each rung includes the ones below it. Where a larger pa
 
 ## What for
 
-Pocket is for a plane, a car, or a stick. Practical is for work with no network: Wikipedia, textbooks, programming answers, and a closer map. Deep is for the long read and the full world map. Archive is for keeping the sources those smaller packs come from, after a publisher goes offline.
+Pocket is for a plane, a car, or a stick. Practical is for work with no network: Wikipedia, textbooks, programming answers, and a closer map. Deep is for the long read and the full world map. Archive is for keeping the sources those smaller packs come from, after a publisher goes offline. After a pack is on disk, Search looks up a passage and names the source. The books are there to use.
 
 Medical packs are reference texts. They record the date of the snapshot. They are not medical advice.
 

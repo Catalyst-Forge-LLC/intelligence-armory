@@ -6,6 +6,8 @@ title: Introduction
 
 Intelligence Armory is a local archive of models, the programs that run them, and the books and maps beside them. You choose where it lives. You run that copy on the machine in front of you. The archive is what you keep when you still need a model, a procedure, or a map and the network is not there.
 
+This is a working archive. After the files are on disk, start a stored model, search the books, and use the results live on this computer or on your local network. The archive keeps the models and the runners ready to launch. Point Unsloth, Ollama, Open WebUI, LM Studio, llama.cpp, or another OpenAI-compatible or MCP client at the address it records, and chat with the model from that client.
+
 An open model here is a model file you can store and run yourself. You do not need an account at the moment you use it.
 
 ## What for
@@ -31,11 +33,13 @@ The archive answers four questions from the files on the drive:
 
 **5. Check the files.** Follow [Verify and licenses](/docs/verify).
 
-**6. Carry a smaller copy, when you need one.** Follow [Go-bag](/docs/bag), then [Live USB](/docs/usb).
+**6. Run and search.** Start a stored model. Follow [Run](/docs/run). Look up a passage in the books. Follow [Search](/docs/search).
+
+**7. Carry a smaller copy, when you need one.** Follow [Go-bag](/docs/bag), then [Live USB](/docs/usb).
 
 ## Reference
 
-Downloads go only into the archive, and only when you ask. A scan reports what it finds. It does not rename, move, or delete. The Programs page, or `ia run`, starts a model you already stored, on this computer, and records the address. Talk to that address from your own program.
+Downloads go only into the archive, and only when you ask. A scan reports what it finds. It does not rename, move, or delete. The Programs page, or `ia run`, starts a model you already stored, on this computer, and records the address. Talk to that address from Unsloth, Ollama, Open WebUI, LM Studio, llama.cpp, or another OpenAI-compatible or MCP client. Search looks up a passage in the books on the same drive.
 
 The full shelf is the large-computer model plan plus the whole library. That is about 1.8 TB of models and about 4.4 TB of books and data. Use a drive of at least 8 TB. `unlimited` is a different choice: every downloadable catalog item that fits the disk you name. It is not another name for the 8 TB shelf.
 

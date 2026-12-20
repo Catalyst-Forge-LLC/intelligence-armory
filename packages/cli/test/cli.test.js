@@ -331,8 +331,8 @@ describe("ia cli", () => {
       const added = await run([
         "endpoints",
         "add",
-        "sam-macbook",
-        "http://sams-macbook-pro:8000/v1",
+        "workstation",
+        "http://workstation.local:8000/v1",
         "--model",
         "qwen4",
         "--kind",
@@ -344,14 +344,14 @@ describe("ia cli", () => {
       assert.equal(added.code, 0, added.err);
       const body = JSON.parse(added.out);
       assert.equal(body.schema, "ia.endpoints/1");
-      assert.equal(body.ollanet.hosts[0].host, "sams-macbook-pro");
+      assert.equal(body.ollanet.hosts[0].host, "workstation.local");
       assert.equal(body.ollanet.hosts[0].port, 8000);
       assert.equal(body.ollanet.hosts[0].backend, "openai");
-      assert.deepEqual(body.ollanet.aliases.qwen4, { machine: "sam-macbook", model: "qwen4" });
+      assert.deepEqual(body.ollanet.aliases.qwen4, { machine: "workstation", model: "qwen4" });
       assert.equal(body.registered[0].kind, "omlx");
       const listed = await run(["endpoints", "--json", "--root", root]);
       assert.equal(listed.code, 0, listed.err);
-      assert.equal(JSON.parse(listed.out).endpoints[0].name, "sam-macbook");
+      assert.equal(JSON.parse(listed.out).endpoints[0].name, "workstation");
       const dry = await run(["run", "hf:unsloth/Qwen4-35B-A3B-GGUF", "--dry-run", "--root", root]);
       assert.equal(dry.code, 1);
       assert.match(`${dry.err}${dry.out}`, /not downloaded/);

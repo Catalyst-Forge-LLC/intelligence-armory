@@ -119,15 +119,15 @@ Under Git Bash or MSYS (`MSYSTEM` is set) the Docker run line starts with `MSYS_
 The container is privileged because the disk image is assembled with mounts and grub-install.
 
 ```text
-docker build -t ia-usb -f "S:/src/intelligence-armory/scripts/usb-builder.Dockerfile" "S:/src/intelligence-armory"
-MSYS_NO_PATHCONV=1 docker run --privileged --rm -v "S:/IntelligenceArmory":/armory ia-usb usb build --root /armory
+docker build -t ia-usb -f "D:/src/intelligence-armory/scripts/usb-builder.Dockerfile" "D:/src/intelligence-armory"
+MSYS_NO_PATHCONV=1 docker run --privileged --rm -v "D:/IntelligenceArmory":/armory ia-usb usb build --root /armory
 wsl
 git clone https://github.com/Catalyst-Forge-LLC/intelligence-armory.git ~/intelligence-armory
 cd ~/intelligence-armory
 corepack enable
 pnpm install
 sudo apt install debootstrap parted e2fsprogs dosfstools tar mtools grub-common grub-efi-amd64-bin grub-pc-bin
-pnpm ia usb build --root "/mnt/s/IntelligenceArmory"
+pnpm ia usb build --root "/mnt/d/IntelligenceArmory"
 ```
 
 Clone into the WSL home directory. A checkout under `/mnt` keeps the Windows `node_modules`, and those links do not work in WSL. The armory can stay on `/mnt`.

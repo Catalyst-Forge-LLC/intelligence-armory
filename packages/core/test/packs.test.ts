@@ -298,7 +298,7 @@ describe("pack queue", () => {
     assert.match(http.commands[0] ?? "", /--continue-at/);
     assert.match(http.commands[1] ?? "", /sha256/);
     assert.equal(
-      armoryRelative("S:/IntelligenceArmory", `S:/IntelligenceArmory/${http.target}`, true),
+      armoryRelative("D:/IntelligenceArmory", `D:/IntelligenceArmory/${http.target}`, true),
       http.target,
     );
     const mirror = packs.items.find((item) => item.id === "dump:gutenberg-main")!;

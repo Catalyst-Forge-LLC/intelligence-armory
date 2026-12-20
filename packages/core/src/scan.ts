@@ -71,7 +71,7 @@ export interface OllamaMismatch {
 
 /**
  * The running server can use a different directory than OLLAMA_MODELS.
- * On Sam's PC the machine variable says Z:\\models and the server uses C:\\Models.
+ * On a surveyed Windows machine the variable says E:\\models and the server uses C:\\Models.
  */
 export function describeOllamaMismatch(env: OllamaEnvScopes, server: OllamaServerInfo | null, windows = process.platform === "win32"): OllamaMismatch {
   const configured = env.process ?? env.user ?? env.machine;
