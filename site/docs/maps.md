@@ -22,15 +22,15 @@ Open Maps. Search for a place, save it, and the page names the files still to do
 
 Monaco is saved. The street tiles are not on disk yet.
 
-Extract shows the command that cuts one map from the pinned planet build. It does not download the planet.
+Extract shows the command that cuts one map from the saved planet build. It does not download the planet.
 
 ![Extract command](/screenshots/maps-extract.webp)
 
-The command for the pocket world map. It range-reads the pinned planet build.
+The command for the pocket world map. It reads only the zoom levels it needs from the saved planet build.
 
 ## From the command line
 
-**1. Find the region, then save it.** The id is a path: a country, or a state.
+**1. Find the region, then save it.** The name is a path: a country, or a state.
 
 ```bash
 ia maps regions search france
@@ -62,7 +62,7 @@ ia packs queue pmtiles:protomaps-world-z8
 ia queue start
 ```
 
-**5. Or build that world map from the archived map build.** This fetches the zoom levels you need. It does not download the whole planet.
+**5. Or build that world map from the archived map build.** This reads the zoom levels you need from the saved map build. It does not download the whole planet.
 
 ```bash
 ia maps extract pmtiles:protomaps-world-z8
@@ -71,13 +71,7 @@ ia maps list
 
 `--dry-run` prints the command and does not write.
 
-**6. Download the regions you saved.** From Practical up, `ia packs queue` includes them. Queueing does not download.
-
-```bash
-ia packs queue --tier K1 --dry-run
-ia packs queue --tier K1
-ia queue start
-```
+**6. Download the regions you saved.** From Practical up, `ia packs queue` includes them. Queueing does not download. The Practical command is in Reference.
 
 **7. Build the place index, then search.** You need the place-name pack and Node.js 22.13 or newer.
 
@@ -97,6 +91,12 @@ The place index is older than the 2026 map tiles. You get places and streets. Yo
 ## Reference
 
 Pocket world map: Protomaps build `20261214`, zoom 0–8, about 570 MB. Practical world map: zoom 0–10, about 3.8 GB. Deep world map: about 140 GB. Those sizes do not include regions you add. Practical is `K1`.
+
+```bash
+ia packs queue --tier K1 --dry-run
+ia packs queue --tier K1
+ia queue start
+```
 
 A region id is a Geofabrik path, such as `europe/france` or `north-america/us/ohio`. `ia maps regions add` follows the publisher's moving link to a dated file and stores the address, checksum, size, and bounds in `armory.json`. It does not download. None are saved until you add one.
 

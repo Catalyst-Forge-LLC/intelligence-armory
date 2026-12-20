@@ -1,25 +1,51 @@
 ---
 title: Install
-description: Install Intelligence Armory on your computer. Node.js 22.13 or newer, and pnpm.
+description: Install Intelligence Armory on your computer. Node.js 22.13 or newer, and pnpm 10.
 order: 1
 ---
 
-You need **Node.js 22.13 or newer** and **pnpm 10**. There is no published package yet. From a checkout of this repo, `pnpm ia` is the command.
+Install puts a local archive on this computer and opens the app. Nothing downloads until you confirm it.
 
-### Checkout
+You need **Node.js 22.13 or newer**, **pnpm 10**, and **Git**. There is no published package yet. You run the app from a copy of this repository.
+
+The full walkthrough, including how to choose where the archive lives, is [Getting started](/docs/getting-started).
+
+### Check the tools
 
 ```bash
+node -v
+pnpm -v
+git --version
+```
+
+`node -v` should print 22.13 or newer. `pnpm -v` should print 10. If `pnpm` is missing, run `corepack enable` and check again.
+
+### Copy, install, open
+
+```bash
+git clone https://github.com/Catalyst-Forge-LLC/intelligence-armory.git
+cd intelligence-armory
 pnpm install
-pnpm build
-pnpm ia init --root ~/IntelligenceArmory
 pnpm dev
 ```
 
-`pnpm build` prepares the command. `pnpm dev` starts the app on this computer so you can click through it. The steps, and what happens if you skip a folder, are in [Getting started](/docs/getting-started).
+Leave that terminal open. Then open `http://127.0.0.1:5173` in a browser.
+
+If you have not named a location, the first run creates a local archive at `.ia-dev` inside the repository. To keep the archive on a drive you choose, see [Getting started](/docs/getting-started).
 
 ### What you have after those commands
 
-A local archive, the bundled catalog, and a screen on this computer. Models stay where they are until you start a download. Opening the app does not start a model.
+A local archive, the bundled catalog, and the app on this computer. Models stay where they are until you start a download. Opening the app does not start a model.
+
+### From the command line
+
+`pnpm ia` is the command from this repository. After `pnpm build`:
+
+```bash
+pnpm ia init --root ~/IntelligenceArmory
+```
+
+Then start the app with that same location. The steps are in [Getting started](/docs/getting-started).
 
 ### While you are in the repo
 

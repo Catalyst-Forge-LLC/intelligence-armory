@@ -16,7 +16,7 @@ Read the names below. When you need the license list for a selection, run `ia li
 
 ### Kiwix, and the books
 
-[Kiwix](https://kiwix.org/) reads the packaged books in the knowledge folder. `ia kiwix` runs the archived reader, on this computer only.
+[Kiwix](https://kiwix.org/) reads the packaged books in the archive. `ia kiwix` runs the archived reader, on this computer only.
 
 [Internet-in-a-Box](https://internet-in-a-box.org/) packages Kiwix and other offline content for a local network. Intelligence Armory keeps the files, with their licenses and checksums, on the same disk as the models. It does not become a network distribution.
 

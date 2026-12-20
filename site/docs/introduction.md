@@ -27,7 +27,7 @@ The archive answers four questions from the files on the drive:
 
 **3. Choose the library.** Follow [Knowledge packs](/docs/packs).
 
-**4. Download.** A plan is a list. `ia queue start` is the download.
+**4. Download.** A plan is a list. Open Queue, confirm, then start. Nothing is fetched before that.
 
 **5. Check the files.** Follow [Verify and licenses](/docs/verify).
 
@@ -35,11 +35,13 @@ The archive answers four questions from the files on the drive:
 
 ## Reference
 
-Downloads go only into the archive folder, and only when you ask. A scan reports what it finds. It does not rename, move, or delete. `ia run` starts a model you already stored, on this computer, and records the address. Talk to that address from your own program.
+Downloads go only into the archive, and only when you ask. A scan reports what it finds. It does not rename, move, or delete. The Programs page, or `ia run`, starts a model you already stored, on this computer, and records the address. Talk to that address from your own program.
 
 The full shelf is the large-computer model plan plus the whole library. That is about 1.8 TB of models and about 4.4 TB of books and data. Use a drive of at least 8 TB. `unlimited` is a different choice: every downloadable catalog item that fits the disk you name. It is not another name for the 8 TB shelf.
 
-Paths inside the archive use forward slashes, so a copied folder still resolves on Windows, macOS, and Linux. A Hugging Face token stays in the environment (`HF_TOKEN` or `HUGGING_FACE_HUB_TOKEN`). Do not put it in the settings file.
+Paths inside the archive use forward slashes, so a copied archive still resolves on Windows, macOS, and Linux. A Hugging Face token stays in the environment (`HF_TOKEN` or `HUGGING_FACE_HUB_TOKEN`). Do not put it in the settings file.
+
+The archive is one directory you choose. Inside it:
 
 ```text
 armory.json            settings: roots, plan, budget, catalog sources

@@ -153,7 +153,7 @@
   <div>
     <h1><Archive size={22} strokeWidth={1.75} aria-hidden="true" /> Inventory</h1>
     <p class="lede">What is already on this computer. Scan before you download a copy you already hold.</p>
-    <p class="hint">A model stored twice is counted once. A folder this computer will not open stays on the list. It is not treated as an empty model.</p>
+    <p class="hint">This page is the first look at the archive. A model stored twice is counted once. A path this computer will not open stays on the list. It is not treated as an empty model. Nothing downloads from this page.</p>
   </div>
   <div class="page-actions">
     <button class="btn primary" type="button" disabled={busy} onclick={scan}><ScanSearch size={16} strokeWidth={1.75} aria-hidden="true" />{busy ? "Scanning…" : "Scan"}</button>
@@ -173,7 +173,7 @@
     {:else if held?.freshness}
       <p class="meta">Upstream check {held.freshness.checked_at}. An update badge is a newer snapshot. The file on disk stays until you queue it.</p>
     {:else if held}
-      <p class="meta">This page does not ask the publisher for a newer copy. Run <span class="mono">ia packs outdated</span> when you are online.</p>
+      <p class="meta">This page does not ask the publisher for a newer copy. Use Check for newer snapshots when you are online.</p>
     {/if}
   </div>
   {#if held && held.items.length}
@@ -340,7 +340,7 @@
 {:else if !loaded}
   <p class="empty-panel">Reading the last scan…</p>
 {:else if !error}
-  <p class="empty-panel"><Inbox size={18} strokeWidth={1.75} aria-hidden="true" /> Nothing scanned yet. Scan reads the folders you named. It does not move or delete files.</p>
+  <p class="empty-panel"><Inbox size={18} strokeWidth={1.75} aria-hidden="true" /> Nothing scanned yet. Scan reads the model stores already on this computer. It does not move or delete files. Next, open Planner to choose what fits.</p>
 {/if}
 
 <section class="panel" id="updates">

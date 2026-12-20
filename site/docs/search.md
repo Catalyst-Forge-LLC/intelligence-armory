@@ -18,11 +18,11 @@ Open Search. Type the words. The page names the pack and the place to quote when
 
 A search before any pack is downloaded.
 
-The same page previews a search index and says whether the book reader can start. Preview does not embed and does not start a server.
+The same page previews a search index and says whether the book reader can start. Preview does not build the index and does not start a server.
 
 ![Search index and reader](/screenshots/search.webp)
 
-You need packs already on disk. For Kiwix books, search starts a reader on this computer if none is running.
+You need packs already on disk. For packaged books, search starts a reader on this computer if none is running.
 
 ## From the command line
 
@@ -38,9 +38,9 @@ ia search "solar still" --pack zim:wikipedia_en_all_mini --json
 ia read "http://127.0.0.1:8080/content/wikipedia_en_all_mini_2026-09/A/Solar_still" --json
 ```
 
-A book hit is a local address. A document or text hit is a path under the knowledge folder.
+A book hit is a local address. A document or text hit is a path under `knowledge/` in the archive.
 
-**3. Build a meaning index when you want related passages, not only the words you typed.** The index stores the opening of each downloaded article.
+**3. Build a meaning index when you want related passages, not only the words you typed.** The index stores the opening of each downloaded article. A meaning index finds passages that are about the same thing, even when the words differ.
 
 ```bash
 ia index build --dry-run
@@ -50,7 +50,7 @@ ia index status
 
 The default is the small embedding model from the [Go-bag](/docs/bag), run on this computer. Pass `--embedder` to use another model from the catalog.
 
-`--dry-run` prints the amount of work and does not start a server. A pack whose checksum has not changed is skipped. A stopped build resumes. `--rebuild` starts the file over. `ia index status` reports progress. It does not embed.
+`--dry-run` prints the amount of work and does not start a server. A pack whose checksum has not changed is skipped. A stopped build resumes. `--rebuild` starts the file over. `ia index status` reports progress. It does not build the index.
 
 When the index exists, search mixes those hits with the word search. When it does not, search stays a word search. Force the word search with:
 
@@ -58,7 +58,7 @@ When the index exists, search mixes those hits with the word search. When it doe
 ia search "solar still" --no-index
 ```
 
-**4. Let an assistant on this computer call the archive.** `ia mcp` speaks the Model Context Protocol on standard input and output. Search and read return the same citations as the commands above.
+**4. Let an assistant on this computer call the archive.** `ia mcp` lets a local assistant search and read the archive. Search and read return the same citations as the commands above. The protocol name is in Reference.
 
 | Tool | What it does | Confirm |
 | --- | --- | --- |
@@ -74,17 +74,19 @@ ia search "solar still" --no-index
 | `ia_packs` | List packs and whether each is on disk. | no |
 | `ia_search` | Search downloaded packs. | no |
 | `ia_read` | Read one citation as text. | no |
-| `ia_index_status` | Read the meaning index. Does not embed. | no |
+| `ia_index_status` | Read the meaning index. Does not build it. | no |
 
 There is no delete tool.
 
 `ia_search` starts the book reader on this computer when no reader is running. Set `start` to false to refuse that. `ia_read` does not start a reader. Search does not stop a reader it started, and it does not download.
 
-An `ia read` address must stay on this computer, including after any redirect. A file must sit inside the knowledge folder.
+An `ia read` address must stay on this computer, including after any redirect. A file must sit inside `knowledge/` in the archive.
 
 Map packs are not in this search. Place search is [Offline maps](/docs/maps).
 
 ## Reference
+
+`ia mcp` speaks the Model Context Protocol on standard input and output.
 
 `ia search --json` prints `ia.search/1`. A hit has title, snippet, pack id, kind, license (id, review, attribution), citation, score, and source (`kiwix` or `keyword`). A higher score ranks first.
 
