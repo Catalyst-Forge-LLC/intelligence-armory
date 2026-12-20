@@ -61,10 +61,10 @@
   }
 
   const tiers = [
-    { id: "K0", label: "Pocket", title: "K0. The bag." },
-    { id: "K1", label: "Practical", title: "K1. The working library. Includes Pocket." },
-    { id: "K2", label: "Deep", title: "K2. The long library. Includes Practical." },
-    { id: "K3", label: "Archive", title: "K3. The warehouse. Includes Deep." },
+    { id: "K0", label: "Pocket", title: "Pocket. The bag." },
+    { id: "K1", label: "Practical", title: "Practical. The working library. Includes Pocket." },
+    { id: "K2", label: "Deep", title: "Deep. The long library. Includes Practical." },
+    { id: "K3", label: "Archive", title: "Archive. The warehouse. Includes Deep." },
   ];
   const views = [
     { id: "all", label: "All" },

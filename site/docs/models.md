@@ -16,7 +16,7 @@ Books and maps are a second list. They use the disk space left after the models.
 
 You want a model that answers with no account and no network. You want the program that runs it stored next to it, so a missing website does not take the runner with it. You want the original weights when you may need to rebuild a smaller copy later.
 
-Original weights are the full files. `--masters keep` includes them, including originals too large to run entirely in memory. `--masters drop` leaves those oversized originals out. Copies that already fit stay either way.
+Original weights are the full files. Keep them when you may need to rebuild a smaller copy. Drop them when those oversized originals will not fit. Copies that already fit stay either way.
 
 ## How
 
@@ -25,6 +25,28 @@ Open Planner. Pick the computer, then the list. Nothing downloads until you star
 ![Planner](/screenshots/planner.webp)
 
 The planner for the archive on this computer.
+
+1. Pick the computer size: 12 GB, 24 GB, 64 GB, 128 GB, or Unlimited.
+2. Set the disk budget to the space you will give the archive.
+3. Keep or drop the original weights.
+4. Read the list. The bar shows how much of the budget the selection uses.
+5. Open Queue when the list looks right. Confirm, then start the download.
+
+| Plan | Use it when |
+| --- | --- |
+| 12 GB | The computer has about 12 GB of memory. |
+| 24 GB | About 24 GB of memory. |
+| 64 GB | About 64 GB of memory. |
+| 128 GB | A large computer. The practical shelf. Also keeps some larger video and high-precision models that need part of the work to spill out of memory. |
+| Unlimited | You want every downloadable catalog item that fits the disk budget. |
+
+On the smaller plans, keep the original weights when you also want those full files.
+
+Planner can show a PowerShell or bash script. It does not run the script.
+
+A scan of disks you already have lists what is there. It does not rename, move, or delete.
+
+## From the command line
 
 **1. Write the plan.** This does not download.
 
@@ -48,7 +70,7 @@ ia queue start
 To let setup read this machine, write the plan, and add the jobs in one step, use this instead of steps 1 and 2. It still does not download.
 
 ```bash
-ia setup --preset 128gb --tier K1 --queue
+ia setup --preset 128gb --queue
 ia queue start --dry-run
 ```
 
@@ -58,19 +80,7 @@ To see what a smaller computer would keep, without writing a plan:
 ia fit 12 --json
 ```
 
-| Plan | Use it when |
-| --- | --- |
-| `12gb` | The computer has about 12 GB of memory. |
-| `24gb` | About 24 GB of memory. |
-| `64gb` | About 64 GB of memory. |
-| `128gb` | A large computer. The practical shelf. Also keeps some larger video and high-precision models that need part of the work to spill out of memory. |
-| `unlimited` | You want every downloadable catalog item that fits the disk budget. |
-
-On the smaller plans, pass `--masters keep` when you also want the original weights.
-
-The Planner page on this site shows the same choices, and it can show a PowerShell or bash script. It does not run the script.
-
-A scan of disks you already have lists what is there. It does not rename, move, or delete.
+`--masters keep` includes the original weights. `--masters drop` leaves oversized originals out.
 
 ## Reference
 
@@ -87,3 +97,5 @@ ia catalog sync --file feed.json --sig feed.sig --public-key key.pem --accept
 The sync checks a signature before it replaces `catalog.json`. Without `--accept` it prints the difference and changes nothing.
 
 The web Planner and `ia plan` use the same rules. Run `ia plan --json` when you need the machine-readable list.
+
+To choose the library in the same setup step, pass `--tier`. Practical is `K1`. See [Knowledge packs](/docs/packs).

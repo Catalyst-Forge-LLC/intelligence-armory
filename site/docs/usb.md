@@ -68,7 +68,7 @@ Etcher or Rufus is the step that touches a disk. The image path is ready to copy
 
 Two Debian builds are not promised to match byte for byte. The publisher's archive moves. Booting the image changes it, because the guest writes its own journal. The checksum beside the image is the fingerprint of the file you have.
 
-The boot test on 16 December 2026 was a virtual machine. Boot your own image and confirm the menu before you trust the stick.
+The boot test on 16 December 2026 was a virtual machine, a computer running inside another computer. Boot your own image and confirm the menu before you trust the stick.
 
 Redistribute Gemma and Llama 3.2 on this stick only under their own terms.
 

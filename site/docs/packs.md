@@ -27,35 +27,14 @@ Open Inventory. The knowledge list is the packs already in the archive. Choose a
 
 An archive with no books on disk yet.
 
-You need an archive, disk space for the rung you choose, and, for a few large text collections, a Hugging Face token in the environment: `HF_TOKEN`.
+You need an archive, disk space for the rung you choose, and, for a few large text collections, a Hugging Face token in the environment. Hugging Face is the site those collections come from. The token is `HF_TOKEN`.
 
-In commands, the rungs are `K0` Pocket, `K1` Practical, `K2` Deep, and `K3` Archive.
+1. Open Planner. The library sits under the model plan, on the same disk.
+2. Pick Pocket, Practical, Deep, or Archive.
+3. Queue the selection. Queueing does not download.
+4. Open Queue. Confirm, then start.
 
-**1. List what one rung adds.**
-
-```bash
-ia packs list --tier K1
-```
-
-**2. Plan the full ladder through that rung.** The report shows each size, the library total, and the total with the current model plan, against the drive budget.
-
-```bash
-ia packs plan --tier K0 --budget 8tb
-```
-
-**3. Queue, then download.**
-
-```bash
-ia packs queue --tier K0 --dry-run
-ia packs queue --tier K0
-ia queue start
-```
-
-**4. If you already have a matching file, copy it in.** The name and size must match a pack. A mismatch leaves the file where it is.
-
-```bash
-ia packs import ./wikipedia_en_all_nopic.zim
-```
+If you already have a matching file, Inventory can adopt it. The name and size must match a pack. A mismatch leaves the file where it is.
 
 ### Pocket
 
@@ -81,7 +60,7 @@ ia packs import ./wikipedia_en_all_nopic.zim
 ### Deep
 
 - Wikipedia with images
-- Project Gutenberg in full, as a Kiwix book
+- Project Gutenberg in full, as a packaged book the reader can open
 - Survivor Library
 - The full world map
 - Larger text and code collections for study
@@ -94,7 +73,33 @@ ia packs import ./wikipedia_en_all_nopic.zim
 - The OpenStreetMap planet file
 - TED talks
 
-Kiwix is the reader. Serve the books you have already downloaded:
+Kiwix is the reader for those packaged books. Search is in [Search](/docs/search). After the books are on disk, Search can start the reader on this computer.
+
+iFixit is CC BY-NC-SA 3.0. Share it only under that license, and not for commercial use. Map data is under the Open Database License (ODbL). Credit OpenStreetMap contributors.
+
+Some datasets need a Hugging Face token before you queue them. The Stack, in Deep, is one of these.
+
+The full Gutenberg collection is copied with rsync, a file-copy tool. Windows does not include rsync. Use WSL, the Linux environment on Windows.
+
+A zip that is not a listed pack is not copied. Import leaves it where it is.
+
+## From the command line
+
+The library names are Pocket, Practical, Deep, and Archive. Commands use short codes for those names. The codes and the exact flags are in [Reference](#reference).
+
+**1. List what one rung adds.** The Practical command is in Reference.
+
+**2. Plan the full ladder through that rung.** The report shows each size, the library total, and the total with the current model plan, against the drive budget. The Pocket command is in Reference.
+
+**3. Queue, then download.** Queueing does not download. `ia queue start` does. The Pocket queue commands are in Reference.
+
+**4. If you already have a matching file, copy it in.** The name and size must match a pack. A mismatch leaves the file where it is.
+
+```bash
+ia packs import ./wikipedia_en_all_nopic.zim
+```
+
+Serve the books you have already downloaded:
 
 ```bash
 ia queue add http:kiwix.org/kiwix-tools
@@ -105,17 +110,7 @@ ia kiwix --stop
 
 The reader listens only on this computer, on port 8080. It runs only after the archived Kiwix program matches the checksum list. A Kiwix program found elsewhere on the machine is not used.
 
-Search is in [Search](/docs/search).
-
 Queueing does not download. `ia queue start` does.
-
-iFixit is CC BY-NC-SA 3.0. Share it only under that license, and not for commercial use. Map data is under the Open Database License (ODbL). Credit OpenStreetMap contributors.
-
-Some datasets are gated. Set `HF_TOKEN` before you queue them. The Stack, in Deep, is one of these.
-
-The full Gutenberg collection is copied with rsync. Windows does not include rsync. Use WSL.
-
-A zip that is not a listed pack is not copied. Import leaves it where it is.
 
 ## Reference
 
@@ -130,12 +125,20 @@ Bundled totals from the December 2026 seed, with an open budget. Regions you add
 | Deep | K2 | 1.6 TB |
 | Archive | K3 | 4.4 TB |
 
+```bash
+ia packs list --tier K1
+ia packs plan --tier K0 --budget 8tb
+ia packs queue --tier K0 --dry-run
+ia packs queue --tier K0
+ia queue start
+```
+
 Archive plus the large-computer model plan (about 1.8 TB, original weights kept, 5 TB model budget) fits an 8 TB drive.
 
 `ia packs plan` uses the saved model plan when one exists. Otherwise it computes the active model plan in memory and does not write that plan.
 
 `packs.local.json` hides packs, overrides fields, or adds private packs. `ia packs sync` checks a signature, the same way catalog sync does, and never writes `packs.local.json`.
 
-Kiwix file names carry a month. The seed stores the newest match found on 14 December 2026. A later letter in the same month wins.
+Kiwix file names carry a month. The seed stores the newest match found on 14 December 2026. A later letter in the same month wins. The packaged books are ZIM files under `knowledge/zim/`.
 
 On download, the tool fetches the publisher's checksum when one was published, and records the file only when it matches. A mismatch leaves the file in place and marks the job failed. Dataset packs download at a pinned revision.

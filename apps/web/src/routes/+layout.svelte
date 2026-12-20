@@ -35,7 +35,7 @@
         </a>
       {/each}
     </nav>
-    <p class="foot">Files on your drive. They work with the network off. A download starts only when you ask.</p>
+    <p class="foot">A local archive on this computer. The files work with the network off. A download starts only when you ask.</p>
   </aside>
   <main class="main">
     {@render children()}

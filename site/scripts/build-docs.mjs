@@ -268,7 +268,10 @@ function renderPage(item, bodyHtml, toc, prev, next) {
 <body>
 	<header class="docs-top">
 		<button type="button" class="docs-menu-btn" data-docs-menu aria-label="Toggle docs menu">Menu</button>
-		<a class="docs-brand" href="/docs/">ia <span>docs</span></a>
+		<a class="docs-brand" href="/" aria-label="intelligence ARMORY">
+			<ia-lockup layout="row" logo="/logo.png?v=428bbdb2"></ia-lockup>
+			<span class="docs-brand-label">Docs</span>
+		</a>
 		<nav class="docs-top-links">
 			<a href="/">Home</a>
 			<a href="/install">Install</a>
@@ -291,6 +294,7 @@ function renderPage(item, bodyHtml, toc, prev, next) {
 		</main>
 		${tocHtml}
 	</div>
+	<script src="/ia-lockup.js" defer></script>
 	<script src="/docs/assets/docs.js" type="module"></script>
 </body>
 </html>

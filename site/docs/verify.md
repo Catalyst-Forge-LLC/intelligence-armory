@@ -61,17 +61,18 @@ An empty checksum list is not a failure, and it is not a clean baseline. The ver
 
 ```bash
 ia licenses
-ia licenses --tier K0
 ia licenses --usb
 ia licenses --write
 ```
+
+To read the licenses for one library plan, pass `--tier`. The Pocket command is in Reference.
 
 The command is read-only unless you pass `--write`.
 
 | Flag | What it covers |
 | --- | --- |
 | (none) | What is on disk. |
-| `--tier` | That library plan plus the model plan. Pocket is `K0`. |
+| `--tier` | That library plan plus the model plan. Codes are in Reference. |
 | `--from-plan` | The saved model plan. |
 | `--usb` | The USB recipe. |
 | `--all` | Both catalogs. |
@@ -108,6 +109,12 @@ When the network fails, the command prints `Offline. Upstream was not checked.` 
 A pack whose publisher did not ship a checksum this tool can use is "trust on first download" when the recorded fingerprint still matches. That is not a failure. Protomaps is one of these publishers.
 
 ## Reference
+
+Pocket is `K0`. Practical is `K1`. Deep is `K2`. Archive is `K3`.
+
+```bash
+ia licenses --tier K0
+```
 
 Publishers the freshness check knows:
 

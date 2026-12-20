@@ -23,8 +23,8 @@
   onMount(() => {
     void api<{ packs: unknown[]; embedder_id: string | null }>("/api/index").then((body) => {
       indexNote = body.embedder_id
-        ? `Index is present. Embedder ${body.embedder_id}. ${body.packs.length} packs recorded.`
-        : "No search index yet. A dry run lists what a build would embed. It does not start a model.";
+        ? `Index is present. Model ${body.embedder_id}. ${body.packs.length} packs recorded.`
+        : "No search index yet. A preview lists what a build would read. It does not start a model.";
     }).catch(() => { indexNote = "No search index yet."; });
     void api<{ error?: string; endpoint?: string; zims?: string[] }>("/api/kiwix", { method: "POST", body: JSON.stringify({ action: "plan" }) }).then((body) => {
       libraryNote = body.error
@@ -77,7 +77,7 @@
     try {
       const body = await api<{ dry_run: boolean; packs: Array<{ pack_id: string; action: string }> }>("/api/index/build", { method: "POST", body: JSON.stringify({ dryRun: true }) });
       indexNote = body.dry_run
-        ? `Dry run. ${body.packs.length} packs would be considered. Nothing was embedded.`
+        ? `Preview. ${body.packs.length} packs would be considered. The index was not built.`
         : "Index build started.";
     } catch (err) {
       indexNote = err instanceof Error ? err.message : String(err);

@@ -26,7 +26,7 @@
 <section class="page-head">
   <div>
     <h1><Plug size={26} strokeWidth={1.75} aria-hidden="true" /> Connect</h1>
-    <p class="lede">Servers this archive can call, and the block to paste into an MCP client. Run it from this repository.</p>
+    <p class="lede">Servers this archive can call, and the block a local assistant can use. Run it from this repository.</p>
   </div>
 </section>
 
