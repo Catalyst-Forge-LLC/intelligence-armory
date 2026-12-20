@@ -1,16 +1,16 @@
 ---
 title: "Models, books, and maps."
-description: "A free, open-source local app for an offline AI and reference archive: models, the programs that run them, Wikipedia, books, and maps. Windows, macOS, and Linux."
+description: "A free, open-source local app for an archive you can run: models, the programs that launch them, Wikipedia, books, and maps. Windows, macOS, and Linux."
 order: 1
 ---
 
-<section class="value-hero" aria-label="Intelligence Armory overview"><div class="value-intro"><p class="value-kind">On this computer</p><h1 class="hero-phrased"><span class="hero-phrase">Models, books, and maps.</span> <span class="hero-phrase">Yours when the network is not.</span></h1><p class="value-lede">Intelligence Armory is a free, open-source local app for building a self-contained offline AI and reference archive. It keeps local AI models, the programs that run them, Wikipedia, books, and offline maps on a drive you choose, from a 32 GB bootable USB stick to an 8 TB disk. It runs on Windows, macOS, and Linux.</p><div class="cta-row"><a class="cta cta-primary" href="/docs/getting-started">Start here</a><a class="cta cta-secondary" href="/docs/models">Choose the models</a></div><p class="value-limit">The app shows the archive. Chat stays in the program you point at a stored model. A download starts only after you confirm it.</p></div><!-- hero-logo:start -->
+<section class="value-hero" aria-label="Intelligence Armory overview"><div class="value-intro"><p class="value-kind">On this computer</p><h1 class="hero-phrased"><span class="hero-phrase">Models, books, and maps.</span> <span class="hero-phrase">Yours when the network is not.</span></h1><p class="value-lede">Intelligence Armory is a free, open-source local app for a self-contained archive you can run. It keeps models, the programs that launch them, Wikipedia, books, and maps on a drive you choose, from a 32 GB bootable USB stick to an 8 TB disk. Start a stored model, search the books, and use the files live on this computer or on your local network. Windows, macOS, and Linux.</p><div class="cta-row"><a class="cta cta-primary" href="/docs/getting-started">Start here</a><a class="cta cta-secondary" href="/docs/models">Choose the models</a></div><p class="value-limit">The archive keeps the models and the runners ready to launch. Chat stays in Unsloth, Ollama, Open WebUI, LM Studio, llama.cpp, or another OpenAI-compatible or MCP client you point at a stored model. A download starts only after you confirm it.</p></div><!-- hero-logo:start -->
 <figure class="value-proof hero-mark"><img src="/logo.png?v=428bbdb2" alt="" width="320" height="320" /></figure>
 <!-- hero-logo:end --></section>
 
 <section class="who-block" aria-labelledby="who-heading">
 <h2 id="who-heading">Who it is for</h2>
-<p>You get a local archive you can size to the machine, download only after you approve the list, check with checksums, and use with the network off. Search returns a passage and the source to quote. A stored model runs in the local chat or agent client you already use.</p>
+<p>You get a local archive you can size to the machine, download only after you approve the list, check with checksums, and run with the network off. Search returns a passage and the source to quote. A stored model runs in Unsloth, Ollama, Open WebUI, LM Studio, llama.cpp, or another OpenAI-compatible or MCP client you already use.</p>
 <p>It is for developers, homelabbers, travelers, and anyone who wants working AI and human reference knowledge that still runs when the internet, a cloud service, or a download site is gone.</p>
 </section>
 
@@ -31,8 +31,8 @@ order: 1
   </li>
   <li>
     <div class="loop-body">
-      <strong>Use it offline anywhere.</strong>
-      <p>Search the reference archive with source citations. Connect it to a local chat or agent client such as Ollama, LM Studio, or any OpenAI-compatible or MCP tool. Or build a bootable USB stick.</p>
+      <strong>Run it live.</strong>
+      <p>Start a stored model from the archive. Search the books on the drive. Point Unsloth, Ollama, Open WebUI, LM Studio, llama.cpp, or another OpenAI-compatible or MCP client at the address the archive records. Or build a bootable USB stick.</p>
     </div>
   </li>
 </ol>
@@ -93,7 +93,7 @@ The library is four rungs. Each one is a list of books and maps, separate from t
 
 ## How you use it
 
-Search returns a passage, the pack, and the license, so you can quote the source. Connect lists the local servers this archive can call and the MCP settings an assistant on this computer can use. A download starts after you confirm. Files stay where they are until you ask for them.
+This is a working archive. Start a model you stored. Search the books. Connect Unsloth, Ollama, Open WebUI, LM Studio, llama.cpp, or another OpenAI-compatible or MCP client to the servers this archive keeps ready, and chat with the model from that client. Search returns a passage, the pack, and the license, so you can quote the source. A download starts after you confirm. Files stay where they are until you ask for them.
 
 ## The screens
 
@@ -105,7 +105,7 @@ Search returns a passage, the pack, and the license, so you can quote the source
 <figure class="shot"><img src="/screenshots/usb-plan.webp" alt="Stick plan for a bootable 32 GB drive" /><figcaption>Stick. Plan a bootable 32 GB drive: the operating system, compact models, a subset of Pocket packs, and space left free.</figcaption></figure>
 <figure class="shot"><img src="/screenshots/bag.webp" alt="Bag screen for copying a compact selection onto a named drive" /><figcaption>Bag. Copy that same compact selection onto a drive you name. A Bag is the file copy of that selection.</figcaption></figure>
 <figure class="shot"><img src="/screenshots/updates.webp" alt="License and freshness checks for files in the archive" /><figcaption>Licenses. Read the catalog licenses for a planned selection, and check whether a newer snapshot exists.</figcaption></figure>
-<figure class="shot"><img src="/screenshots/connect.webp" alt="Connect screen with local endpoints and MCP settings" /><figcaption>Connect. Point Ollama, LM Studio, or another local chat or agent client at this archive, including MCP.</figcaption></figure>
+<figure class="shot"><img src="/screenshots/connect.webp" alt="Connect screen with local endpoints and MCP settings" /><figcaption>Connect. Point Unsloth, Ollama, Open WebUI, LM Studio, llama.cpp, or another OpenAI-compatible or MCP client at this archive.</figcaption></figure>
 </div>
 
 <div class="cta-row">

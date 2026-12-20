@@ -4,7 +4,7 @@ title: Search
 
 ## What
 
-Search looks up a passage in the books and files you already stored. Each hit names the pack and the license. Read one hit when you need the words to quote.
+Search looks up a passage in the books and files you already stored. Each hit names the pack and the license. Read one hit when you need the words to quote. This is live lookup on this computer. The books answer from the drive.
 
 ## What for
 

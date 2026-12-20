@@ -4,15 +4,17 @@
 
 Intelligence Armory (`ia`) is a local archive of models, the programs that run them, and the books and maps beside them. You choose where it lives. You run it on the machine in front of you.
 
+This is a working archive. After the files are on disk, start a stored model, search the books, and use both live on this computer or on your local network. The archive keeps the models and the runners ready to launch. Point Unsloth, Ollama, Open WebUI, LM Studio, llama.cpp, or another OpenAI-compatible or MCP client at the address it records.
+
 Use it when the internet is down, when you are off the grid, or when a download site disappears. The files on the drive answer four questions: what is already here, what is worth keeping for this computer, whether the files arrived intact, and whether you can still install the programs later.
 
-Downloads go only into that archive, and only when you ask. A scan reports what it finds and leaves every file where it is. `ia run` starts a model you already stored, on this computer, and records the address. Talk to that address from your own program.
+Downloads go only into that archive, and only when you ask. A scan reports what it finds and leaves every file where it is. `ia run` starts a model you already stored, on this computer, and records the address. Talk to that address from Unsloth, Ollama, Open WebUI, LM Studio, llama.cpp, or another OpenAI-compatible or MCP client.
 
 Open the app with `pnpm dev`. The screens are Inventory, Planner, Queue, Programs, Maps, Search, and Stick. The field manual is [`site/docs`](site/docs), published at [intelligencearmory.com/docs](https://intelligencearmory.com/docs/). The commands later in this file are the same work from a terminal.
 
 ## Layout
 
-One directory you choose, for example `S:/IntelligenceArmory` or `~/IntelligenceArmory`:
+One directory you choose, for example `D:/IntelligenceArmory` or `~/IntelligenceArmory`:
 
 ```text
 armory.json            roots, hardware preset, budget, catalog sources
@@ -113,7 +115,7 @@ ia kiwix --list
 ia kiwix --stop
 ia search "solar still" --pack zim:wikipedia_en_all_mini --json
 ia read "http://127.0.0.1:8080/content/wikipedia_en_all_mini_2026-09/A/Solar_still" --json
-ia endpoints add sam-macbook http://sams-macbook-pro:8000/v1 --model qwen4 --kind omlx
+ia endpoints add workstation http://workstation.local:8000/v1 --model qwen4 --kind omlx
 ia endpoints --json
 ia serve --host 127.0.0.1 --port 7788
 ia mcp
@@ -157,7 +159,7 @@ With `--masters keep` and a 5 TB budget, `ia plan --preset 128gb` selects **1.81
 
 ## What the scanner is careful about
 
-- `OLLAMA_MODELS` can disagree with the running server. On the machine this catalog was surveyed from, the variable says `Z:\models` and the server serves `C:\Models`. IA records both and marks which store is actually served.
+- `OLLAMA_MODELS` can disagree with the running server. On some Windows machines the variable says `E:\models` and the server serves `C:\Models`. IA records both and marks which store is actually served.
 - Hugging Face snapshots are symlinks, sometimes nested, into blobs. Each real file is counted once. Broken links are flagged, not counted as zero-byte weights.
 - Two snapshots or two files with the same name and size are `duplicate-snapshot` / `duplicate-file`. The same family in different packs (Ollama GGUF and a safetensors repo, Whisper `.pt` and CTranslate2) is `format-overlap`, which is context, not waste.
 - A directory that returns `EACCES` or `EPERM` is listed under `unreadable`. It is not reported as an empty model.
@@ -191,7 +193,7 @@ The runtime binary is re-hashed against `manifests/SHA256SUMS`. Weight files at 
 
 ## Endpoints
 
-`ia endpoints --json` lists OpenAI-compatible bases (`…/v1`) for running local processes and for servers you registered. `ia endpoints add sam-macbook http://sams-macbook-pro:8000/v1 --model qwen4 --kind omlx` records Sam's MacBook oMLX server. oMLX, llama-server, vLLM, and LM Studio are `backend: "openai"` in the `ollanet` object, which is the shape [ollanet](https://github.com/Catalyst-Forge-LLC/ollanet) stores under `config.hosts` (`name`, `host`, `port`, `backend`). Aliases match ollanet's alias map (`machine` + `model`) and skip names that contain a colon. ollanet does not read `endpoints.json`; paste `ollanet.hosts` and `ollanet.aliases` into its config. Archive Ollama is `backend: "ollama"` on port 11435, and its `url` is still the OpenAI `/v1` base. A `runs.json` row with `kind` `kiwix` is listed and left out of `ollanet.hosts`.
+`ia endpoints --json` lists OpenAI-compatible bases (`…/v1`) for running local processes and for servers you registered. `ia endpoints add workstation http://workstation.local:8000/v1 --model qwen4 --kind omlx` records a workstation oMLX server. oMLX, llama-server, vLLM, and LM Studio are `backend: "openai"` in the `ollanet` object, which is the shape [ollanet](https://github.com/Catalyst-Forge-LLC/ollanet) stores under `config.hosts` (`name`, `host`, `port`, `backend`). Aliases match ollanet's alias map (`machine` + `model`) and skip names that contain a colon. ollanet does not read `endpoints.json`; paste `ollanet.hosts` and `ollanet.aliases` into its config. Archive Ollama is `backend: "ollama"` on port 11435, and its `url` is still the OpenAI `/v1` base. A `runs.json` row with `kind` `kiwix` is listed and left out of `ollanet.hosts`.
 
 ## Catalog
 

@@ -14,7 +14,7 @@ Books and maps are a second list. They use the disk space left after the models.
 
 ## What for
 
-You want a model that answers with no account and no network. You want the program that runs it stored next to it, so a missing website does not take the runner with it. You want the original weights when you may need to rebuild a smaller copy later.
+You want a model that answers with no account and no network. You want the program that runs it stored next to it, so a missing website does not take the runner with it. After the files land, start the model from Programs or `ia run`, then talk to it from Unsloth, Ollama, Open WebUI, LM Studio, llama.cpp, or another OpenAI-compatible or MCP client. You want the original weights when you may need to rebuild a smaller copy later.
 
 Original weights are the full files. Keep them when you may need to rebuild a smaller copy. Drop them when those oversized originals will not fit. Copies that already fit stay either way.
 

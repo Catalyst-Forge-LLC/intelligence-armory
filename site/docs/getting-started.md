@@ -6,7 +6,7 @@ title: Getting started
 
 Getting started puts Intelligence Armory on this computer, creates a local archive, and opens the app.
 
-A local archive is the copy you keep: models, the programs that run them, and the books and maps beside them. You choose where that archive lives.
+A local archive is the copy you keep: models, the programs that run them, and the books and maps beside them. You choose where that archive lives. After the files are on disk, you start a model, search the books, and use both live on this computer.
 
 ## What for
 
@@ -81,10 +81,12 @@ Then:
 1. Open **Planner**. Pick the computer size and the library. The list is a plan. Nothing downloads yet.
 2. Open **Queue**. Read the list. Confirm, then start the download.
 3. Come back to Inventory when you want to see what arrived.
+4. Open **Programs**. Start a model you stored. Point Unsloth, Ollama, Open WebUI, LM Studio, llama.cpp, or another OpenAI-compatible or MCP client at the address. Follow [Run](/docs/run).
+5. Open **Search**. Look up a passage in the books on the drive. Follow [Search](/docs/search).
 
-The other screens can wait: Maps, Search, Stick, Bag, Programs, and Connect. Each has its own guide.
+Maps, Stick, Bag, and Connect can wait. Each has its own guide.
 
-A download starts only after you confirm it. Opening the app does not start a model.
+A download starts only after you confirm it. Opening the app does not start a model. After the files are here, the archive is ready to launch them.
 
 ## From the command line
 
