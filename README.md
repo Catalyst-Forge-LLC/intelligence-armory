@@ -15,7 +15,7 @@ Open the app with `pnpm dev`. It has two views over the same drive and the same 
 - **Simple** has three places. *Pack* asks what you are preparing for and downloads a model, books, and maps that suit the computer. *Ask* answers questions with a local model and shows the pages it used. *Take it* puts a working copy on another drive.
 - **Advanced** adds Inventory, Planner (with its downloads), Programs, Search, Maps, and Connect, and the bootable stick and go-bag under Take it.
 
-On Windows, `pnpm package:windows` builds an installer that needs no Node or pnpm. See [`packaging/windows`](packaging/windows).
+On Windows, [download the installer](https://github.com/Catalyst-Forge-LLC/intelligence-armory/releases/latest). It needs no Node or pnpm. `pnpm package:windows` builds it from this repository. See [`packaging/windows`](packaging/windows).
 
  The field manual is [`site/docs`](site/docs), published at [intelligencearmory.com/docs](https://intelligencearmory.com/docs/). The commands later in this file are the same work from a terminal.
 
@@ -87,7 +87,7 @@ pnpm preview
 
 `pnpm serve` is the built server (static UI and API together) and expects `pnpm build` plus an initialized armory. `pnpm preview` serves the built web app and proxies `/api` the same way.
 
-The public site is the `site` workspace package, the same FilePress shape as [ollanet](https://ollanet.dev). The root `pnpm install` installs it. `pnpm site:dev` previews it. `pnpm site:build` writes `site/build`. `pnpm dev` does not start it. It is not deployed; see `site/README.md`.
+The public site is the `site` workspace package, the same FilePress shape as [ollanet](https://ollanet.dev). The root `pnpm install` installs it. `pnpm site:dev` previews it. `pnpm site:build` writes `site/build`. `pnpm dev` does not start it. `pnpm ship` builds it and puts it live at [intelligencearmory.com](https://intelligencearmory.com). Nothing deploys on push; see `site/README.md`.
 
 ## Use
 
