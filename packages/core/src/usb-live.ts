@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { trimChars } from "./html.js";
 import { shellJoin } from "./commands.js";
 import { kiwixServeArgs } from "./kiwix.js";
 import { llamaServerArgv, ollamaServeArgv, ollamaServeEnv } from "./run.js";
@@ -193,7 +194,7 @@ while True:
 function aliasFor(file: string): string {
   const base = file.split("/").pop() ?? "model";
   const stem = base.replace(/\.gguf$/i, "");
-  const cleaned = stem.replace(/[^A-Za-z0-9._+-]+/g, "-").replace(/^-+|-+$/g, "");
+  const cleaned = trimChars(stem.replace(/[^A-Za-z0-9._+-]+/g, "-"), "-");
   return cleaned || "model";
 }
 

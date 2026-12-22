@@ -3,6 +3,7 @@ import { once } from "node:events";
 import { constants } from "node:fs";
 import { access, chmod, cp, link, mkdir, readdir, readFile, readlink, rm, stat, symlink, writeFile } from "node:fs/promises";
 import path from "node:path";
+import { trimChars } from "./html.js";
 import { readLocal } from "./armory.js";
 import { mergeCatalog, readCatalog } from "./catalog.js";
 import { hashFile } from "./download.js";
@@ -100,7 +101,7 @@ async function walkFiles(dir: string, root: string): Promise<string[]> {
 
 function aliasOf(rel: string): string {
   const base = path.posix.basename(rel).replace(/\.gguf$/i, "");
-  return base.replace(/[^A-Za-z0-9._+-]+/g, "-").replace(/^-+|-+$/g, "") || "model";
+  return trimChars(base.replace(/[^A-Za-z0-9._+-]+/g, "-"), "-") || "model";
 }
 
 /** Find the files a recipe names. Missing paths are reported, not created. */
@@ -177,7 +178,7 @@ export async function resolvePayload(root: string, recipe: UsbRecipe): Promise<R
     const bins = await walkFiles(base, root);
     const server = bins.find((file) => path.basename(file) === "llama-server");
     const tar = bins.find((file) => path.basename(file) === LLAMA_LINUX_ASSET)
-      ?? bins.find((file) => /llama-.*-bin-ubuntu-x64\.tar\.gz$/.test(path.basename(file)));
+      ?? bins.find((file) => path.basename(file).startsWith("llama-") && file.endsWith("-bin-ubuntu-x64.tar.gz"));
     if (server) llamaDir = path.dirname(server);
     else if (tar) llamaTar = tar;
     else missing.push(`llama-server was not found under runtimes/bin/llama.cpp. Queue ${recipe.runner.catalog_id} and extract ${LLAMA_LINUX_ASSET}, or leave that archive in place.`);

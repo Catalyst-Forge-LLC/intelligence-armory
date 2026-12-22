@@ -524,8 +524,9 @@ export function parseChecksumLines(text: string): Array<{ sha256: string; path: 
       ours.push(line);
       continue;
     }
-    const match = /^([0-9a-fA-F]{64})\s+\*?(.+)$/.exec(line);
-    if (match?.[1] && match[2]) gnu.push({ sha256: match[1].toLowerCase(), path: match[2].trim() });
+    if (!/^[0-9a-fA-F]{64}\s/.test(line)) continue;
+    const file = line.slice(64).trim().replace(/^\*/, "").trim();
+    if (file) gnu.push({ sha256: line.slice(0, 64).toLowerCase(), path: file });
   }
   const parsed = ours.length ? parseManifest(`${ours.join("\n")}\n`) : [];
   return [...parsed.map((row) => ({ sha256: row.sha256, path: row.path })), ...gnu];

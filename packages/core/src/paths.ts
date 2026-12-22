@@ -1,4 +1,5 @@
 import path from "node:path";
+import { trimChars } from "./html.js";
 
 /** Compare two paths. On Windows, ignore case and slash direction. */
 export function pathsEqual(a: string, b: string, windows = process.platform === "win32"): boolean {
@@ -6,7 +7,7 @@ export function pathsEqual(a: string, b: string, windows = process.platform === 
 }
 
 export function normalizePath(p: string, windows = process.platform === "win32"): string {
-  let s = p.replace(/\\/g, "/").replace(/\/+$/, "");
+  let s = trimChars(p.replace(/\\/g, "/"), "/", "end");
   if (windows) s = s.toLowerCase();
   return s;
 }

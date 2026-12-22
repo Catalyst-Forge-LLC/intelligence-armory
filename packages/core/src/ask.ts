@@ -170,7 +170,7 @@ export function enoughOverlap(shared: number, total: number): boolean {
 
 /** A page called "Burns" is about a burn on the arm, even if it never says "arm". */
 export function titleMatches(title: string, terms: readonly string[]): boolean {
-  const words = keywords(title.replace(/\([^)]*\)/g, ""));
+  const words = keywords(title.replace(/\([^()]*\)/g, ""));
   const asked = new Set(terms.map(stem));
   return words.length > 0 && words.every((word) => asked.has(stem(word)));
 }
@@ -606,7 +606,7 @@ export function askMessages(question: string, sources: readonly AskSource[], his
   for (const turn of history.slice(-turns)) {
     messages.push({ role: "user", content: turn.question.slice(0, chars) });
     // Old numbers point at old passages.
-    messages.push({ role: "assistant", content: turn.answer.replace(/\s*\[\d+\]/g, "").slice(0, chars) });
+    messages.push({ role: "assistant", content: turn.answer.replace(/\s?\[\d{1,4}\]/g, "").slice(0, chars) });
   }
   const passages = sources.map((source) => `[${source.n}] ${source.title}, from ${source.book}\n${source.passage}`).join("\n\n");
   messages.push({ role: "user", ...(attached.images.length > 0 ? { images: attached.images } : {}), content: passages ? `Passages:\n\n${passages}\n\nQuestion: ${question}` : question });

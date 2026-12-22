@@ -1,3 +1,4 @@
+import { openTags, trimChars } from "./html.js";
 import { packDownloadFiles, snapshotToken, addPackUpdateJob } from "./packs.js";
 import type { CatalogItem, PackItem, QueueFile, QueueJob } from "./types.js";
 import { formatBytes } from "./units.js";
@@ -175,9 +176,19 @@ export function compareTokens(left: string, right: string): number | null {
 export function parseHtmlListing(html: string): { files: ListedFile[]; versions: string[] } {
   const files: ListedFile[] = [];
   const versions: string[] = [];
-  const re = /<a\s+[^>]*href="([^"]+)"[^>]*>[\s\S]*?<\/a>([^\n]*)/gi;
-  for (const match of html.matchAll(re)) {
-    const href = decodeHref(match[1] ?? "");
+  const close = /<\/a>/gi;
+  let done = 0;
+  for (const { tag, end } of openTags(html, "a")) {
+    // One entry a line: what follows the link is its date and size.
+    if (end <= done) continue;
+    const raw = attr(tag, "href");
+    if (!raw) continue;
+    close.lastIndex = end;
+    if (!close.exec(html)) break;
+    const stop = html.indexOf("\n", close.lastIndex);
+    done = stop < 0 ? html.length : stop;
+    const tail = html.slice(close.lastIndex, done);
+    const href = decodeHref(raw);
     if (!href || href.startsWith("?") || href.startsWith("mailto:")) continue;
     const base = href.split("/").filter(Boolean).pop() ?? "";
     if (!base || base === ".." || base === ".") continue;
@@ -186,7 +197,7 @@ export function parseHtmlListing(html: string): { files: ListedFile[]; versions:
       if (/^v\d+(?:\.\d+)*$/.test(dir)) versions.push(dir.slice(1));
       continue;
     }
-    const size = parseSize(match[2] ?? "");
+    const size = parseSize(tail);
     files.push({ name: base, href, bytes: size?.bytes ?? null, exact: size?.exact ?? false });
   }
   return { files, versions };
@@ -195,9 +206,9 @@ export function parseHtmlListing(html: string): { files: ListedFile[]; versions:
 export function parseOpds(xml: string): OpdsEntry[] {
   if (!/<entry\b/i.test(xml)) return [];
   const entries: OpdsEntry[] = [];
-  for (const chunk of xml.split(/<entry\b[^>]*>/i).slice(1)) {
+  for (const chunk of xml.split(/<entry(?=[\s>])/i).slice(1)) {
     const body = chunk.split(/<\/entry>/i)[0] ?? chunk;
-    const link = /<link\b[^>]*(?:acquisition|application\/x-zim)[^>]*>/i.exec(body)?.[0];
+    const link = [...openTags(body, "link")].find(({ tag }) => /acquisition|application\/x-zim/i.test(tag))?.tag;
     if (!link) continue;
     const href = attr(link, "href");
     if (!href) continue;
@@ -231,6 +242,11 @@ type UpstreamDoc =
   | { kind: "rust"; version: string; url: string; sha256: string | null }
   | { kind: "unknown" };
 
+function hasLink(html: string): boolean {
+  for (const { tag } of openTags(html, "a")) if (/\shref=/i.test(tag)) return true;
+  return false;
+}
+
 export function parseUpstream(body: string): UpstreamDoc {
   const trimmed = body.trim();
   if (trimmed.startsWith("{") || trimmed.startsWith("[")) {
@@ -245,7 +261,7 @@ export function parseUpstream(body: string): UpstreamDoc {
   }
   const rust = parseRustChannel(trimmed);
   if (rust) return rust;
-  if (/<a\s+[^>]*href=/i.test(trimmed)) {
+  if (hasLink(trimmed)) {
     const listing = parseHtmlListing(trimmed);
     return { kind: "listing", ...listing };
   }
@@ -869,12 +885,26 @@ function parseJsonDoc(value: unknown): UpstreamDoc {
   return { kind: "unknown" };
 }
 
+/** One quoted value from one section of a TOML file. */
+function tomlValue(body: string, section: string, key: string): string | null {
+  const at = body.indexOf(section);
+  if (at < 0) return null;
+  const from = at + section.length;
+  const next = body.indexOf("\n[", from);
+  for (const line of body.slice(from, next < 0 ? undefined : next).split("\n")) {
+    const eq = line.indexOf("=");
+    if (eq < 0 || line.slice(0, eq).trim() !== key) continue;
+    return line.slice(eq + 1).split("\"")[1] || null;
+  }
+  return null;
+}
+
 function parseRustChannel(body: string): Extract<UpstreamDoc, { kind: "rust" }> | null {
   if (!body.includes("[pkg.rust-docs]")) return null;
-  const version = /\[pkg\.rust-docs\]\s+version\s*=\s*"([^"\s]+)/.exec(body)?.[1] ?? null;
-  const block = /\[pkg\.rust-docs\.target\.x86_64-unknown-linux-gnu\][\s\S]*?(?=\n\[|$)/.exec(body)?.[0] ?? "";
-  const url = /xz_url\s*=\s*"([^"]+)"/.exec(block)?.[1] ?? null;
-  const sha256 = /xz_hash\s*=\s*"([^"]+)"/.exec(block)?.[1] ?? null;
+  const version = tomlValue(body, "[pkg.rust-docs]", "version")?.split(/\s/)[0] || null;
+  const build = "[pkg.rust-docs.target.x86_64-unknown-linux-gnu]";
+  const url = tomlValue(body, build, "xz_url");
+  const sha256 = tomlValue(body, build, "xz_hash");
   if (!version || !url) return null;
   return { kind: "rust", version, url, sha256 };
 }
@@ -952,16 +982,19 @@ function zimFilename(href: string): string {
 }
 
 function isKiwix(item: PackItem): boolean {
-  const url = `${item.source.url ?? ""} ${item.source.directory ?? ""} ${item.provenance?.source_url ?? ""}`;
-  return item.kind === "zim" || url.includes("kiwix.org") || url.includes("download.kiwix.org");
+  if (item.kind === "zim") return true;
+  return [item.source.url, item.source.directory, item.provenance?.source_url].some((url) => {
+    const host = url && URL.canParse(url) ? new URL(url).hostname : "";
+    return host === "kiwix.org" || host.endsWith(".kiwix.org");
+  });
 }
 
 function kiwixQuery(item: PackItem): string | null {
-  const match = item.source.match?.replace(/_+$/, "");
+  const match = trimChars(item.source.match ?? "", "_", "end");
   if (match) return match;
   const name = packDownloadFiles(item)[0]?.name;
   if (!name) return null;
-  return nameStem(name).replace(/_+$/, "") || null;
+  return trimChars(nameStem(name), "_", "end") || null;
 }
 
 function fileNameOf(url: string): string {
@@ -977,14 +1010,14 @@ function decodeHref(value: string): string {
 }
 
 function parseSize(tail: string): { bytes: number; exact: boolean } | null {
-  const suffix = /(\d+(?:\.\d+)?)\s*([KMGT])(?:i?B)?\s*$/i.exec(tail.trim());
+  const suffix = /(\d{1,15}(?:\.\d{1,9})?)\s{0,4}([KMGT])(?:i?B)?$/i.exec(tail.trim());
   if (suffix) {
     const value = Number(suffix[1]);
     const unit = (suffix[2] ?? "").toUpperCase();
     const mult = unit === "K" ? 1e3 : unit === "M" ? 1e6 : unit === "G" ? 1e9 : 1e12;
     return { bytes: Math.round(value * mult), exact: false };
   }
-  const bare = /(\d{5,})\s*$/.exec(tail.trim());
+  const bare = /(\d{5,16})$/.exec(tail.trim());
   if (!bare) return null;
   return { bytes: Number(bare[1]), exact: true };
 }
@@ -1010,9 +1043,14 @@ function githubDownload(url: string): { slug: string; tag: string; asset: string
 }
 
 function githubSlug(url: string): string | null {
-  const match = /github\.com[/:]([^/\s]+)\/([^/\s#]+?)(?:\.git)?\/?$/.exec(url);
-  if (!match?.[1] || !match[2]) return null;
-  return `${match[1]}/${match[2]}`;
+  // `git@github.com:owner/name.git` is an address too.
+  const full = url.startsWith("git@") ? `ssh://${url.replace(":", "/")}` : url;
+  if (!URL.canParse(full)) return null;
+  const { hostname, pathname } = new URL(full);
+  if (hostname !== "github.com" && hostname !== "www.github.com") return null;
+  const [owner, name, ...rest] = pathname.split("/").filter(Boolean);
+  const repo = name?.endsWith(".git") ? name.slice(0, -4) : name;
+  return owner && repo && rest.length === 0 ? `${owner}/${repo}` : null;
 }
 
 function deltaText(item: FreshnessHit): string {

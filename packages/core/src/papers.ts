@@ -3,6 +3,7 @@ import { copyFile, lstat, mkdir, readdir, rename, rm, stat, utimes, writeFile } 
 import path from "node:path";
 import { Transform, type Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
+import { trimChars } from "./html.js";
 import { insideRoot } from "./paths.js";
 
 /**
@@ -60,7 +61,7 @@ function locate(root: string, id: string): { shelf: ShelfId; name: string; abs: 
 
 /** A name every kind of drive accepts. */
 export function cleanName(value: string): string {
-  const flat = value.normalize("NFC").replace(/[\\/:*?"<>|\u0000-\u001f\u007f]+/g, " ").replace(/\s+/g, " ").trim().replace(/^[.~\s]+/, "").replace(/[. ]+$/, "");
+  const flat = trimChars(trimChars(value.normalize("NFC").replace(/[\\/:*?"<>|\u0000-\u001f\u007f]+/g, " ").replace(/\s+/g, " "), ".~ ", "start"), ". ", "end");
   const extension = /\.[A-Za-z0-9]{1,8}$/.exec(flat)?.[0] ?? "";
   let stem = flat.slice(0, flat.length - extension.length).trim().slice(0, 110).trim();
   if (/^(?:con|prn|aux|nul|com\d|lpt\d)$/i.test(stem)) stem = `${stem} file`;

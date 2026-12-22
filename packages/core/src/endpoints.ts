@@ -1,4 +1,5 @@
 import path from "node:path";
+import { trimChars } from "./html.js";
 import { nowIso, readJson, withFileLock, writeAtomic } from "./jsonfile.js";
 import { listRuns } from "./run.js";
 import type { EndpointBackend, EndpointList, EndpointView, EndpointsFile, OllanetFragment, RegisteredEndpoint, RunRecord } from "./types.js";
@@ -52,7 +53,7 @@ export function parseEndpointUrl(raw: string, overrides: { backend?: string; kin
   if (!host) throw new Error("endpoint URL is missing a host");
   const port = parsed.port ? Number(parsed.port) : parsed.protocol === "https:" ? 443 : 80;
   if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error(`port must be an integer from 1 to 65535`);
-  const pathname = parsed.pathname.replace(/\/+$/, "");
+  const pathname = trimChars(parsed.pathname, "/", "end");
   const looksOpenAI = pathname === "/v1" || pathname.endsWith("/v1") || port === 8000 || port === 8080 || port === 1234;
   let backend: EndpointBackend = port === 11434 || port === 11435 ? "ollama" : looksOpenAI ? "openai" : "ollama";
   if (overrides.backend?.trim()) {

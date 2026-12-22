@@ -1,6 +1,7 @@
 import { open, readdir, realpath, stat } from "node:fs/promises";
 import path from "node:path";
 import zlib from "node:zlib";
+import { decodeEntities, inside, stripTags } from "./html.js";
 import { isKiwixPlan, listKiwix, startKiwix } from "./kiwix.js";
 import { findPack, openPacks, packRelativeDir, parsePackTier } from "./packs.js";
 import { armoryRelative, insideRoot } from "./paths.js";
@@ -60,21 +61,6 @@ const TEXT_EXT = new Set([
   ".h", ".cc", ".hh", ".cpp", ".hpp", ".toml", ".yaml", ".yml", ".ini", ".cfg", ".tex",
 ]);
 
-const ENTITIES: Record<string, string> = {
-  amp: "&",
-  lt: "<",
-  gt: ">",
-  quot: "\"",
-  apos: "'",
-  nbsp: " ",
-  ndash: "-",
-  mdash: "-",
-  hellip: "...",
-  rsquo: "'",
-  lsquo: "'",
-  rdquo: "\"",
-  ldquo: "\"",
-};
 
 export interface SearchLicense {
   id: string;
@@ -1135,14 +1121,14 @@ function plainDocument(ext: string, text: string): string {
 }
 
 function htmlTitle(html: string): string | null {
-  const title = /<title\b[^>]*>([\s\S]*?)<\/title>/i.exec(html);
-  if (title?.[1]) {
-    const text = collapse(toPlain(title[1]));
+  const title = inside(html, "title");
+  if (title) {
+    const text = collapse(toPlain(title));
     if (text) return text;
   }
-  const heading = /<h1\b[^>]*>([\s\S]*?)<\/h1>/i.exec(html);
-  if (heading?.[1]) {
-    const text = collapse(toPlain(heading[1]));
+  const heading = inside(html, "h1");
+  if (heading) {
+    const text = collapse(toPlain(heading));
     if (text) return text;
   }
   return null;
@@ -1155,12 +1141,7 @@ function isHtml(hint: string, body: string): boolean {
 }
 
 function htmlToText(value: string): string {
-  const broken = value
-    .replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, " ")
-    .replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, " ")
-    .replace(/<br\s*\/?>/gi, "\n")
-    .replace(/<\/(p|div|h[1-6]|li|tr|section|article|header|footer|table|blockquote)>/gi, "\n");
-  const plain = decodeEntities(broken.replace(/<[^>]+>/g, " "));
+  const plain = decodeEntities(stripTags(value, { breaks: true }));
   const lines = plain.split(/\n/).map((line) => line.replace(/[ \t\f\v]+/g, " ").trim());
   const kept: string[] = [];
   for (const line of lines) {
@@ -1171,27 +1152,12 @@ function htmlToText(value: string): string {
 }
 
 function toPlain(value: string): string {
-  const stripped = value
-    .replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, " ")
-    .replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, " ")
-    .replace(/<[^>]+>/g, " ");
-  return decodeEntities(stripped);
+  return decodeEntities(stripTags(value));
 }
 
 function firstTag(block: string, tag: string): string | null {
   const match = new RegExp(`<${tag}\\b[^>]*>([\\s\\S]*?)</${tag}>`, "i").exec(block);
   return match?.[1] ?? null;
-}
-
-function decodeEntities(value: string): string {
-  return value.replace(/&(#x?[0-9a-fA-F]+|[a-zA-Z]+);/g, (all, body: string) => {
-    if (body.startsWith("#")) {
-      const code = body[1] === "x" || body[1] === "X" ? Number.parseInt(body.slice(2), 16) : Number.parseInt(body.slice(1), 10);
-      if (!Number.isInteger(code) || code < 0 || code > 0x10ffff) return all;
-      return String.fromCodePoint(code);
-    }
-    return ENTITIES[body] ?? all;
-  });
 }
 
 function collapse(value: string): string {

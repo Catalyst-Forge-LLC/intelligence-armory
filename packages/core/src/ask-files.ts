@@ -1,3 +1,4 @@
+import { trimChars } from "./html.js";
 /**
  * Files a person attaches to a question. The page reads them in the browser
  * and sends text, or a picture shrunk to a sensible size. Here a file becomes
@@ -53,7 +54,7 @@ export function splitText(text: string, size = PART): string[] {
   const out: string[] = [];
   let current = "";
   const push = () => {
-    if (current.trim()) out.push(current.replace(/^\n+|\s+$/g, ""));
+    if (current.trim()) out.push(trimChars(current, "\n", "start").trimEnd());
     current = "";
   };
   for (const line of text.replace(/\r\n?/g, "\n").split("\n")) {

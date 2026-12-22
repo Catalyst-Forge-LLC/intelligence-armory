@@ -1,6 +1,7 @@
 import { chmod, copyFile, mkdir, readdir, readFile, stat, writeFile } from "node:fs/promises";
 import { statfs } from "node:fs/promises";
 import path from "node:path";
+import { trimChars } from "./html.js";
 import { hashFile } from "./download.js";
 import { writeJson } from "./jsonfile.js";
 import { insideRoot, relForward } from "./paths.js";
@@ -518,7 +519,7 @@ async function listFiles(dir: string, root: string): Promise<string[]> {
 
 function aliasOf(rel: string): string {
   const base = path.posix.basename(rel).replace(/\.gguf$/i, "");
-  return base.replace(/[^A-Za-z0-9._+-]+/g, "-").replace(/^-+|-+$/g, "") || "model";
+  return trimChars(base.replace(/[^A-Za-z0-9._+-]+/g, "-"), "-") || "model";
 }
 
 function rootVar(rel: string): string {

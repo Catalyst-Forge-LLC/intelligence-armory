@@ -1,6 +1,7 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { trimChars } from "./html.js";
 import { loadArmory } from "./armory.js";
 import { publishedChecksumHex } from "./download.js";
 import { writeJson } from "./jsonfile.js";
@@ -78,7 +79,7 @@ export async function searchGeofabrikRegions(query: string, limit = 12): Promise
 }
 
 export async function resolveGeofabrikRegion(input: string): Promise<GeofabrikRegion> {
-  const q = input.trim().replace(/^\/+|\/+$/g, "");
+  const q = trimChars(input.trim(), "/");
   if (!q) throw new Error("Pass a Geofabrik region id, such as europe/france or north-america/us/ohio.");
   const rows = await loadGeofabrikRegions();
   const exact = rows.find((row) => row.id.toLowerCase() === q.toLowerCase());

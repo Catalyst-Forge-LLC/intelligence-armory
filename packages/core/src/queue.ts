@@ -296,7 +296,7 @@ interface LaunchedServe {
 
 export function ollamaListenTarget(env: Record<string, string>): { host: string; port: number } {
   const raw = (env.OLLAMA_HOST || "127.0.0.1:11435").trim();
-  const cleaned = raw.replace(/^[a-z]+:\/\//i, "").replace(/\/.*$/, "");
+  const cleaned = raw.replace(/^[a-z]+:\/\//i, "").split("/")[0] ?? "";
   if (cleaned.startsWith("[")) {
     const match = /^\[([^\]]+)\]:(\d+)$/.exec(cleaned);
     if (match?.[1] && match[2]) return { host: match[1], port: Number(match[2]) };

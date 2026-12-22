@@ -3,6 +3,7 @@ import { mkdir, open, readdir, stat } from "node:fs/promises";
 import path from "node:path";
 import zlib from "node:zlib";
 import type { DatabaseSync } from "node:sqlite";
+import { decodeEntities, inside, stripTags } from "./html.js";
 import { importNodeSqlite } from "./node-sqlite.js";
 import { findPack, openPacks, packRelativeDir } from "./packs.js";
 import { listRuns, planRun, startTrackedRun } from "./run.js";
@@ -1025,25 +1026,12 @@ function fileTitle(name: string): string {
 }
 
 function htmlTitle(html: string): string | null {
-  const match = /<title\b[^>]*>([\s\S]*?)<\/title>/i.exec(html);
-  if (!match?.[1]) return null;
-  const text = htmlToText(match[1]);
-  return text || null;
+  const title = inside(html, "title");
+  return title ? htmlToText(title) || null : null;
 }
 
 function htmlToText(value: string): string {
-  return value
-    .replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, " ")
-    .replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, " ")
-    .replace(/<[^>]+>/g, " ")
-    .replace(/&amp;/g, "&")
-    .replace(/&lt;/g, "<")
-    .replace(/&gt;/g, ">")
-    .replace(/&quot;/g, "\"")
-    .replace(/&#39;/g, "'")
-    .replace(/&nbsp;/g, " ")
-    .replace(/\s+/g, " ")
-    .trim();
+  return decodeEntities(stripTags(value)).replace(/\s+/g, " ").trim();
 }
 
 function formatMb(bytes: number): string {
