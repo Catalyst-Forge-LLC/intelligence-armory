@@ -18,9 +18,13 @@
     "test": "pnpm --filter @ia/core run test && node --test scripts/dev.test.js",
     "test:cli": "pnpm --filter @ia/cli run test",
     "ia": "node packages/cli/dist/main.js",
+    "package:windows": "node scripts/package-windows.mjs",
     "ship": "pnpm --dir site run ship",
     "site:dev": "pnpm --dir site dev",
     "site:build": "pnpm --dir site build",
     "site:deploy": "pnpm --dir site run ship"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2"
   }
 }
