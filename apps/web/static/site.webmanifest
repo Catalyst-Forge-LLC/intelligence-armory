@@ -1,17 +1,17 @@
 {
   "name": "Intelligence Armory",
   "short_name": "Armory",
-  "description": "Local archive for open-weights models and the runtimes that run them.",
+  "description": "Models, books, maps and the apps that run them, ready with the network off.",
   "icons": [
-    { "src": "/logo.png?v=428bbdb2", "sizes": "1024x1024", "type": "image/png", "purpose": "any" },
-    { "src": "/logo.webp?v=428bbdb2", "sizes": "1024x1024", "type": "image/webp", "purpose": "any" },
-    { "src": "/icon-512.png?v=428bbdb2", "sizes": "512x512", "type": "image/png", "purpose": "any" },
-    { "src": "/apple-touch-icon.png?v=428bbdb2", "sizes": "180x180", "type": "image/png" },
-    { "src": "/favicon-32.png?v=428bbdb2", "sizes": "32x32", "type": "image/png" },
-    { "src": "/favicon.svg?v=428bbdb2", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+    { "src": "/logo.png?v=case1", "sizes": "1024x1024", "type": "image/png", "purpose": "any" },
+    { "src": "/logo.webp?v=case1", "sizes": "1024x1024", "type": "image/webp", "purpose": "any" },
+    { "src": "/icon-512.png?v=case1", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/apple-touch-icon.png?v=case1", "sizes": "180x180", "type": "image/png" },
+    { "src": "/favicon-32.png?v=case1", "sizes": "32x32", "type": "image/png" },
+    { "src": "/favicon.svg?v=case1", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
   ],
-  "theme_color": "#14120f",
-  "background_color": "#12110e",
+  "theme_color": "#262b30",
+  "background_color": "#e3e9ed",
   "display": "standalone",
   "start_url": "/"
 }

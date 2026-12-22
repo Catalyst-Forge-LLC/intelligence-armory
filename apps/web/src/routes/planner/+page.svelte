@@ -3,8 +3,7 @@
   import { api } from "$lib/api";
   import CopyText from "$lib/CopyText.svelte";
   import KnowledgePlan from "$lib/KnowledgePlan.svelte";
-  import { budgetLabel, formatBytes } from "$lib/format";
-  import { SlidersHorizontal } from "@lucide/svelte";
+  import { budgetLabel, formatBytes, formatShort } from "$lib/format";
 
   interface Item {
     id: string;
@@ -38,8 +37,8 @@
     { id: "12gb", label: "12 GB" },
     { id: "24gb", label: "24 GB" },
     { id: "64gb", label: "64 GB" },
-    { id: "128gb", label: "128 GB Practical" },
-    { id: "unlimited", label: "Unlimited" },
+    { id: "128gb", label: "128 GB" },
+    { id: "unlimited", label: "No limit" },
   ];
   const sorts = [
     { id: "default", label: "Default" },
@@ -54,10 +53,13 @@
 
   let plan = $state<Plan | null>(null);
   let items = $state<Item[]>([]);
+  /** Catalog ids that a scan or a finished download puts on this computer. */
+  let here = $state<Set<string>>(new Set());
   let error = $state("");
   let status = $state("");
   let budget = $state("5tb");
   let view = $state("all");
+  let showAll = $state(false);
   let script = $state("");
   let saving = $state(false);
   let applySeq = 0;
@@ -85,9 +87,15 @@
 
   onMount(async () => {
     try {
-      const [initial, catalog] = await Promise.all([
+      const [initial, catalog, inventory, queue] = await Promise.all([
         api<Plan>("/api/plan"),
         api<{ items: Item[] }>("/api/catalog"),
+        api<{ entries: Array<{ catalog_id: string | null; readable: boolean }> } | null>("/api/inventory"),
+        api<{ jobs: Array<{ catalog_id: string | null; state: string }> }>("/api/queue"),
+      ]);
+      here = new Set([
+        ...(inventory?.entries ?? []).filter((entry) => entry.readable && entry.catalog_id).map((entry) => entry.catalog_id as string),
+        ...queue.jobs.filter((job) => job.state === "done" && job.catalog_id).map((job) => job.catalog_id as string),
       ]);
       items = catalog.items;
       plan = initial;
@@ -117,10 +125,21 @@
     return list;
   });
 
-  let pct = $derived.by(() => {
-    if (!plan || plan.budget_bytes <= 0) return 0;
-    return Math.min(100, (plan.totals.selected_bytes / plan.budget_bytes) * 100);
+  let heldBytes = $derived.by(() => {
+    const size = new Map(items.map((item) => [item.id, item.bytes]));
+    return (plan?.selected ?? []).filter((row) => here.has(row.id)).reduce((sum, row) => sum + (size.get(row.id) ?? 0), 0);
   });
+
+  const drives = [
+    { id: "2tb", label: "2 TB" },
+    { id: "4tb", label: "4 TB" },
+    { id: "5tb", label: "5 TB" },
+    { id: "8tb", label: "8 TB" },
+  ];
+
+  function change(patch: Record<string, string>): void {
+    void apply({ preset: plan?.preset ?? "128gb", masters: plan?.masters ?? "keep", sort: plan?.sort ?? "default", budget, ...patch });
+  }
 
   async function showScript(next: "bash" | "pwsh"): Promise<void> {
     const seq = ++scriptSeq;
@@ -138,110 +157,101 @@
   }
 </script>
 
-<div class="page-head">
-  <div>
-    <h1><SlidersHorizontal size={22} strokeWidth={1.75} aria-hidden="true" /> Planner</h1>
-    <p class="lede">Choose what fits this computer and this disk. The list is not a download.</p>
-    <p class="hint">The large-computer plan also keeps some bigger files that need part of the work to spill out of memory, and the original weights when you keep them. The library shares the same disk. Items that do not fit stay visible, with the reason.</p>
-  </div>
-</div>
-
 {#if error}<p class="banner bad" role="alert">{error}</p>{/if}
-{#if status}<p class="notice" role="status">{status}</p>{/if}
 
 {#if plan}
-  <div class="presets">
-    {#each presets as preset}
-      <button class="preset" type="button" class:on={plan.preset === preset.id} aria-pressed={plan.preset === preset.id} disabled={saving} onclick={() => apply({ preset: preset.id, masters: plan?.masters ?? "keep", sort: plan?.sort ?? "default", budget })}>
-        {preset.label}
-        <small>{formatBytes(plan.preset_totals[preset.id] ?? 0)}</small>
-      </button>
-    {/each}
-  </div>
+  <KnowledgePlan budgetBytes={plan.budget_bytes} modelBytes={plan.totals.selected_bytes} modelHeldBytes={heldBytes} {saving}>
+    {#snippet computer()}
+      <div>
+        <h2 class="ask">Memory in this computer</h2>
+        <div class="choices" role="group" aria-label="Memory in this computer">
+          {#each presets as preset}
+            <button type="button" class:on={plan?.preset === preset.id} aria-pressed={plan?.preset === preset.id} disabled={saving} onclick={() => change({ preset: preset.id })}>
+              <b>{preset.label}</b><small>{formatShort(plan?.preset_totals[preset.id] ?? 0)}</small>
+            </button>
+          {/each}
+        </div>
+      </div>
+    {/snippet}
+    {#snippet drive()}
+      <div>
+        <h2 class="ask">Room on the drive</h2>
+        <div class="choices slim" role="group" aria-label="Room on the drive">
+          {#each drives as size}
+            <button type="button" class:on={budgetLabel(plan?.budget_bytes ?? 0) === size.id} aria-pressed={budgetLabel(plan?.budget_bytes ?? 0) === size.id} disabled={saving} onclick={() => change({ budget: size.id })}>{size.label}</button>
+          {/each}
+        </div>
+        <form class="row other" onsubmit={(event) => { event.preventDefault(); change({}); }}>
+          <label class="field grow">Another size<input type="text" bind:value={budget} placeholder="500gb" /></label>
+          <button class="btn" type="submit" disabled={saving}>{saving ? "Updating…" : "Use this size"}</button>
+        </form>
+      </div>
+    {/snippet}
+    {#snippet decisions()}
+      <section>
+        <h2>What that keeps, and what it leaves out</h2>
+        <div class="chips tools">
+          {#each views as mode}
+            <button class="chip" type="button" class:on={view === mode.id} aria-pressed={view === mode.id} onclick={() => (view = mode.id)}>{mode.label}</button>
+          {/each}
+          <label class="sort">Order
+            <select value={plan?.sort} disabled={saving} onchange={(event) => change({ sort: event.currentTarget.value })}>
+              {#each sorts as mode}<option value={mode.id}>{mode.label}</option>{/each}
+            </select>
+          </label>
+          <label class="check"><input type="checkbox" checked={plan?.masters === "keep"} disabled={saving} onchange={(event) => change({ masters: event.currentTarget.checked ? "keep" : "drop" })} />Keep the full originals</label>
+        </div>
+        <div class="table-wrap">
+          <table class="data">
+            <caption class="sr-only">Models and programs in the current plan</caption>
+            <thead><tr><th scope="col" style="width: 42%">Model or program</th><th scope="col" style="width: 15%">Size</th><th scope="col">Decision</th></tr></thead>
+            <tbody>
+              {#each showAll ? rows : rows.slice(0, 10) as row (row.item.id)}
+                <tr class:out={row.state === "deferred"}>
+                  <td>
+                    <span class="name">{row.item.name}</span>
+                    <CopyText text={row.item.id} label="Copy catalog id" />
+                    {#if row.item.source.gated}<span class="tag warn">needs a sign-in</span>{/if}
+                    {#if row.item.license.review}<span class="tag">license needs review</span>{/if}
+                    {#if row.item.ollama_cloud_proxy || row.item.cloud_proxy}<span class="tag warn">cloud only on Ollama</span>{/if}
+                  </td>
+                  <td class="num">{formatBytes(row.item.bytes)}{#if row.item.bytes_estimated}<div class="meta">estimate</div>{/if}</td>
+                  <td><span class="decide"><i class:kept={row.state === "selected"} aria-hidden="true"></i><span><b>{row.state === "selected" ? "Keep." : "Leave out."}</b> {row.reason}</span></span></td>
+                </tr>
+              {:else}
+                <tr><td colspan="3" class="empty-note">Nothing in this view.</td></tr>
+              {/each}
+            </tbody>
+          </table>
+        </div>
+        {#if rows.length > 10}<div class="pager"><button class="btn small" type="button" onclick={() => (showAll = !showAll)}>{showAll ? "Show fewer" : `Show all ${rows.length}`}</button></div>{/if}
+      </section>
+    {/snippet}
+  </KnowledgePlan>
 
-  <div class="controls stack">
-    <button class="chip" type="button" class:on={plan.masters === "keep"} aria-pressed={plan.masters === "keep"} disabled={saving} title="Keep the original weights, including ones too large to run entirely in memory" onclick={() => apply({ preset: plan?.preset ?? "128gb", masters: "keep", sort: plan?.sort ?? "default", budget })}>Keep originals</button>
-    <button class="chip" type="button" class:on={plan.masters === "drop"} aria-pressed={plan.masters === "drop"} disabled={saving} title="Leave out original weights that are too large to run" onclick={() => apply({ preset: plan?.preset ?? "128gb", masters: "drop", sort: plan?.sort ?? "default", budget })}>Drop originals</button>
-    <span class="inline-label">Sort</span>
-    {#each sorts as mode}
-      <button class="chip" type="button" class:on={plan.sort === mode.id} aria-pressed={plan.sort === mode.id} disabled={saving} onclick={() => apply({ preset: plan?.preset ?? "128gb", masters: plan?.masters ?? "keep", sort: mode.id, budget })}>{mode.label}</button>
-    {/each}
-    <label class="field">Disk budget
-      <input type="text" bind:value={budget} />
-    </label>
-    <button class="btn" type="button" disabled={saving} onclick={() => apply({ preset: plan?.preset ?? "128gb", masters: plan?.masters ?? "keep", sort: plan?.sort ?? "default", budget })}>{saving ? "Updating…" : "Apply budget"}</button>
-  </div>
-
-  <div class="bar-wrap">
-    <div class="bar" class:over={plan.totals.selected_bytes > plan.budget_bytes} role="meter" aria-valuemin="0" aria-valuemax={plan.budget_bytes} aria-valuenow={plan.totals.selected_bytes}>
-      <span style="width: {pct}%"></span>
+  <details class="more">
+    <summary>Download with a script instead</summary>
+    <div class="inside">
+      <p class="lede">The script gets the models in this plan. This page writes it out and doesn’t run it.</p>
+      <div class="row">
+        <button class="btn small" type="button" disabled={saving} onclick={() => showScript("pwsh")}>PowerShell</button>
+        <button class="btn small" type="button" disabled={saving} onclick={() => showScript("bash")}>bash</button>
+      </div>
+      {#if status && script}<p role="status">{status}</p>{/if}
+      {#if script}<pre class="script">{script}</pre>{/if}
     </div>
-    <div class="bar-meta">
-      <span>{formatBytes(plan.totals.selected_bytes)} selected</span>
-      <span>budget {formatBytes(plan.budget_bytes)}{plan.free_bytes != null ? ` · free ${formatBytes(plan.free_bytes)}` : ""}{plan.totals.already_held_bytes ? ` · held ${formatBytes(plan.totals.already_held_bytes)}` : ""}</span>
-    </div>
-  </div>
-
-  <KnowledgePlan budgetBytes={plan.budget_bytes} modelBytes={plan.totals.selected_bytes} />
-
-  <div class="section-head">
-    <h2 id="models-heading">Models</h2>
-  </div>
-
-  <div class="controls">
-    {#each views as mode}
-      <button class="chip" type="button" class:on={view === mode.id} aria-pressed={view === mode.id} onclick={() => (view = mode.id)}>{mode.label}</button>
-    {/each}
-    <button class="btn" type="button" disabled={saving} onclick={() => showScript("pwsh")}>PowerShell</button>
-    <button class="btn" type="button" disabled={saving} onclick={() => showScript("bash")}>bash</button>
-  </div>
-
-  {#if script}
-    <pre class="script">{script}</pre>
-  {/if}
-
-  <div class="table-wrap">
-    <table class="data plan">
-      <caption class="sr-only">Catalog items in the current plan</caption>
-      <colgroup>
-        <col class="c-mark" />
-        <col class="c-item" />
-        <col class="c-size" />
-        <col class="c-why" />
-      </colgroup>
-      <thead>
-        <tr>
-          <th scope="col">Plan</th>
-          <th scope="col">Item</th>
-          <th scope="col">Size</th>
-          <th scope="col">Why</th>
-        </tr>
-      </thead>
-      <tbody>
-        {#each rows as row (row.item.id)}
-          <tr class:deferred={row.state === "deferred"}>
-            <td>{#if row.state === "selected"}<span class="badge good">Keep</span>{:else}<span class="badge">Cut</span>{/if}</td>
-            <td>
-              <div>{row.item.name}</div>
-              <CopyText text={row.item.id} label="Copy catalog id" />
-              <div class="flags">
-                {#if row.item.source.gated}<span class="flag warn">gated</span>{/if}
-                {#if row.item.license.review}<span class="flag warn">license review</span>{/if}
-                {#if row.item.bytes_estimated}<span class="flag">estimate</span>{/if}
-                {#if row.item.ollama_cloud_proxy || row.item.cloud_proxy}<span class="flag cloud">ollama cloud proxy</span>{/if}
-                {#if row.item.role === "master"}<span class="flag good">master</span>{/if}
-                {#if row.item.quant}<span class="flag">{row.item.quant}</span>{/if}
-              </div>
-            </td>
-            <td class="num">{formatBytes(row.item.bytes)}</td>
-            <td class="notes">{row.reason}</td>
-          </tr>
-        {:else}
-          <tr><td colspan="4" class="empty">Nothing in this view.</td></tr>
-        {/each}
-      </tbody>
-    </table>
-  </div>
+  </details>
 {:else if !error}
-  <p class="empty-panel">Loading the catalog and the current plan…</p>
+  <div class="head"><h1>Working out what fits</h1></div>
 {/if}
+
+<style>
+  .ask { margin-bottom: 10px; font-size: 19px; font-stretch: 100%; }
+  .other { margin-top: 12px; }
+  .tools { margin: 12px 0 6px; gap: 8px 12px; }
+  .sort { display: flex; align-items: center; gap: 8px; }
+  .sort select { min-height: 40px; }
+  .decide { display: flex; gap: 10px; }
+  .decide i { flex: none; width: 20px; height: 16px; margin-top: 4px; border-radius: 3px; box-shadow: inset 0 0 0 1px #6b7f8f; }
+  .decide i.kept { background: linear-gradient(160deg, #f3f7f9, #92a1ac); box-shadow: 0 0 0 1px #465a6b; }
+</style>

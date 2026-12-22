@@ -2,8 +2,9 @@
   import { onMount } from "svelte";
   import { api } from "$lib/api";
   import CopyText from "$lib/CopyText.svelte";
-  import { formatBytes } from "$lib/format";
-  import { Download, Inbox, ListPlus, Play } from "@lucide/svelte";
+  import { formatBytes, formatShort } from "$lib/format";
+  import { groupDownloads, percentDone, type Download } from "$lib/downloads";
+  import { modelPurpose, packPurpose, programPurpose, shortName } from "$lib/purpose";
 
   interface Job {
     id: string;
@@ -36,7 +37,10 @@
     planned: number;
   }
 
-  const STATE_ORDER = ["running", "paused", "failed", "queued", "done"] as const;
+  interface Known {
+    name: string;
+    purpose: string;
+  }
 
   let queue = $state<QueueFile | null>(null);
   let dry = $state<DryRun | null>(null);
@@ -47,6 +51,8 @@
   let watching = $state(false);
   let loaded = $state(false);
   let catalogId = $state("");
+  let known = $state<Record<string, Known>>({});
+  let showAll = $state(false);
   let revision = 0;
   let pollTimer: ReturnType<typeof setInterval> | undefined;
 
@@ -54,51 +60,14 @@
     return Boolean(file?.jobs.some((job) => job.state === "running" || job.state === "active"));
   }
 
-  function percent(job: Job): number | null {
-    if (job.bytes_expected == null || job.bytes_expected <= 0) return null;
-    return Math.max(0, Math.min(100, Math.round((job.bytes_downloaded / job.bytes_expected) * 100)));
-  }
-
-  function tone(state: string): string {
-    if (state === "active") return "running";
-    if (state === "queued" || state === "running" || state === "paused" || state === "done" || state === "failed") return state;
-    return "queued";
-  }
-
-  function stateLabel(state: string): string {
-    const labels: Record<string, string> = {
-      queued: "Queued",
-      running: "Running",
-      active: "Running",
-      paused: "Paused",
-      done: "Done",
-      failed: "Failed",
-    };
-    return labels[state] ?? state;
-  }
-
-  function active(job: Job): boolean {
-    return job.state === "running" || job.state === "active" || job.state === "paused";
-  }
-
-  function doneSize(job: Job): string {
-    if (job.bytes_downloaded > 0) return formatBytes(job.bytes_downloaded);
-    return formatBytes(job.bytes_expected);
-  }
-
-  function doneTitle(job: Job): string {
-    if (job.bytes_expected == null) return `${formatBytes(job.bytes_downloaded)} downloaded`;
-    return `${formatBytes(job.bytes_downloaded)} downloaded of ${formatBytes(job.bytes_expected)} expected`;
-  }
-
   function planStatus(added: number, planned: number): string {
-    if (planned === 0) return "No items selected in the current plan.";
+    if (planned === 0) return "Your plan has no models in it yet.";
     if (added === 0) {
       return planned === 1
-        ? "All 1 planned item is already in the queue."
-        : `All ${planned} planned items are already in the queue.`;
+        ? "Your planned file is already in the queue."
+        : `All ${planned} files in your plan are already in the queue.`;
     }
-    return added === 1 ? "Added 1 job from the current plan." : `Added ${added} jobs from the current plan.`;
+    return added === 1 ? "Added 1 file from your plan." : `Added ${added} files from your plan.`;
   }
 
   function startPolling(): void {
@@ -143,7 +112,20 @@
     watchIfNeeded();
   }
 
+  /** Names are a nicety. The queue still works from ids when the catalog cannot be read. */
+  async function loadNames(): Promise<void> {
+    const [catalog, packs] = await Promise.all([
+      api<{ items: Array<{ id: string; name: string; kind: string; category: string; role: string; quant: string | null }> }>("/api/catalog"),
+      api<{ items: Array<{ id: string; name: string; kind: string }> }>("/api/packs"),
+    ]);
+    const next: Record<string, Known> = {};
+    for (const item of catalog.items) next[item.id] = { name: shortName(item.name), purpose: item.kind === "model" ? modelPurpose(item) : `${programPurpose(item)}.` };
+    for (const item of packs.items) next[item.id] = { name: shortName(item.name), purpose: packPurpose(item) };
+    known = next;
+  }
+
   onMount(() => {
+    void loadNames().catch(() => undefined);
     void load()
       .catch((err: unknown) => {
         error = err instanceof Error ? err.message : String(err);
@@ -171,11 +153,11 @@
 
   async function addOne(): Promise<void> {
     const id = catalogId.trim();
-    if (!id) throw new Error("Enter a catalog id.");
+    if (!id) throw new Error("Choose a model or book to add.");
     const body = await api<QueueAddResult>("/api/queue/add", { method: "POST", body: JSON.stringify({ id }) });
     queue = body;
     catalogId = "";
-    notice = body.added === 1 ? "Added 1 job." : `Added ${body.added} jobs.`;
+    notice = body.added === 1 ? "Added to the queue." : body.added === 0 ? "That’s already in the queue." : `Added ${body.added} files.`;
   }
 
   async function addPlan(): Promise<void> {
@@ -186,200 +168,176 @@
 
   async function preview(): Promise<void> {
     dry = await api<DryRun>("/api/queue/start", { method: "POST", body: JSON.stringify({ dry_run: true }) });
-    notice = dry.jobs.length ? "Dry run ready. Nothing was downloaded." : "Dry run: no queued, paused, or failed jobs.";
+    notice = dry.jobs.length ? "Dry run ready below. Nothing was downloaded." : "There’s nothing waiting to download.";
   }
 
   async function start(): Promise<void> {
-    if (!confirm) throw new Error("Tick confirm before starting. Start is the only action that downloads.");
+    if (!confirm) throw new Error("Tick the box before starting.");
     const body = await api<StartBody>("/api/queue/start", { method: "POST", body: JSON.stringify({ confirm: true }) });
     queue = body.queue;
     watching = body.running;
-    if (body.already_running) notice = "Queue is already running.";
-    else if (!body.running) notice = "No queued jobs to start.";
-    else notice = "Queue started. Progress updates while jobs run.";
+    if (body.already_running) notice = "Already downloading.";
+    else if (!body.running) notice = "Nothing is waiting to download.";
+    else notice = "Downloading. You can leave this page.";
     watchIfNeeded();
   }
 
   async function pause(): Promise<void> {
     queue = await api<QueueFile>("/api/queue/pause", { method: "POST", body: "{}" });
     watching = jobsLive(queue);
-    notice = "Paused. Partial files were kept.";
+    notice = "Paused. Files that were partly downloaded are kept.";
     watchIfNeeded();
   }
 
   async function resume(): Promise<void> {
     queue = await api<QueueFile>("/api/queue/resume", { method: "POST", body: "{}" });
-    notice = "Paused and failed jobs are queued again. Start to continue.";
+    notice = "Ready. Tick the box and start when you want to continue.";
     watchIfNeeded();
   }
 
   let live = $derived(jobsLive(queue) || watching);
-  let counts = $derived.by(() => {
-    const tally = new Map<string, number>();
-    for (const job of queue?.jobs ?? []) {
-      const key = job.state === "active" ? "running" : job.state;
-      tally.set(key, (tally.get(key) ?? 0) + 1);
-    }
-    return tally;
+  let downloads = $derived(groupDownloads(queue?.jobs ?? []));
+  let packed = $derived(downloads.filter((row) => row.state === "done"));
+  let coming = $derived(downloads.filter((row) => row.state !== "done"));
+  let largest = $derived(Math.max(1, ...coming.map((row) => row.expected ?? 0)));
+  let total = $derived(downloads.reduce((sum, row) => sum + (row.expected ?? row.downloaded), 0));
+  let arrived = $derived(downloads.reduce((sum, row) => sum + Math.min(row.downloaded, row.expected ?? row.downloaded), 0));
+
+  let headline = $derived.by(() => {
+    if (!loaded) return "Reading the queue";
+    if (!queue?.jobs.length) return "Nothing to pack yet";
+    if (coming.length === 0) return "Everything is packed";
+    return `${formatShort(arrived)} of ${formatShort(total)} packed`;
   });
-  let countOrder = $derived.by(() => {
-    const known = STATE_ORDER.filter((state) => (counts.get(state) ?? 0) > 0);
-    const extra = [...counts.keys()].filter((state) => !STATE_ORDER.includes(state as (typeof STATE_ORDER)[number]));
-    return [...known, ...extra];
-  });
+
+  function saying(row: Download): string {
+    const pct = percentDone(row);
+    if (row.state === "running") return pct == null ? "Downloading" : `${pct}% packed`;
+    if (row.state === "failed") return "Stopped";
+    if (row.state === "paused") return pct ? `Paused at ${pct}%` : "Paused";
+    return live ? "Up next" : "Waiting to start";
+  }
+
+  function amount(row: Download): string {
+    const size = row.downloaded > 0 ? `${formatShort(row.downloaded)} of ${formatShort(row.expected)}` : formatShort(row.expected);
+    return row.files > 1 ? `${size}, ${row.filesDone} of ${row.files} files` : size;
+  }
 </script>
 
-<div class="page-head">
-  <div>
-    <h1><Download size={22} strokeWidth={1.75} aria-hidden="true" /> Queue</h1>
-    <p class="lede">The list of files waiting to be fetched. They land in the archive only after you confirm.</p>
+<div class="head">
+  <h1>{headline}</h1>
+  <div class="actions">
+    {#if live}
+      <button class="btn primary" type="button" disabled={busyAction === "pause"} onclick={() => run("pause", pause)}>{busyAction === "pause" ? "Pausing…" : "Pause downloads"}</button>
+    {:else if coming.some((row) => row.state === "paused" || row.state === "failed")}
+      <button class="btn" type="button" disabled={busyAction === "resume"} onclick={() => run("resume", resume)}>{busyAction === "resume" ? "Getting ready…" : "Get these ready again"}</button>
+    {/if}
   </div>
-  {#if live}
-    <span class="badge running" title="Reloads the queue every 1.5 seconds while a job is running">
-      <span class="dot" aria-hidden="true"></span>
-      Live
-    </span>
-  {/if}
 </div>
-
-<ul class="facts">
-  <li><strong>Hugging Face</strong> <span>Saves the real files into the archive.</span></li>
-  <li><strong>Ollama</strong> <span>Uses the archive's own copy, not your daily one.</span></li>
-  <li><strong>Confirm</strong> <span>Nothing is deleted. Nothing downloads until you confirm and start.</span></li>
-</ul>
 
 {#if error}<p class="banner bad" role="alert">{error}</p>{/if}
 {#if notice}<p class="notice" role="status">{notice}</p>{/if}
 
-<div class="toolbar">
-  <section class="panel" aria-labelledby="add-heading">
-    <h2 id="add-heading" class="group-label"><ListPlus size={14} strokeWidth={1.75} aria-hidden="true" /> Add to the queue</h2>
-    <form class="group-actions" onsubmit={(event) => { event.preventDefault(); void run("add", addOne); }}>
-      <label class="field grow">Model or pack id
-        <input type="text" bind:value={catalogId} placeholder="hf:openai/gpt-oss-120b" />
-      </label>
-      <button class="btn" type="submit" disabled={busyAction === "add"}>{busyAction === "add" ? "Adding…" : "Add"}</button>
-      <button class="btn" type="button" disabled={busyAction === "plan"} onclick={() => run("plan", addPlan)}>{busyAction === "plan" ? "Adding…" : "Add from plan"}</button>
-    </form>
-  </section>
+<section class="foam case" aria-label="Downloads">
+  {#if loaded && coming.length > 0 && !live}
+    <div class="go on-foam">
+      <label class="check"><input type="checkbox" bind:checked={confirm} />Download these files into my armory</label>
+      <button class="btn yellow" type="button" disabled={busyAction === "start" || !confirm} title={confirm ? "" : "Tick the box first"} onclick={() => run("start", start)}>{busyAction === "start" ? "Starting…" : "Start downloading"}</button>
+    </div>
+  {/if}
 
-  <section class="panel run" aria-labelledby="run-heading">
-    <h2 id="run-heading" class="group-label"><Download size={14} strokeWidth={1.75} aria-hidden="true" /> Download</h2>
-    <div class="run-row">
-      <div class="group-actions">
-        <button class="btn" type="button" disabled={busyAction === "dry"} onclick={() => run("dry", preview)}>{busyAction === "dry" ? "Checking…" : "Dry run"}</button>
-        <button class="btn" type="button" disabled={busyAction === "pause"} onclick={() => run("pause", pause)}>{busyAction === "pause" ? "Pausing…" : "Pause"}</button>
-        <button class="btn" type="button" disabled={busyAction === "resume"} onclick={() => run("resume", resume)}>{busyAction === "resume" ? "Resuming…" : "Resume"}</button>
+  {#each showAll ? coming : coming.slice(0, 12) as row (row.id)}
+    {@const pct = percentDone(row)}
+    {@const item = known[row.id]}
+    <article class="job">
+      <div class="lane">
+        <div class="hole" style:width="{Math.max(4, ((row.expected ?? 0) / largest) * 100)}%">
+          {#if pct != null && pct > 0}
+            <div class="fill" style:width="calc({pct}% - 8px)" role="meter" aria-label="{item?.name ?? row.id}, downloaded" aria-valuemin="0" aria-valuemax="100" aria-valuenow={pct}></div>
+          {/if}
+          <div class="words">
+            <b>{item?.name ?? row.id}</b>
+            {#if item}<span>{item.purpose}</span>{/if}
+          </div>
+        </div>
       </div>
-      <div class="commit">
-        <label class="check">
-          <input type="checkbox" bind:checked={confirm} />
-          I want these files written into the armory
-        </label>
-        <button
-          class="btn primary"
-          type="button"
-          disabled={busyAction === "start" || !confirm}
-          title={confirm ? "Write queued files into the armory" : "Tick the box before starting"}
-          onclick={() => run("start", start)}
-        ><Play size={16} strokeWidth={1.75} aria-hidden="true" />{busyAction === "start" ? "Starting…" : "Start"}</button>
+      <div class="side on-foam">
+        <b>{saying(row)}</b>
+        <span class="quiet">{amount(row)}</span>
+        {#if row.gated && !row.errors.length}<span class="quiet">Needs a Hugging Face sign-in</span>{/if}
+        {#each row.errors.slice(0, 2) as problem}<p class="wrong">{problem}</p>{/each}
+        {#if row.latest}<CopyText text={row.latest} label="Copy the latest line from this download" />{/if}
+      </div>
+    </article>
+  {/each}
+
+  {#if loaded && coming.length === 0}
+    <div class="pit empty rest">
+      <div class="plate">
+        <b class="plate-name">{packed.length ? "Nothing left to download" : "Choose what to pack"}</b>
+        <span class="plate-note">{packed.length ? "Add more from Planner whenever you like." : "Planner sizes a list to this computer and drive. Add it here, then start when you’re ready."}</span>
+        <a class="btn primary" href="/planner">Open Planner</a>
       </div>
     </div>
-    <p class="hint">Start is the only action that writes files. It stays off until the box is checked. Dry run, pause, and resume do not download.</p>
-  </section>
+  {:else if !loaded}
+    <p class="empty-note">Reading the queue…</p>
+  {/if}
+
+  {#if coming.length > 12}<div class="on-foam pager"><button class="btn small" type="button" onclick={() => (showAll = !showAll)}>{showAll ? "Show fewer" : `Show all ${coming.length}`}</button></div>{/if}
+</section>
+
+<div class="under">
+  <p class="lede">Steel fills each cutout as the file arrives. Stop whenever you like. Files that were partly downloaded are kept.</p>
+  <form class="row" onsubmit={(event) => { event.preventDefault(); void run("add", addOne); }}>
+    <label class="field grow">Add something else
+      <input type="text" list="known-ids" bind:value={catalogId} placeholder="hf:openai/gpt-oss-120b" autocomplete="off" />
+    </label>
+    <datalist id="known-ids">{#each Object.entries(known) as [id, item] (id)}<option value={id}>{item.name}</option>{/each}</datalist>
+    <button class="btn" type="submit" disabled={busyAction === "add"}>{busyAction === "add" ? "Adding…" : "Add"}</button>
+    <button class="btn" type="button" disabled={busyAction === "plan"} onclick={() => run("plan", addPlan)}>{busyAction === "plan" ? "Adding…" : "Add my model plan"}</button>
+  </form>
 </div>
 
-{#if dry}
-  <section class="dry" aria-label="Dry run commands">
-    <h2 class="group-label">Dry run · nothing downloaded</h2>
-    <pre class="script">{dry.jobs.map((job) => [`# ${job.catalog_id ?? job.id}`, ...job.commands, ...job.preflight.map((line) => `# check: ${line}`)].join("\n")).join("\n\n")}</pre>
-  </section>
+{#if packed.length}
+  <details class="more">
+    <summary>Packed already, {packed.length}</summary>
+    <ul class="lines inside">
+      {#each packed as row (row.id)}
+        <li><span class="name">{known[row.id]?.name ?? row.id}</span><span>{formatBytes(row.downloaded)}</span><CopyText text={row.target} label="Copy where it lives" /></li>
+      {/each}
+    </ul>
+  </details>
 {/if}
 
-{#if !loaded}
-  <p class="empty-panel">Reading the queue…</p>
-{:else if (queue?.jobs.length ?? 0) === 0}
-  <p class="empty-panel"><Inbox size={18} strokeWidth={1.75} aria-hidden="true" /> Nothing queued. Add a model, the current plan, or a library from the Planner. The download waits until you confirm.</p>
-{:else}
-  <p class="queue-meta">
-    <span><b>{queue?.jobs.length}</b> {queue?.jobs.length === 1 ? "job" : "jobs"}</span>
-    {#each countOrder as state (state)}
-      <span>{stateLabel(state)} <b>{counts.get(state)}</b></span>
-    {/each}
-    {#if live}<span>Refreshing every 1.5s</span>{/if}
-  </p>
-  <div class="table-wrap">
-    <table class="jobs">
-      <caption class="sr-only">Download jobs</caption>
-      <colgroup>
-        <col class="c-job" />
-        <col class="c-state" />
-        <col class="c-progress" />
-        <col class="c-target" />
-      </colgroup>
-      <thead>
-        <tr>
-          <th scope="col">Job</th>
-          <th scope="col">State</th>
-          <th scope="col">Progress</th>
-          <th scope="col">Target</th>
-        </tr>
-      </thead>
-      <tbody>
-        {#each queue?.jobs ?? [] as job (job.id)}
-          <tr class:running={job.state === "running" || job.state === "active"} class:paused={job.state === "paused"} class:failed={job.state === "failed"}>
-            <td class="cell-job">
-              <CopyText text={job.pack_id ?? job.catalog_id ?? job.id} label={job.pack_id ? "Copy pack id" : "Copy catalog id"} prominent />
-              <div class="job-meta">
-                <span>{job.kind}</span>
-                {#if job.pack_id}<span>knowledge pack</span>{/if}
-                {#if job.gated}<span class="badge warn">Gated</span>{/if}
-              </div>
-              {#if job.error}<div class="job-error">{job.error}</div>{/if}
-            </td>
-            <td class="cell-state">
-              <span class="badge {tone(job.state)}">
-                {#if tone(job.state) === "running"}<span class="dot" aria-hidden="true"></span>{/if}
-                {stateLabel(job.state)}
-              </span>
-            </td>
-            <td class="cell-progress">
-              <span class="field-label">Progress</span>
-              {#if job.state === "done"}
-                <div class="progress-quiet" title={doneTitle(job)}>{doneSize(job)}</div>
-              {:else if job.state === "queued"}
-                <div class="progress-quiet">{job.bytes_expected != null ? `Expected ${formatBytes(job.bytes_expected)}` : "Size unknown"}</div>
-              {:else if job.state === "failed"}
-                <div class="progress-quiet">
-                  {job.bytes_downloaded > 0 ? `${formatBytes(job.bytes_downloaded)} of ${formatBytes(job.bytes_expected)}` : "No bytes kept"}
-                </div>
-              {:else}
-                <div class="progress-readout">
-                  <span>{formatBytes(job.bytes_downloaded)} / {formatBytes(job.bytes_expected)}</span>
-                  {#if percent(job) != null}<span class="pct">{percent(job)}%</span>{/if}
-                </div>
-                {#if percent(job) != null}
-                  <div class="bar job" role="meter" aria-label="Download progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow={percent(job)}>
-                    <span style="width: {percent(job)}%"></span>
-                  </div>
-                {:else if active(job)}
-                  <div class="bar job indeterminate" aria-hidden="true"><span></span></div>
-                {/if}
-                {#if job.last_output && active(job)}
-                  <div class="logline">
-                    <span class="log-k">Latest</span>
-                    <CopyText text={job.last_output} label="Copy latest log line" />
-                  </div>
-                {/if}
-              {/if}
-            </td>
-            <td class="cell-target">
-              <span class="field-label">Target</span>
-              <CopyText text={job.target} label="Copy target path" />
-            </td>
-          </tr>
-        {/each}
-      </tbody>
-    </table>
-  </div>
+{#if coming.length}
+  <details class="more">
+    <summary>See the commands first</summary>
+    <div class="inside">
+      <p class="lede">A dry run lists the exact commands and checks. It doesn’t download anything.</p>
+      <div class="row"><button class="btn small" type="button" disabled={busyAction === "dry"} onclick={() => run("dry", preview)}>{busyAction === "dry" ? "Checking…" : "Do a dry run"}</button></div>
+      {#if dry?.jobs.length}
+        <pre class="script">{dry.jobs.map((job) => [`# ${job.catalog_id ?? job.id}`, ...job.commands, ...job.preflight.map((line) => `# check: ${line}`)].join("\n")).join("\n\n")}</pre>
+      {/if}
+    </div>
+  </details>
 {/if}
+
+<style>
+  .go { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 24px; margin: 0 4px 14px; font-size: 18px; }
+  .job { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 28px; padding: 8px 4px; }
+  .lane { flex: 999 1 460px; min-width: 0; }
+  .hole { position: relative; min-width: min(100%, 300px); min-height: 104px; border-radius: 11px; background: var(--yellow); box-shadow: var(--well); }
+  .fill { position: absolute; left: 4px; top: 4px; bottom: 4px; border-radius: 7px; background: var(--steel); box-shadow: var(--steel-edge); transition: width 0.4s; }
+  .words { position: relative; padding: 17px 22px; color: var(--ink); line-height: 1.2; }
+  .words b { display: block; font-size: 24px; font-weight: 650; font-stretch: 82%; overflow-wrap: anywhere; }
+  .words span { display: block; margin-top: 6px; font-stretch: 86%; }
+  .side { flex: 1 1 230px; min-width: 0; max-width: 100%; display: flex; flex-direction: column; gap: 3px; }
+  .side b { font-size: 20px; font-weight: 650; }
+  .wrong { color: #ffc9c4; overflow-wrap: anywhere; }
+  .rest .plate { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; min-height: 220px; padding: 26px 28px; }
+  .rest .plate-name { font-size: 32px; }
+  .rest .btn { margin-top: auto; }
+  .under { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 20px 48px; margin-top: 30px; }
+  .under .lede { flex: 1 1 320px; max-width: 52ch; }
+  .under form { flex: 1 1 520px; }
+</style>

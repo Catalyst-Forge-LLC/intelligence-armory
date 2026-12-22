@@ -2,11 +2,16 @@
   import { onMount } from "svelte";
   import { api } from "$lib/api";
   import CopyText from "$lib/CopyText.svelte";
-  import { formatBytes, licenseLimitFlags } from "$lib/format";
-  import { Archive, Cloud, EyeOff, HardDrive, Inbox, Layers, Library, ScanSearch } from "@lucide/svelte";
+  import CaseTray from "$lib/CaseTray.svelte";
+  import Mark from "$lib/Mark.svelte";
+  import { groupDownloads, percentDone, type QueueJob } from "$lib/downloads";
+  import type { CaseItem } from "$lib/case-layout";
+  import { formatBytes, formatShort, licenseLimitFlags, licenseName } from "$lib/format";
+  import { modelPurpose, packPurpose, programPurpose, shortName } from "$lib/purpose";
 
   interface Entry {
     id: string;
+    catalog_id: string | null;
     name: string;
     store: string;
     path: string;
@@ -54,7 +59,35 @@
     freshness?: { checked_at: string; online: boolean; offline_reason: string | null } | null;
   }
 
+  interface CatalogItem {
+    id: string;
+    name: string;
+    kind: string;
+    category: string;
+    role: string;
+    quant: string | null;
+    bytes: number;
+    runtimes: string[];
+    license: { id: string; review: boolean };
+  }
+  /** One file in the case, with everything the side panel says about it. */
+  interface Piece extends CaseItem {
+    shelf: "models" | "library" | "programs";
+    full: string;
+    purpose: string;
+    license: string;
+    ready: string;
+    path: string;
+    /** Catalog id the Programs page can start, when llama.cpp or Ollama runs it. */
+    start: string | null;
+  }
+
   let inventory = $state<Inventory | null>(null);
+  let catalog = $state<CatalogItem[]>([]);
+  let jobs = $state<QueueJob[]>([]);
+  let picked = $state("");
+  let showAll = $state(false);
+  let showBooks = $state(false);
   let held = $state<Held | null>(null);
   let error = $state("");
   let status = $state("");
@@ -76,12 +109,16 @@
   async function load(): Promise<void> {
     error = "";
     try {
-      const [next, packs] = await Promise.all([
+      const [next, packs, known, queue] = await Promise.all([
         api<Inventory | null>("/api/inventory"),
         api<Held>("/api/packs/held"),
+        api<{ items: CatalogItem[] }>("/api/catalog"),
+        api<{ jobs: QueueJob[] }>("/api/queue"),
       ]);
       inventory = next;
       held = packs;
+      catalog = known.items;
+      jobs = queue.jobs;
     } catch (err) {
       error = err instanceof Error ? err.message : String(err);
     } finally {
@@ -96,10 +133,9 @@
     try {
       inventory = await api<Inventory>("/api/scan", { method: "POST", body: "{}" });
       await loadHeld();
-      const entries = inventory?.entries.length ?? 0;
+      const found = inventory?.entries.filter((entry) => entry.readable && entry.bytes_on_disk).length ?? 0;
       const locked = inventory?.unreadable.length ?? 0;
-      const packs = held?.items.length ?? 0;
-      status = `Scan finished. ${entries} entries, ${locked} unreadable path${locked === 1 ? "" : "s"}, ${packs} knowledge pack${packs === 1 ? "" : "s"}.`;
+      status = `Scan finished. Found ${found === 0 ? "no models" : found === 1 ? "1 model" : `${found} models`} on this computer.${locked ? ` ${locked} ${locked === 1 ? "folder" : "folders"} could not be opened.` : ""}`;
     } catch (err) {
       error = err instanceof Error ? err.message : String(err);
     } finally {
@@ -128,13 +164,130 @@
 
   function statusTone(state: string): string {
     if (state === "verified" || state === "present") return "good";
-    if (state === "running") return "running";
     if (state === "changed" || state === "missing" || state === "failed") return "bad";
-    if (state === "partial" || state === "paused" || state === "unverified" || state === "trust_on_first_download") return "warn";
     return "";
   }
 
+  function waiting(state: string): string {
+    if (state === "running") return "Downloading now";
+    if (state === "failed") return "The download stopped. See Queue";
+    if (state === "paused") return "Paused in Queue";
+    return "Waiting in Queue";
+  }
+
   onMount(load);
+
+  let byId = $derived(new Map(catalog.map((item) => [item.id, item])));
+
+  let pieces = $derived.by((): Piece[] => {
+    const out: Piece[] = [];
+    const seen = new Set<string>();
+    for (const entry of inventory?.entries ?? []) {
+      if (!entry.readable || !entry.bytes_on_disk || entry.flags.includes("cloud-proxy") || seen.has(entry.id)) continue;
+      seen.add(entry.id);
+      if (entry.catalog_id) seen.add(entry.catalog_id);
+      const item = entry.catalog_id ? byId.get(entry.catalog_id) : undefined;
+      out.push({
+        id: entry.id,
+        name: shortName(item?.name ?? entry.name),
+        full: item?.name ?? entry.name,
+        bytes: entry.bytes_on_disk,
+        state: "held",
+        shelf: "models",
+        purpose: modelPurpose(item),
+        license: item ? licenseName(item.license) : "Not in the catalog",
+        ready: "Yes, it’s on this computer",
+        path: entry.path,
+        start: item && item.runtimes.some((name) => name === "llama.cpp" || name === "ollama") ? item.id : null,
+      });
+    }
+    for (const pack of held?.items ?? []) {
+      // Anything still arriving is drawn from its queue job below.
+      if (pack.status !== "present") continue;
+      const state = shownStatus(pack);
+      const bad = state === "changed" || state === "missing";
+      seen.add(pack.id);
+      out.push({
+        id: pack.id,
+        name: shortName(pack.name),
+        full: pack.name,
+        bytes: pack.bytes_on_disk,
+        state: bad ? "bad" : "held",
+        shelf: "library",
+        purpose: bad ? `${packPurpose(pack)} This copy no longer matches the one you saved, so replace it.` : packPurpose(pack),
+        license: licenseName(pack.license),
+        ready: bad ? "Replace it first" : pack.kind === "zim" || pack.kind === "doc-bundle" ? "Yes, search it now" : "Yes, it’s on the drive",
+        path: pack.targets[0] ?? "",
+        start: null,
+      });
+    }
+    for (const row of groupDownloads(jobs)) {
+      if (seen.has(row.id)) continue;
+      const item = byId.get(row.id);
+      const pack = held?.items.find((held) => held.id === row.id);
+      const done = row.state === "done";
+      const running = row.state === "running";
+      const program = item?.kind === "runtime" || item?.kind === "repo";
+      out.push({
+        id: row.id,
+        name: shortName(item?.name ?? pack?.name ?? row.id),
+        full: item?.name ?? pack?.name ?? row.id,
+        bytes: row.expected ?? item?.bytes ?? pack?.bytes ?? row.downloaded,
+        state: done ? "held" : running ? "running" : "missing",
+        percent: running ? percentDone(row) : null,
+        shelf: row.pack ? "library" : program ? "programs" : "models",
+        purpose: row.pack ? packPurpose(pack ?? { id: row.id, kind: "" }) : program && item ? `${programPurpose(item)}.` : modelPurpose(item),
+        license: item ? licenseName(item.license) : pack ? licenseName(pack.license) : "Not recorded",
+        ready: done ? "Yes, it’s on the drive" : waiting(row.state),
+        path: row.target,
+        start: done && item?.runtimes.some((name) => name === "llama.cpp" || name === "ollama") ? item.id : null,
+      });
+    }
+    return out;
+  });
+
+  let models = $derived(pieces.filter((piece) => piece.shelf === "models"));
+  let library = $derived(pieces.filter((piece) => piece.shelf === "library"));
+  let programs = $derived(pieces.filter((piece) => piece.shelf === "programs"));
+  let toPack = $derived(pieces.filter((piece) => piece.state === "missing" || piece.state === "running").length);
+  let chosen = $derived(pieces.find((piece) => piece.id === picked) ?? pieces.find((piece) => piece.start) ?? pieces[0]);
+
+  const keeper: Record<string, string> = { huggingface: "Hugging Face", ollama: "Ollama", lmstudio: "LM Studio", loose: "A plain folder" };
+  const words = ["No", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine"];
+  function count(n: number): string {
+    return words[n] && n > 0 ? words[n] : n.toLocaleString();
+  }
+
+  let headline = $derived.by(() => {
+    if (!loaded) return "Opening the case";
+    if (pieces.length === 0) return "Your case is empty";
+    const files = `${count(toPack)} ${toPack === 1 ? "file" : "files"} still to pack`;
+    if (toPack === pieces.length) return files.charAt(0).toUpperCase() + files.slice(1);
+    return toPack > 0 ? `Ready to go offline, with ${files}` : "Ready to go offline";
+  });
+
+  function sum(list: Piece[]): number {
+    return list.reduce((total, piece) => total + piece.bytes, 0);
+  }
+
+  /** Shelves share the case by size, but neither gets too narrow to read. */
+  let modelShare = $derived.by(() => {
+    const total = sum(models) + sum(library);
+    if (total <= 0) return 0.5;
+    return Math.max(0.34, Math.min(0.66, sum(models) / total));
+  });
+
+  function pick(id: string): void {
+    if (id.startsWith("group:")) {
+      document.getElementById("everything")?.scrollIntoView({ behavior: "smooth", block: "start" });
+      return;
+    }
+    picked = id;
+    // On a phone the panel sits under the case, so bring it into view.
+    if (window.matchMedia("(max-width: 800px)").matches) {
+      requestAnimationFrame(() => document.getElementById("chosen")?.scrollIntoView({ behavior: "smooth", block: "start" }));
+    }
+  }
 
   let rows = $derived.by(() => {
     const entries = inventory?.entries ?? [];
@@ -147,232 +300,32 @@
       return `${entry.name} ${entry.path} ${entry.aliases.join(" ")} ${entry.flags.join(" ")}`.toLowerCase().includes(q);
     });
   });
-</script>
 
-<div class="page-head">
-  <div>
-    <h1><Archive size={22} strokeWidth={1.75} aria-hidden="true" /> Inventory</h1>
-    <p class="lede">What is already on this computer. Scan before you download a copy you already hold.</p>
-    <p class="hint">This page is the first look at the archive. A model stored twice is counted once. A path this computer will not open stays on the list. It is not treated as an empty model. Nothing downloads from this page.</p>
-  </div>
-  <div class="page-actions">
-    <button class="btn primary" type="button" disabled={busy} onclick={scan}><ScanSearch size={16} strokeWidth={1.75} aria-hidden="true" />{busy ? "Scanning…" : "Scan"}</button>
-  </div>
-</div>
-
-{#if error}<p class="banner bad" role="alert">{error}</p>{/if}
-{#if status}<p class="notice" role="status">{status}</p>{/if}
-
-<section class="knowledge" aria-labelledby="held-heading">
-  <div class="section-head">
-    <h2 id="held-heading"><Library size={18} strokeWidth={1.75} aria-hidden="true" /> Knowledge</h2>
-    <p class="lede">Books and files already in the archive. Read them when you cannot reach the publisher.</p>
-    <p class="hint">Status comes from the last check, or from the download queue if that pack was not in the check.</p>
-    {#if held?.freshness && !held.freshness.online}
-      <p class="notice">Last upstream check did not reach the network. {held.freshness.offline_reason ?? ""}</p>
-    {:else if held?.freshness}
-      <p class="meta">Upstream check {held.freshness.checked_at}. An update badge is a newer snapshot. The file on disk stays until you queue it.</p>
-    {:else if held}
-      <p class="meta">This page does not ask the publisher for a newer copy. Use Check for newer snapshots when you are online.</p>
-    {/if}
-  </div>
-  {#if held && held.items.length}
-    <section class="stats">
-      <div class="stat"><div class="k"><HardDrive size={14} strokeWidth={1.75} aria-hidden="true" /> On disk</div><div class="v">{formatBytes(held.totals.bytes_on_disk)}</div></div>
-      <div class="stat"><div class="k">Present</div><div class="v">{held.totals.present}</div></div>
-      <div class="stat"><div class="k">Partial</div><div class="v">{held.totals.partial}</div></div>
-      <div class="stat"><div class="k">Packs</div><div class="v">{held.totals.count}</div></div>
-    </section>
-    <div class="table-wrap follow">
-      <table class="data inventory">
-        <caption class="sr-only">Downloaded knowledge packs</caption>
-        <colgroup>
-          <col class="c-name" />
-          <col class="c-store" />
-          <col class="c-size" />
-          <col class="c-flags" />
-          <col class="c-path" />
-        </colgroup>
-        <thead>
-          <tr>
-            <th scope="col">Pack</th>
-            <th scope="col">Status</th>
-            <th scope="col">Size</th>
-            <th scope="col">License</th>
-            <th scope="col">Path</th>
-          </tr>
-        </thead>
-        <tbody>
-          {#each held.items as item (item.id)}
-            <tr>
-              <td>
-                {item.name}
-                <div class="meta">{item.tier} · {item.kind}{#if item.snapshot} · snapshot {item.snapshot}{/if}</div>
-                <CopyText text={item.id} label="Copy pack id" />
-              </td>
-              <td>
-                <span class="badge {statusTone(shownStatus(item))}" title={item.verify?.detail || ""}>
-                  {#if shownStatus(item) === "running"}<span class="dot" aria-hidden="true"></span>{/if}
-                  {packStatusLabel(shownStatus(item))}
-                </span>
-              </td>
-              <td class="num">{formatBytes(item.bytes_on_disk)}<div class="meta">of {formatBytes(item.bytes)}</div></td>
-              <td>
-                <div class="flags">
-                  <span class="flag" class:warn={item.license.review || (item.limits ?? licenseLimitFlags(item.license.id)).length > 0}>{item.license.id}</span>
-                  {#each item.limits ?? licenseLimitFlags(item.license.id) as limit}
-                    <span class="flag warn">{limit}</span>
-                  {/each}
-                  {#if item.license.review}<span class="flag warn">review</span>{/if}
-                  {#if item.freshness?.status === "outdated"}
-                    <span class="badge warn" title={item.freshness.detail}>Update{item.freshness.upstream ? ` ${item.freshness.upstream}` : ""}</span>
-                  {/if}
-                </div>
-                {#if item.license.attribution}<div class="meta">{item.license.attribution}</div>{/if}
-              </td>
-              <td><CopyText text={item.targets[0] ?? ""} label="Copy path" /></td>
-            </tr>
-          {/each}
-        </tbody>
-      </table>
-    </div>
-  {:else if held}
-    <p class="empty-panel"><Inbox size={18} strokeWidth={1.75} aria-hidden="true" /> No books on disk yet. Choose a library in the Planner, then start the download on the Queue page.</p>
-  {:else if !loaded}
-    <p class="empty-panel">Reading downloaded packs…</p>
-  {/if}
-</section>
-
-<div class="section-head">
-  <h2>Models and stores</h2>
-</div>
-
-{#if inventory?.ollama.mismatch}
-  <div class="banner">
-    <strong>Ollama store mismatch.</strong>
-    {inventory.ollama.detail}
-  </div>
-{:else if inventory}
-  <p class="lede">{inventory.ollama.detail}</p>
-{/if}
-
-{#if inventory}
-  <section class="stats">
-    <div class="stat"><div class="k"><HardDrive size={14} strokeWidth={1.75} aria-hidden="true" /> On disk</div><div class="v">{formatBytes(inventory.totals.unique_bytes)}</div></div>
-    <div class="stat" title="Size if a shared file were counted every time it appears"><div class="k"><Layers size={14} strokeWidth={1.75} aria-hidden="true" /> If counted twice</div><div class="v">{formatBytes(inventory.totals.logical_bytes)}</div></div>
-    <div class="stat"><div class="k"><EyeOff size={14} strokeWidth={1.75} aria-hidden="true" /> Unopened</div><div class="v">{inventory.totals.unreadable}</div></div>
-    <div class="stat" title="Names that point at a remote server, not a file on this computer"><div class="k"><Cloud size={14} strokeWidth={1.75} aria-hidden="true" /> Cloud only</div><div class="v">{inventory.totals.cloud_proxies}</div></div>
-  </section>
-
-  {#if inventory.ollama.stores.length}
-    <div class="controls">
-      {#each inventory.ollama.stores as store}
-        <span class="chip store" class:on={store.served} title={`${store.served ? "Served" : "Not served"} · ${store.root} · ${formatBytes(store.unique_bytes)}`}>{store.served ? "Served" : "Not served"} · {store.root} · {formatBytes(store.unique_bytes)}</span>
-      {/each}
-    </div>
-  {/if}
-
-  <div class="controls">
-    <input type="search" aria-label="Filter inventory" placeholder="Filter name, path, or flag" bind:value={query} />
-    {#each filters as mode}
-      <button class="chip" type="button" class:on={only === mode.id} aria-pressed={only === mode.id} onclick={() => (only = mode.id)}>{mode.label}</button>
-    {/each}
-  </div>
-
-  {#if inventory.unreadable.length}
-    <div class="banner">
-      <strong>Could not open.</strong> These folders were skipped. They are not empty models.
-      <ul class="unreadable">
-        {#each inventory.unreadable as item}
-          <li>
-            <CopyText text={item.path} label="Copy unreadable path" />
-            <span class="badge bad">{item.code}</span>
-          </li>
-        {/each}
-      </ul>
-    </div>
-  {/if}
-
-  <div class="table-wrap">
-    <table class="data inventory">
-      <caption class="sr-only">Models and stores on disk</caption>
-      <colgroup>
-        <col class="c-name" />
-        <col class="c-store" />
-        <col class="c-size" />
-        <col class="c-flags" />
-        <col class="c-path" />
-      </colgroup>
-      <thead>
-        <tr>
-          <th scope="col">Name</th>
-          <th scope="col">Store</th>
-          <th scope="col">Size</th>
-          <th scope="col">Flags</th>
-          <th scope="col">Path</th>
-        </tr>
-      </thead>
-      <tbody>
-        {#each rows as entry (entry.id)}
-          <tr>
-            <td>
-              {entry.name}
-              {#if entry.aliases.length > 1}<div class="meta">aliases: {entry.aliases.join(", ")}</div>{/if}
-            </td>
-            <td class="mono">{entry.store}{entry.served_by ? (entry.served_by.active ? " · served" : " · idle") : ""}</td>
-            <td class="num">{entry.readable ? formatBytes(entry.bytes_on_disk) : "unreadable"}</td>
-            <td>
-              <div class="flags">
-                {#each entry.flags as flag}
-                  <span class="flag" class:bad={flag.startsWith("duplicate") || flag.includes("broken") || flag.includes("unreadable")} class:cloud={flag.includes("cloud")} class:warn={flag.startsWith("format-overlap") || flag === "dataset"}>{flag}</span>
-                {/each}
-                {#if entry.shared_blob}<span class="flag">shared blob</span>{/if}
-              </div>
-            </td>
-            <td><CopyText text={entry.path} label="Copy path" /></td>
-          </tr>
-        {:else}
-          <tr><td colspan="5" class="empty">Nothing matched this filter.</td></tr>
-        {/each}
-      </tbody>
-    </table>
-  </div>
-{:else if !loaded}
-  <p class="empty-panel">Reading the last scan…</p>
-{:else if !error}
-  <p class="empty-panel"><Inbox size={18} strokeWidth={1.75} aria-hidden="true" /> Nothing scanned yet. Scan reads the model stores already on this computer. It does not move or delete files. Next, open Planner to choose what fits.</p>
-{/if}
-
-<section class="panel" id="updates">
-  <h2>Updates and licenses</h2>
-  <p>A license check reads the catalog. It does not call the publisher. A freshness check does.</p>
-  <button class="btn" type="button" onclick={async () => {
+  async function checkLicenses(): Promise<void> {
     try {
       const body = await api<{ totals: { count: number }; review: string[]; scope: string }>("/api/licenses", { method: "POST", body: "{}" });
-      const items = body.totals.count === 1 ? "item" : "items";
-      const need = body.review.length === 1 ? "needs" : "need";
-      licenseNote = `${body.totals.count} ${items} on ${body.scope}. ${body.review.length} still ${need} a license review.`;
+      const n = body.totals.count;
+      const review = body.review.length;
+      licenseNote = `Read ${n} ${n === 1 ? "license" : "licenses"} on ${body.scope}. ${review === 0 ? "None need your review." : `${review} still ${review === 1 ? "needs" : "need"} your review.`}`;
     } catch (err) {
       licenseNote = err instanceof Error ? err.message : String(err);
     }
-  }}>Check licenses</button>
-  <button class="btn" type="button" onclick={async () => {
+  }
+
+  async function checkUpdates(): Promise<void> {
     try {
       const body = await api<{ detail?: string; catalog: { outdated: number; online: boolean } | null; packs: { outdated: number } | null }>("/api/outdated", { method: "POST", body: JSON.stringify({ confirm: true }) });
       updateNote = body.detail ?? (body.catalog
-        ? `Catalog newer: ${body.catalog.outdated}. Packs newer: ${body.packs?.outdated ?? 0}. Online: ${body.catalog.online ? "yes" : "no"}.`
-        : "No report.");
+        ? body.catalog.online
+          ? `Newer copies: ${body.catalog.outdated} models or programs, ${body.packs?.outdated ?? 0} books or maps.`
+          : "Could not reach the network, so nothing was checked."
+        : "No report came back.");
     } catch (err) {
       updateNote = err instanceof Error ? err.message : String(err);
     }
-  }}>Check for newer snapshots</button>
-  {#if licenseNote}<p>{licenseNote}</p>{/if}
-  {#if updateNote}<p>{updateNote}</p>{/if}
-</section>
+  }
 
-<details class="panel">
-  <summary>Check or adopt a file</summary>
-  <form onsubmit={async (event) => {
+  async function checkFile(event: SubmitEvent): Promise<void> {
     event.preventDefault();
     checkNote = "";
     try {
@@ -381,28 +334,256 @@
     } catch (err) {
       checkNote = err instanceof Error ? err.message : String(err);
     }
-  }}>
-    <label class="field">File to check
-      <input type="text" bind:value={checkPath} />
-    </label>
-    <button class="btn" type="submit">Check</button>
-    {#if checkNote}<p>{checkNote}</p>{/if}
-  </form>
-  <form onsubmit={async (event) => {
+  }
+
+  async function adopt(event: SubmitEvent): Promise<void> {
     event.preventDefault();
     importNote = "";
     try {
       const body = await api<{ imported: unknown[]; unmatched: unknown[] }>("/api/packs/import", { method: "POST", body: JSON.stringify({ path: importPath }) });
-      importNote = `Adopted ${body.imported.length}. Unmatched ${body.unmatched.length}. The source file stays where it is.`;
+      importNote = `Copied in ${body.imported.length}. Not recognized: ${body.unmatched.length}. The original stays where it is.`;
       await loadHeld();
     } catch (err) {
       importNote = err instanceof Error ? err.message : String(err);
     }
-  }}>
-    <label class="field">Pack file or folder to adopt
-      <input type="text" bind:value={importPath} />
-    </label>
-    <button class="btn" type="submit">Adopt</button>
-    {#if importNote}<p>{importNote}</p>{/if}
-  </form>
-</details>
+  }
+</script>
+
+<div class="head">
+  <h1>{headline}</h1>
+  <div class="actions">
+    <button class="btn" type="button" disabled={busy} onclick={scan}>{busy ? "Scanning…" : "Scan this computer"}</button>
+  </div>
+</div>
+
+{#if error}<p class="banner bad" role="alert">{error}</p>{/if}
+{#if status}<p class="notice" role="status">{status}</p>{/if}
+
+{#if loaded && pieces.length === 0}
+  <section class="foam case start">
+    <div class="pit empty">
+      <div class="plate">
+        <b class="plate-name">Choose what to pack</b>
+        <span class="plate-note">Pick models, a library and maps that fit this computer. Nothing downloads until you say so.</span>
+        <a class="btn primary" href="/planner">Open Planner</a>
+      </div>
+    </div>
+    <div class="pit empty">
+      <div class="plate">
+        <b class="plate-name">Find what you already have</b>
+        <span class="plate-note">A scan looks for models already on this computer. It doesn’t move or delete anything.</span>
+        <button class="btn primary" type="button" disabled={busy} onclick={scan}>{busy ? "Scanning…" : "Scan this computer"}</button>
+      </div>
+    </div>
+  </section>
+{:else if loaded}
+  <div class="bench">
+    <section class="foam case" aria-label="Your case">
+      <div class="shelves" style:--split="{modelShare}fr {1 - modelShare}fr">
+        {#if models.length}
+          <div class="shelf models" class:alone={!library.length}>
+            <h2 class="tray-name">Models <span class="quiet">{formatShort(sum(models))}</span></h2>
+            <CaseTray items={models} selected={chosen?.id} onpick={pick} />
+          </div>
+        {/if}
+        {#if library.length}
+          <div class="shelf library" class:alone={!models.length}>
+            <h2 class="tray-name">Library <span class="quiet">{formatShort(sum(library))}</span></h2>
+            <CaseTray items={library} selected={chosen?.id} onpick={pick} />
+          </div>
+        {/if}
+      </div>
+      {#if programs.length}
+        <h2 class="tray-name apart">Programs <span class="quiet">{formatShort(sum(programs))}</span></h2>
+        <CaseTray items={programs} height={programs.length > 6 ? 200 : 110} selected={chosen?.id} onpick={pick} />
+      {/if}
+    </section>
+
+    {#if chosen}
+      {@const here = chosen.state === "held" || chosen.state === "bad"}
+      <section class="chosen" id="chosen" aria-label="Selected file" aria-live="polite">
+        <div class="big-mark"><Mark seed={chosen.id} size="100%" fine bad={chosen.state === "bad"} empty={!here} /></div>
+        <div><h2>{chosen.name}</h2>{#if chosen.full !== chosen.name}<p class="meta">{chosen.full}</p>{/if}</div>
+        <p class="lede">{chosen.purpose}</p>
+        <dl class="facts">
+          <dt>Size</dt><dd>{formatShort(chosen.bytes)}</dd>
+          <dt>License</dt><dd>{chosen.license}</dd>
+          <dt>Ready</dt><dd class="state" class:good={chosen.state === "held"} class:bad={chosen.state === "bad"}>{chosen.ready}</dd>
+        </dl>
+        {#if !here}
+          <a class="btn yellow" href="/queue">Open Queue</a>
+        {:else if chosen.state === "bad"}
+          <a class="btn danger" href="/planner">Get a clean copy</a>
+        {:else if chosen.start}
+          <a class="btn primary" href="/runtimes?start={encodeURIComponent(chosen.start)}">Start this model</a>
+        {:else if chosen.shelf === "library" && chosen.ready.includes("search")}
+          <a class="btn primary" href="/search">Search the library</a>
+        {/if}
+        {#if chosen.path}<CopyText text={chosen.path} label="Copy where it lives" />{/if}
+      </section>
+    {/if}
+  </div>
+{/if}
+
+{#if inventory?.ollama.mismatch}
+  <p class="banner spaced"><strong>Ollama is using a different folder than you might expect.</strong> {inventory.ollama.detail}</p>
+{/if}
+{#if inventory?.unreadable.length}
+  <div class="banner spaced">
+    <strong>Some folders could not be opened.</strong> They were skipped, and may still hold models.
+    <ul class="lines">
+      {#each inventory.unreadable as item}
+        <li><CopyText text={item.path} label="Copy folder path" /><span>{item.code}</span></li>
+      {/each}
+    </ul>
+  </div>
+{/if}
+
+{#if loaded && (inventory || held?.items.length)}
+  <section class="section" id="everything">
+    <h2>Everything on this computer</h2>
+    {#if inventory}
+      <p class="lede">
+        {formatShort(inventory.totals.unique_bytes)} of models found in the last scan. A model stored twice is counted once.
+        {#if inventory.totals.cloud_proxies}{inventory.totals.cloud_proxies} {inventory.totals.cloud_proxies === 1 ? "name points" : "names point"} to a remote server, so {inventory.totals.cloud_proxies === 1 ? "it" : "they"} won’t work offline.{/if}
+      </p>
+      {#if inventory.ollama.stores.length}
+        <ul class="lines stores">
+          {#each inventory.ollama.stores as store}
+            <li><CopyText text={store.root} label="Copy Ollama folder" /><span>{formatShort(store.unique_bytes)}, {store.served ? "in use by Ollama" : "not in use by Ollama"}</span></li>
+          {/each}
+        </ul>
+      {/if}
+      <div class="chips filter">
+        <input type="search" aria-label="Filter the list" placeholder="Filter by name or folder" bind:value={query} />
+        {#each filters as mode}
+          <button class="chip" type="button" class:on={only === mode.id} aria-pressed={only === mode.id} onclick={() => (only = mode.id)}>{mode.label}</button>
+        {/each}
+      </div>
+      <div class="table-wrap">
+        <table class="data">
+          <caption class="sr-only">Models and stores on disk</caption>
+          <thead>
+            <tr><th scope="col" style="width: 34%">Model</th><th scope="col" style="width: 13%">Size</th><th scope="col" style="width: 16%">Kept by</th><th scope="col">Where</th></tr>
+          </thead>
+          <tbody>
+            {#each showAll ? rows : rows.slice(0, 12) as entry (entry.id)}
+              <tr>
+                <td>
+                  <span class="name">{entry.name}</span>
+                  {#if entry.aliases.length > 1}<div class="meta">Also called {entry.aliases.filter((alias) => alias !== entry.name).join(", ")}</div>{/if}
+                  {#each entry.flags as flag}
+                    <span class="tag" class:bad={flag.startsWith("duplicate") || flag.includes("broken") || flag.includes("unreadable")} class:warn={flag.includes("cloud") || flag.startsWith("format-overlap") || flag === "dataset"}>{flag.replaceAll("-", " ")}</span>
+                  {/each}
+                  {#if entry.shared_blob}<span class="tag">shared file</span>{/if}
+                </td>
+                <td class="num">{entry.readable ? formatBytes(entry.bytes_on_disk) : "Can’t open"}</td>
+                <td>{keeper[entry.store] ?? entry.store}{entry.served_by?.active ? ", in use" : ""}</td>
+                <td><CopyText text={entry.path} label="Copy path" /></td>
+              </tr>
+            {:else}
+              <tr><td colspan="4" class="empty-note">Nothing matches this filter.</td></tr>
+            {/each}
+          </tbody>
+        </table>
+      </div>
+      {#if rows.length > 12}<div class="pager"><button class="btn small" type="button" onclick={() => (showAll = !showAll)}>{showAll ? "Show fewer" : `Show all ${rows.length}`}</button></div>{/if}
+    {/if}
+
+    {#if held?.items.length}
+      <h3 class="gap">Library</h3>
+      {#if held.freshness && !held.freshness.online}
+        <p class="hint">The last check for newer copies could not reach the network. {held.freshness.offline_reason ?? ""}</p>
+      {/if}
+      <div class="table-wrap">
+        <table class="data">
+          <caption class="sr-only">Books, maps and reference files</caption>
+          <thead>
+            <tr><th scope="col" style="width: 34%">Name</th><th scope="col" style="width: 13%">Size</th><th scope="col" style="width: 16%">State</th><th scope="col">License and location</th></tr>
+          </thead>
+          <tbody>
+            {#each showBooks ? held.items : held.items.slice(0, 12) as item (item.id)}
+              <tr>
+                <td>
+                  <span class="name">{item.name}</span>
+                  <div class="meta">{item.kind}{#if item.snapshot}, copy from {item.snapshot}{/if}</div>
+                  <CopyText text={item.id} label="Copy pack id" />
+                </td>
+                <td class="num">{formatBytes(item.bytes_on_disk)}{#if item.bytes_on_disk !== item.bytes}<div class="meta">of {formatBytes(item.bytes)}</div>{/if}</td>
+                <td>
+                  <span class="state {statusTone(shownStatus(item))}" title={item.verify?.detail || ""}>{packStatusLabel(shownStatus(item))}</span>
+                  {#if item.freshness?.status === "outdated"}<div><span class="tag warn" title={item.freshness.detail}>Newer copy{item.freshness.upstream ? ` ${item.freshness.upstream}` : ""}</span></div>{/if}
+                </td>
+                <td>
+                  {licenseName(item.license)}
+                  {#each item.limits ?? licenseLimitFlags(item.license.id) as limit}<span class="tag">{limit}</span>{/each}
+                  {#if item.license.review}<span class="tag warn">needs review</span>{/if}
+                  {#if item.license.attribution}<div class="meta">Credit {item.license.attribution}</div>{/if}
+                  <CopyText text={item.targets[0] ?? ""} label="Copy path" />
+                </td>
+              </tr>
+            {/each}
+          </tbody>
+        </table>
+      </div>
+      {#if held.items.length > 12}<div class="pager"><button class="btn small" type="button" onclick={() => (showBooks = !showBooks)}>{showBooks ? "Show fewer" : `Show all ${held.items.length}`}</button></div>{/if}
+    {/if}
+  </section>
+{/if}
+
+<div class="section">
+  <details class="more" id="updates">
+    <summary>Newer copies and licenses</summary>
+    <div class="inside">
+      <p class="lede">Checking for newer copies goes online. Reading the licenses doesn’t.</p>
+      <div class="row">
+        <button class="btn small" type="button" onclick={checkUpdates}>Check for newer copies</button>
+        <button class="btn small" type="button" onclick={checkLicenses}>Read the licenses</button>
+      </div>
+      {#if licenseNote}<p role="status">{licenseNote}</p>{/if}
+      {#if updateNote}<p role="status">{updateNote}</p>{/if}
+    </div>
+  </details>
+  <details class="more">
+    <summary>Bring in a file you already have</summary>
+    <div class="inside">
+      <form class="row" onsubmit={checkFile}>
+        <label class="field grow">Which file is this?<input type="text" placeholder="Path to a file" bind:value={checkPath} /></label>
+        <button class="btn" type="submit">Identify it</button>
+      </form>
+      {#if checkNote}<p role="status">{checkNote}</p>{/if}
+      <form class="row" onsubmit={adopt}>
+        <label class="field grow">Copy a book or map into the armory<input type="text" placeholder="Path to a file or folder" bind:value={importPath} /></label>
+        <button class="btn" type="submit">Copy it in</button>
+      </form>
+      {#if importNote}<p role="status">{importNote}</p>{/if}
+    </div>
+  </details>
+</div>
+
+<style>
+  .bench { display: flex; flex-wrap: wrap; gap: 32px 38px; align-items: flex-start; }
+  .bench > .case { flex: 999 1 640px; min-width: 0; }
+  .chosen { flex: 1 1 300px; min-width: 0; max-width: 420px; display: flex; flex-direction: column; gap: 14px; }
+  .chosen h2 { font-size: 30px; font-stretch: 86%; overflow-wrap: anywhere; }
+  .chosen .lede { min-height: 66px; }
+  .big-mark { width: min(250px, 70%); aspect-ratio: 1; margin: 0 auto 4px; }
+  .shelves { display: grid; grid-template-columns: var(--split); gap: 20px; }
+  .shelf { min-width: 0; }
+  .shelf.alone { grid-column: 1 / -1; }
+  .apart { margin-top: 18px; }
+  .start { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 18px; }
+  .start .plate { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; min-height: 250px; padding: 26px 28px; }
+  .start .plate-name { font-size: 34px; }
+  .start .plate-note { max-width: 40ch; font-size: 18px; }
+  .start .btn { margin-top: auto; }
+  .spaced { margin: 28px 0 0; }
+  .filter { margin: 18px 0 12px; }
+  .filter input { flex: 0 1 300px; }
+  .stores { margin-top: 14px; }
+  .gap { margin: 34px 0 6px; }
+  @media (max-width: 800px) {
+    .shelves { grid-template-columns: minmax(0, 1fr); }
+    .chosen { max-width: none; }
+  }
+</style>

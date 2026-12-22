@@ -2,8 +2,9 @@
   import { onMount } from "svelte";
   import { api } from "$lib/api";
   import CopyText from "$lib/CopyText.svelte";
-  import { formatBytes } from "$lib/format";
-  import { Usb } from "@lucide/svelte";
+  import CarryCase from "$lib/CarryCase.svelte";
+  import Picture from "$lib/Picture.svelte";
+  import { formatShort } from "$lib/format";
 
   interface Row {
     id: string;
@@ -49,7 +50,6 @@
     name: string;
   }
 
-  const tiers: Record<string, string> = { K0: "Pocket", K1: "Practical", K2: "Deep", K3: "Archive" };
   const sticks = ["16gb", "32gb", "64gb"];
 
   let step = $state(1);
@@ -66,6 +66,7 @@
   let typed = $state("");
   let drive = $state("");
   let error = $state("");
+  let wrote = $state("");
   let other = $state(false);
   let regionQuery = $state("");
   let regionHits = $state<Region[]>([]);
@@ -73,18 +74,30 @@
   let timer: ReturnType<typeof setInterval> | undefined;
 
   const chosenStick = $derived(custom.trim() || stick);
-  const mapPacks = $derived(recipe?.packs.filter((row) => row.id.includes("region-")) ?? []);
-  const bookPacks = $derived(recipe?.packs.filter((row) => !row.id.includes("region-")) ?? []);
-  const mapBytes = $derived(mapPacks.reduce((sum, row) => sum + row.bytes, 0));
-  const bookBytes = $derived(bookPacks.reduce((sum, row) => sum + row.bytes, 0));
+  const removed = $derived([
+    ...(recipe?.deferred_models ?? []).filter((row) => row.reason === "removed from this stick").map((row) => ({ row, back: restoreModel })),
+    ...(recipe?.deferred_packs ?? []).filter((row) => row.reason === "removed from this stick").map((row) => ({ row, back: restorePack })),
+  ]);
 
-  function tierName(tier: string | undefined): string {
-    return tier ? (tiers[tier] ?? tier) : "";
+  const labels = ["Size", "Place", "Contents", "This computer", "Build", "Write"];
+  const headlines = [
+    "Start any computer from your own stick",
+    "Bring a map of somewhere",
+    "What’s on the stick",
+    "Can this computer build it?",
+    "Build the stick’s image",
+    "Put it on the stick",
+  ];
+
+  function say(err: unknown): void {
+    error = err instanceof Error ? err.message : String(err);
   }
 
-  function width(bytes: number): string {
-    const total = recipe?.stick_bytes || 1;
-    return `${Math.max(0, Math.min(100, (bytes / total) * 100))}%`;
+  function open(next: number): void {
+    error = "";
+    step = next;
+    if (next >= 4) void loadReady().catch(say);
+    if (next === 3 && !recipe) void plan().catch(say);
   }
 
   async function loadRegions(): Promise<void> {
@@ -182,9 +195,10 @@
   async function writeDrive(event: SubmitEvent): Promise<void> {
     event.preventDefault();
     error = "";
+    wrote = "";
     try {
       await api("/api/usb/write", { method: "POST", body: JSON.stringify({ device: drive, typed }) });
-      error = "";
+      wrote = `Writing to ${drive}. Leave it plugged in until its light stops.`;
       typed = "";
     } catch (err) {
       error = err instanceof Error ? err.message : String(err);
@@ -192,173 +206,164 @@
   }
 </script>
 
-<section class="page-head">
-  <div>
-    <h1><Usb size={26} strokeWidth={1.75} aria-hidden="true" /> Stick</h1>
-    <p class="lede">Pack a bootable drive. The image is a file. Nothing is written to a disk until you confirm the drive.</p>
-  </div>
-</section>
+<div class="head"><h1>{headlines[step - 1]}</h1></div>
 
-<div class="steps" role="tablist">
-  {#each ["Stick", "Region", "Plan", "Ready", "Build", "Write"] as label, index}
-    <button class="chip" class:on={step === index + 1} onclick={() => (step = index + 1)}>{index + 1}. {label}</button>
+<nav class="choices slim steps" aria-label="Steps">
+  {#each labels as label, index}
+    <button type="button" class:on={step === index + 1} aria-current={step === index + 1 ? "step" : undefined} onclick={() => open(index + 1)}>{index + 1}. {label}</button>
   {/each}
-</div>
+</nav>
 
-{#if error}<p class="error">{error}</p>{/if}
+{#if error}<p class="banner bad" role="alert">{error}</p>{/if}
 
 {#if step === 1}
-  <section class="panel">
-    <h2>1. The stick</h2>
-    <p>Pick the size printed on the drive. RAM is the computer you will boot, not the stick.</p>
-    <div class="row">
-      {#each sticks as size}
-        <button class="chip" class:on={stick === size && !custom.trim()} onclick={() => { stick = size; custom = ""; }}>{size.replace("gb", " GB")}</button>
-      {/each}
-    </div>
-    <label class="field">Other size
-      <input type="text" bind:value={custom} placeholder="48gb" />
-    </label>
-    <label class="field">RAM on the target machine
-      <input type="text" bind:value={ram} inputmode="decimal" />
-    </label>
-    <button class="btn primary" onclick={() => { void plan().then(() => (step = 2)); }}>Continue</button>
-  </section>
+  <div class="columns">
+    <section class="foam case intro">
+      <div class="pit"><div class="plate"><div class="art"><Picture kind="stick" size="100%" /></div></div></div>
+    </section>
+    <form class="form" onsubmit={(event) => { event.preventDefault(); void plan().then(() => open(2)).catch(say); }}>
+      <p class="lede">A stick carries its own system, a few small models and whatever library fits. Plug it into a computer, start from it, and work from your files.</p>
+      <div>
+        <h2 class="ask">Size printed on the stick</h2>
+        <div class="choices slim" role="group" aria-label="Size printed on the stick">
+          {#each sticks as size}
+            <button type="button" class:on={stick === size && !custom.trim()} aria-pressed={stick === size && !custom.trim()} onclick={() => { stick = size; custom = ""; }}>{size.replace("gb", " GB")}</button>
+          {/each}
+        </div>
+      </div>
+      <div class="row">
+        <label class="field grow">Another size<input type="text" bind:value={custom} placeholder="48gb" /></label>
+        <label class="field grow">Memory in the computer you’ll start, in GB<input type="text" bind:value={ram} inputmode="decimal" /></label>
+      </div>
+      <button class="btn primary next" type="submit">Next, choose a place</button>
+    </form>
+  </div>
 {/if}
 
 {#if step === 2}
-  <section class="panel">
-    <h2>2. Home region</h2>
-    <p>A region adds that place's street map and the map source file, when they fit.</p>
+  <div class="form">
+    <p class="lede">Add home or somewhere you’re going, and its street map comes along if it fits. You can skip this.</p>
     {#if saved.length}
-      <ul>
-        {#each saved as region}<li>{region.name}</li>{/each}
-      </ul>
-    {:else}
-      <p class="hint">None saved yet.</p>
+      <ul class="lines">{#each saved as region}<li><b class="name">{region.name}</b></li>{/each}</ul>
     {/if}
-    <form onsubmit={searchRegions}>
-      <label class="field">Find a country, state, or city
-        <input type="text" bind:value={regionQuery} />
-      </label>
+    <form class="row" onsubmit={(event) => void searchRegions(event).catch(say)}>
+      <label class="field grow">Country, state or city<input type="text" bind:value={regionQuery} placeholder="France, Ohio, Luxembourg" /></label>
       <button class="btn" type="submit">Find</button>
     </form>
-    {#each regionHits as hit}
-      <button class="chip" onclick={() => addRegion(hit.id)}>{hit.name}</button>
-    {/each}
-    <button class="btn primary" onclick={() => (step = 3)}>Continue</button>
-  </section>
+    {#if regionHits.length}
+      <div class="chips">{#each regionHits as hit (hit.id)}<button class="chip" type="button" onclick={() => void addRegion(hit.id).catch(say)}>Add {hit.name}</button>{/each}</div>
+    {/if}
+    <button class="btn primary next" type="button" onclick={() => open(3)}>Next, see what fits</button>
+  </div>
 {/if}
 
-{#if step === 3 && recipe}
-  <section class="panel">
-    <h2>3. The plan</h2>
-    <p>{formatBytes(recipe.stick_bytes)} stick. {formatBytes(recipe.totals.free_bytes)} left free.</p>
-    <div class="bar combined" aria-hidden="true">
-      <span class="reserve" style:width={width(recipe.totals.reserved_bytes)}></span>
-      <span class="models" style:width={width(recipe.totals.model_bytes)}></span>
-      <span class="packs" style:width={width(bookBytes)}></span>
-      <span class="maps" style:width={width(mapBytes)}></span>
-    </div>
-    <p class="bar-meta legend">
-      <span><i class="swatch reserve"></i>Reserve</span>
-      <span><i class="swatch models"></i>Models</span>
-      <span><i class="swatch knowledge"></i>Packs</span>
-      <span><i class="swatch maps"></i>Maps</span>
+{#if step === 3}
+  {#if recipe}
+    <p class="lede sum">
+      {recipe.models.length} {recipe.models.length === 1 ? "model" : "models"} and {recipe.packs.length} {recipe.packs.length === 1 ? "book or map" : "books and maps"} on a {formatShort(recipe.stick_bytes)} stick. {formatShort(recipe.totals.reserved_bytes)} is set aside for the system that starts the computer.
     </p>
-    <h3>Models</h3>
-    <ul>
-      {#each recipe.models as row}
-        <li>{row.name} · {formatBytes(row.bytes)} <button class="chip" onclick={() => dropModel(row.id)}>Remove</button></li>
-      {/each}
-    </ul>
-    <h3>Packs</h3>
-    <ul>
-      {#each bookPacks as row}
-        <li>{tierName(row.tier)} · {row.name} · {formatBytes(row.bytes)} <button class="chip" onclick={() => dropPack(row.id)}>Remove</button></li>
-      {/each}
-      {#each mapPacks as row}
-        <li>Map · {row.name} · {formatBytes(row.bytes)} <button class="chip" onclick={() => dropPack(row.id)}>Remove</button></li>
-      {/each}
-    </ul>
-    {#if recipe.deferred_models.some((row) => row.reason === "removed from this stick")}
-      <h3>Put back</h3>
-      {#each recipe.deferred_models.filter((row) => row.reason === "removed from this stick") as row}
-        <button class="chip" onclick={() => restoreModel(row.id)}>{row.name}</button>
-      {/each}
-      {#each recipe.deferred_packs.filter((row) => row.reason === "removed from this stick") as row}
-        <button class="chip" onclick={() => restorePack(row.id)}>{row.name}</button>
-      {/each}
+    <CarryCase models={recipe.models} packs={recipe.packs} free={recipe.totals.free_bytes} onremove={(row, kind) => void (kind === "model" ? dropModel(row.id) : dropPack(row.id)).catch(say)} />
+    {#if removed.length}
+      <h2 class="ask back">Taken out</h2>
+      <div class="chips">{#each removed as item (item.row.id)}<button class="chip" type="button" onclick={() => void item.back(item.row.id).catch(say)}>Put back {item.row.name}</button>{/each}</div>
     {/if}
-    <button class="btn primary" onclick={() => { step = 4; void loadReady(); }}>Continue</button>
-  </section>
+    <button class="btn primary next" type="button" onclick={() => open(4)}>Next, check this computer</button>
+  {:else}
+    <p class="empty-note">Working out what fits…</p>
+  {/if}
 {/if}
 
 {#if step === 4}
-  <section class="panel">
-    <h2>4. Readiness</h2>
+  <div class="form">
     {#if ready}
-      <p>{ready.summary}</p>
-      <p class="hint">{ready.path === "native" ? "Build on this machine." : ready.path === "docker" ? "Recommended path: Docker." : "Install Docker to build from Windows or macOS."}</p>
+      <p class="banner" class:good={ready.path !== "none"}>{ready.summary}</p>
+      <p class="lede">{ready.path === "native" ? "This computer can build the image itself." : ready.path === "docker" ? "Docker will build the image here." : "Install Docker, start it, then come back to this step."}</p>
     {:else}
-      <button class="btn" onclick={() => loadReady()}>Check this machine</button>
+      <p class="lede">Checking for the tools that build an image…</p>
     {/if}
-    <button class="chip" onclick={() => (other = !other)}>{other ? "Hide other ways" : "Other ways"}</button>
-    {#if other}
-      <p>On Linux, with the build tools installed, the Build button runs here. WSL works if you clone the repo into the Linux home directory and run pnpm install there. A checkout on a Windows drive keeps Windows links, and those do not work in WSL.</p>
-    {/if}
-    <button class="btn primary" onclick={() => (step = 5)}>Continue</button>
-  </section>
+    <details class="more">
+      <summary>Other ways to build it</summary>
+      <p class="lede inside">On Linux with the build tools installed, Build runs right here. In WSL, copy the repository into the Linux home folder and run pnpm install there. A copy on a Windows drive won’t work in WSL.</p>
+    </details>
+    <div class="row">
+      <button class="btn primary next" type="button" onclick={() => open(5)}>Next, build it</button>
+      <button class="btn next" type="button" onclick={() => void loadReady().catch(say)}>Check again</button>
+    </div>
+  </div>
 {/if}
 
 {#if step === 5}
-  <section class="panel">
-    <h2>5. Build</h2>
-    <p>This writes the image file. It does not touch a disk.</p>
-    <button class="btn primary" disabled={job?.status === "running"} onclick={() => startBuild(false)}>Build</button>
-    <button class="btn" disabled={job?.status === "running"} onclick={() => startBuild(true)}>Update an existing image</button>
-    {#if job?.status === "running"}
-      <button class="btn" onclick={() => cancelBuild()}>Cancel</button>
-    {/if}
+  <div class="form">
+    <p class="lede">This makes one large file. It doesn’t touch your stick yet.</p>
+    <div class="row">
+      <button class="btn yellow" type="button" disabled={job?.status === "running"} onclick={() => void startBuild(false).catch(say)}>{job?.status === "running" ? "Building…" : "Build the image"}</button>
+      <button class="btn" type="button" disabled={job?.status === "running"} onclick={() => void startBuild(true).catch(say)}>Update an existing image</button>
+      {#if job?.status === "running"}<button class="btn" type="button" onclick={() => void cancelBuild().catch(say)}>Cancel</button>{/if}
+    </div>
     {#if job}
-      <p>{job.status === "ok" ? "The image is ready." : job.status === "failed" ? (job.error ?? "The build failed.") : job.status === "cancelled" ? "Cancelled." : "Building…"}</p>
-      {#if job.status === "failed"}<p class="hint">The log names what is missing. Queue those files, or start Docker, then press Build again.</p>{/if}
-      <pre class="log">{job.log || "Waiting for output."}</pre>
+      <p class="banner" class:good={job.status === "ok"} class:bad={job.status === "failed"} role="status">
+        {job.status === "ok" ? "The image is ready." : job.status === "failed" ? (job.error ?? "The build stopped.") : job.status === "cancelled" ? "Cancelled." : "Building. This can take a while."}
+        {#if job.status === "failed"}The log names what’s missing. Queue those files or start Docker, then build again.{/if}
+      </p>
+      <pre class="log">{job.log || "Waiting for the first line."}</pre>
     {/if}
-    <button class="btn primary" onclick={() => { step = 6; void loadReady(); }}>Continue</button>
-  </section>
+    <button class="btn primary next" type="button" onclick={() => open(6)}>Next, write it</button>
+  </div>
 {/if}
 
 {#if step === 6}
-  <section class="panel">
-    <h2>6. Write</h2>
-    <p>The safe way is a writer you watch. Use balenaEtcher, or Rufus in DD Image mode. ISO mode will not boot a disk image.</p>
-    <p>Image path</p>
-    <CopyText text={imagePath || "usb/ia-live.img"} />
-    {#if drives.length === 0}
-      <p class="hint">No removable drive is listed. Plug in the stick, or use Etcher.</p>
-    {:else}
-      <form onsubmit={writeDrive}>
-        <label class="field">Removable drive
-          <select bind:value={drive}>
-            <option value="">Choose</option>
-            {#each drives as item}
-              <option value={item.device}>{item.device} {item.model} {formatBytes(item.bytes)}</option>
-            {/each}
-          </select>
-        </label>
-        <label class="field">Type WRITE and the device, for example WRITE /dev/sdb
-          <input type="text" bind:value={typed} autocomplete="off" />
-        </label>
-        <button class="btn" type="submit" disabled={!drive}>Write to this drive</button>
-      </form>
-    {/if}
-  </section>
+  <div class="columns">
+    <section>
+      <h2>Use a writing app</h2>
+      <p class="lede">balenaEtcher is the easiest. Rufus works too, in DD Image mode. Choose this file:</p>
+      <div class="file"><CopyText text={imagePath || "usb/ia-live.img"} label="Copy the image’s location" prominent /></div>
+    </section>
+    <section>
+      <h2>Or write it from here</h2>
+      {#if drives.length === 0}
+        <p class="lede">No stick found. Plug it in, then <button class="link" type="button" onclick={() => void loadReady().catch(say)}>look again</button>.</p>
+      {:else}
+        <p class="lede"><strong>Everything on the stick will be erased.</strong> Check the name and size before you type it.</p>
+        <form class="form write" onsubmit={writeDrive}>
+          <label class="field">Stick
+            <select bind:value={drive}>
+              <option value="">Choose one</option>
+              {#each drives as item}<option value={item.device}>{item.device} {item.model} {formatShort(item.bytes)}</option>{/each}
+            </select>
+          </label>
+          <label class="field">Type WRITE and its name to confirm<input type="text" bind:value={typed} placeholder={drive ? `WRITE ${drive}` : "WRITE /dev/sdb"} autocomplete="off" /></label>
+          <button class="btn danger" type="submit" disabled={!drive || !typed.trim()}>Erase and write this stick</button>
+        </form>
+        {#if wrote}<p class="banner good" role="status">{wrote}</p>{/if}
+      {/if}
+    </section>
+  </div>
 {/if}
 
-<details class="panel">
-  <summary>Details</summary>
-  <p>The default image is a Debian disk, not an ISO. A disk image can hold a file larger than 4 GB. Rufus must be in DD mode.</p>
-  <p>The model server on the stick is the Linux CPU build of llama.cpp. A model is included when its listed memory fits the RAM you entered. Default RAM is 32 GB.</p>
-  <p>Reserve covers the base system, the runner, and slack. The rest of the free space is left empty on purpose.</p>
+<details class="more">
+  <summary>Good to know</summary>
+  <div class="inside">
+    <p class="lede">The stick runs Debian. Its image is a disk, not an ISO, so Rufus must be in DD mode or it won’t start.</p>
+    <p class="lede">Models on the stick run on the processor with llama.cpp. Only models that fit the memory you entered are included.</p>
+    <p class="lede">Some space is left empty on purpose, so the system has room to work.</p>
+  </div>
 </details>
+
+<style>
+  .steps { margin-bottom: 30px; }
+  .form { display: flex; flex-direction: column; align-items: stretch; gap: 20px; max-width: 760px; }
+  .next { align-self: flex-start; margin-top: 8px; }
+  .ask { margin-bottom: 10px; font-size: 19px; font-stretch: 100%; }
+  .back { margin-top: 26px; }
+  .sum { margin-bottom: 22px; }
+  .intro { flex: 1 1 340px; }
+  .intro .pit, .intro .plate { height: 100%; }
+  .intro .plate { display: flex; align-items: center; justify-content: center; min-height: 260px; }
+  .art { width: min(260px, 80%); }
+  .art :global(svg) { height: auto !important; }
+  .file { margin-top: 14px; }
+  .write { margin-top: 14px; }
+  .banner { margin: 0; }
+  .link { padding: 0; border: 0; background: none; color: var(--blue); text-decoration: underline; }
+  h2 + .lede { margin-top: 6px; }
+</style>

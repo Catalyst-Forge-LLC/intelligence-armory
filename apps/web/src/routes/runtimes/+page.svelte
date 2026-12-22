@@ -2,8 +2,9 @@
   import { onMount } from "svelte";
   import { api } from "$lib/api";
   import CopyText from "$lib/CopyText.svelte";
-  import { formatBytes, formatLocalTime, shortenMiddle } from "$lib/format";
-  import { Cpu, Inbox, ShieldCheck } from "@lucide/svelte";
+  import Picture from "$lib/Picture.svelte";
+  import { formatLocalTime, formatShort, shortenMiddle } from "$lib/format";
+  import { programPurpose, shortName } from "$lib/purpose";
   import {
     PAGE_SIZE,
     bannerExplanation,
@@ -27,10 +28,19 @@
     kind: string;
     bytes: number;
     notes: string;
-    source: { type: string; git?: Array<{ url: string }>; pip?: string[] };
+    runtimes?: string[];
+  }
+  interface Job {
+    catalog_id: string | null;
+    state: string;
   }
 
   let items = $state<Item[]>([]);
+  let startable = $state<Item[]>([]);
+  let jobs = $state<Job[]>([]);
+  let addNote = $state("");
+  let checkOpen = $state(false);
+  let showAll = $state(false);
   let report = $state<Report | null>(null);
   let error = $state("");
   let busy = $state<"" | "verify" | "baseline">("");
@@ -44,11 +54,15 @@
   let groupPages = $state<Record<string, number>>({});
 
   onMount(() => {
+    catalogId = new URLSearchParams(location.search).get("start") ?? "";
     void (async () => {
       try {
-        const catalog = await api<{ items: Item[] }>("/api/catalog");
+        const [catalog, queue] = await Promise.all([api<{ items: Item[] }>("/api/catalog"), api<{ jobs: Job[] }>("/api/queue")]);
         items = catalog.items.filter((item) => item.kind === "runtime" || item.kind === "repo");
+        startable = catalog.items.filter((item) => item.kind === "model" && item.runtimes?.some((name) => name === "llama.cpp" || name === "ollama"));
+        jobs = queue.jobs;
         report = await api<Report | null>("/api/verify");
+        checkOpen = Boolean(report && (report.changed.length || report.missing.length));
         await refreshEndpoints();
       } catch (err) {
         error = err instanceof Error ? err.message : String(err);
@@ -215,16 +229,59 @@
     watchRuns(next);
   }
 
-  function stateTone(state: string): string {
-    if (state === "running" || state === "starting") return "running";
-    if (state === "failed" || state === "exited") return "bad";
-    if (state === "stopped") return "warn";
-    return "";
+  /** Only the queue says whether a program was packed. Anything else is offered, not judged. */
+  function packing(id: string): "here" | "coming" | "none" {
+    const job = jobs.find((row) => row.catalog_id === id);
+    if (!job) return "none";
+    return job.state === "done" ? "here" : "coming";
+  }
+
+  async function addProgram(item: Item): Promise<void> {
+    addNote = "";
+    try {
+      const body = await api<{ jobs: Job[] }>("/api/queue/add", { method: "POST", body: JSON.stringify({ id: item.id }) });
+      jobs = body.jobs;
+      addNote = `${item.name} is in the queue. Start it from Queue when you’re ready.`;
+    } catch (err) {
+      addNote = err instanceof Error ? err.message : String(err);
+    }
+  }
+
+  function isLibrary(run: RunRow): boolean {
+    return run.runtime === "kiwix" || run.kind === "kiwix";
+  }
+
+  let running = $derived((endpoints?.runs ?? []).filter((run) => run.state === "running" || run.state === "starting"));
+  let stopped = $derived((endpoints?.runs ?? []).filter((run) => run.state !== "running" && run.state !== "starting"));
+  let shelf = $derived([...items].sort((a, b) => {
+    const order = { here: 0, coming: 1, none: 2 };
+    return order[packing(a.id)] - order[packing(b.id)];
+  }));
+  let trouble = $derived(Boolean(report && (report.changed.length || report.missing.length)));
+
+  const small = ["", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine"];
+  let headline = $derived.by(() => {
+    if (!loaded) return "Checking what’s running";
+    if (running.length === 0) return "Nothing running yet";
+    return `${small[running.length] ?? running.length} running on this computer`;
+  });
+
+  function stateWords(state: string): string {
+    if (state === "failed") return "Didn’t start";
+    if (state === "exited") return "Stopped by itself";
+    if (state === "stopped") return "Stopped";
+    return state;
+  }
+
+  /** The server explains every path it looked at. Say the next step first, and keep the rest. */
+  function startProblem(message: string): string {
+    if (/llama-server is not under|ollama is not under/.test(message)) return "The program that runs this model isn’t packed yet. Add llama.cpp or Ollama below, download it from Queue, then try again.";
+    return message;
   }
 
   async function startCatalog(id: string, runtime?: string, alias?: string | null, port?: number): Promise<void> {
     const catalog_id = id.trim();
-    if (!catalog_id) throw new Error("Enter a catalog id.");
+    if (!catalog_id) throw new Error("Choose a model to start.");
     runBusy = catalog_id;
     runError = "";
     try {
@@ -240,7 +297,7 @@
       catalogId = "";
       await refreshEndpoints();
     } catch (err) {
-      runError = err instanceof Error ? err.message : String(err);
+      runError = startProblem(err instanceof Error ? err.message : String(err));
     } finally {
       runBusy = "";
     }
@@ -260,280 +317,200 @@
   }
 </script>
 
-<div class="page-head">
-  <div>
-    <h1><Cpu size={22} strokeWidth={1.75} aria-hidden="true" /> Programs</h1>
-    <p class="lede">The programs that run your models, and a check that the files still match.</p>
-    <p class="hint">A check compares each file with the fingerprint recorded for it. A match is clean. No fingerprints yet is not a clean record. A mismatch leaves the file where it is.</p>
-  </div>
-  <div class="page-actions">
-    {#if baselineIsPrimary()}
-      <button class="btn primary" type="button" disabled={busy !== ""} onclick={openBaseline}><ShieldCheck size={16} strokeWidth={1.75} aria-hidden="true" />{busy === "baseline" ? "Recording…" : "Record baseline"}</button>
-      <button class="btn" type="button" disabled={busy !== ""} onclick={verify}>{busy === "verify" ? "Hashing…" : "Verify armory"}</button>
-    {:else}
-      <button class="btn primary" type="button" disabled={busy !== ""} onclick={verify}><ShieldCheck size={16} strokeWidth={1.75} aria-hidden="true" />{busy === "verify" ? "Hashing…" : "Verify armory"}</button>
-      <button class="btn" type="button" disabled={busy !== ""} onclick={openBaseline}>{busy === "baseline" ? "Recording…" : verdict() === "clean" ? "Update baseline" : "Record a new baseline"}</button>
-    {/if}
-  </div>
+<div class="head">
+  <h1>{headline}</h1>
 </div>
 
 {#if error}<p class="banner bad" role="alert">{error}</p>{/if}
+{#if trouble}<p class="banner bad" role="alert">Some files in the armory are damaged or missing. <a href="#check">See which ones</a></p>{/if}
 
 {#if loaded}
-  <section class="panel run endpoints">
-    <h2 class="group-label">Endpoints</h2>
-    <p class="hint">Servers on this computer, and ones you registered. Copy the list into ollanet if you use it. Chat stays in your own program.</p>
-    <form class="controls" onsubmit={(event) => { event.preventDefault(); void startCatalog(catalogId); }}>
-      <label class="field grow">Model id
-        <input type="text" bind:value={catalogId} placeholder="hf:unsloth/Qwen4-35B-A3B-GGUF" autocomplete="off" />
-      </label>
-      <button class="btn primary" type="submit" disabled={runBusy !== "" || catalogId.trim() === ""}>{runBusy === catalogId.trim() && catalogId.trim() ? "Starting…" : "Start"}</button>
-    </form>
-    {#if runError}<p class="banner bad" role="alert">{runError}</p>{/if}
-    {#if endpoints && (endpoints.runs.length > 0 || endpoints.registered.length > 0)}
-      <div class="table-wrap">
-        <table class="data endpoints-table">
-          <caption class="sr-only">Running and registered endpoints</caption>
-          <colgroup>
-            <col class="c-name" />
-            <col class="c-where" />
-            <col class="c-state" />
-            <col class="c-act" />
-          </colgroup>
-          <thead>
-            <tr>
-              <th scope="col">Server</th>
-              <th scope="col">Endpoint</th>
-              <th scope="col">State</th>
-              <th scope="col"><span class="sr-only">Actions</span></th>
-            </tr>
-          </thead>
-          <tbody>
-            {#each endpoints.runs as run (run.id)}
-              <tr>
-                <td>
-                  <div>{run.model}</div>
-                  <div class="meta" title={run.binary}>{run.runtime} · {run.binary}</div>
-                  {#if run.error}<div class="meta">{run.error}</div>{/if}
-                </td>
-                <td><CopyText text={run.endpoint} label="Copy endpoint" /></td>
-                <td><span class="badge {stateTone(run.state)}">{#if run.state === "running" || run.state === "starting"}<span class="dot" aria-hidden="true"></span>{/if}{run.state}</span></td>
-                <td>
-                  {#if run.state === "running" || run.state === "starting"}
-                    <button class="btn" type="button" disabled={runBusy !== ""} onclick={() => stopRun(run.id)}>{runBusy === run.id ? "Stopping…" : "Stop"}</button>
-                  {:else if run.runtime === "kiwix" || run.kind === "kiwix"}
-                    <span class="path">kiwix</span>
-                  {:else}
-                    <button class="btn" type="button" disabled={runBusy !== ""} onclick={() => startCatalog(run.catalog_id, run.runtime, run.alias, run.port)}>{runBusy === run.catalog_id ? "Starting…" : "Start"}</button>
-                  {/if}
-                </td>
-              </tr>
-            {/each}
-            {#each endpoints.registered as endpoint (endpoint.name)}
-              <tr>
-                <td>
-                  <div>{endpoint.name}</div>
-                  <div class="meta">{endpoint.kind} · {endpoint.models.join(", ") || "no model alias"}</div>
-                </td>
-                <td><CopyText text={endpoint.url} label="Copy endpoint" /></td>
-                <td><span class="badge">registered</span></td>
-                <td><span class="path">remote</span></td>
-              </tr>
-            {/each}
-          </tbody>
-        </table>
+  <section class="foam case">
+    {#if running.length}
+      <div class="plates wide">
+        {#each running as run (run.id)}
+          <div class="pit">
+            <div class="plate live">
+              <div class="art"><Picture kind={isLibrary(run) ? "library" : "models"} size="120px" /></div>
+              <b class="plate-name">{isLibrary(run) ? "The library" : run.model}</b>
+              <span class="plate-note">{run.state === "starting" ? "Starting. A large model can take a minute." : isLibrary(run) ? "Read and search the books you keep" : `Answering now, with ${run.runtime}`}</span>
+              <div class="live-foot">
+                <CopyText text={run.endpoint} label="Copy address" prominent />
+                {#if isLibrary(run) && run.state === "running"}<a class="btn primary small" href={run.endpoint} target="_blank" rel="noreferrer">Open</a>{/if}
+                <button class="btn small" type="button" disabled={runBusy !== ""} onclick={() => stopRun(run.id)}>{runBusy === run.id ? "Stopping…" : "Stop"}</button>
+              </div>
+            </div>
+          </div>
+        {/each}
       </div>
-    {:else if endpoints}
-      <p class="empty-panel"><Inbox size={18} strokeWidth={1.75} aria-hidden="true" /> No servers yet. Start a model you stored, or record one on another machine with <span class="mono">ia endpoints add</span>.</p>
     {/if}
-  </section>
-{/if}
 
-{#if baselineOpen}
-  <div class="banner warn">
-    <p>
-      {#if onDiskCount() == null}
-        This records a fingerprint for each file in the model and program folders.
+    <form class="starter" class:first={running.length === 0} onsubmit={(event) => { event.preventDefault(); void startCatalog(catalogId); }}>
+      <label class="field grow">{running.length ? "Start another model" : "Start a model"}
+        <input type="text" list="startable" bind:value={catalogId} placeholder="Choose one you’ve packed" autocomplete="off" />
+      </label>
+      <datalist id="startable">{#each startable as item (item.id)}<option value={item.id}>{item.name}</option>{/each}</datalist>
+      <button class="btn yellow" type="submit" disabled={runBusy !== "" || catalogId.trim() === ""}>{runBusy === catalogId.trim() && catalogId.trim() ? "Starting…" : "Start"}</button>
+    </form>
+    {#if runError}<p class="banner bad after" role="alert">{runError}</p>{/if}
+
+    {#if stopped.length}
+      <h2 class="tray-name apart">Used before</h2>
+      <ul class="lines on-foam">
+        {#each stopped as run (run.id)}
+          <li>
+            <span><b>{isLibrary(run) ? "The library" : run.model}</b> <span class="quiet">{stateWords(run.state)}{run.error ? `. ${run.error}` : ""}</span></span>
+            {#if !isLibrary(run)}<button class="btn small" type="button" disabled={runBusy !== ""} onclick={() => startCatalog(run.catalog_id, run.runtime, run.alias, run.port)}>{runBusy === run.catalog_id ? "Starting…" : "Start again"}</button>{/if}
+          </li>
+        {/each}
+      </ul>
+    {/if}
+
+    <h2 class="tray-name apart">Programs you can keep</h2>
+    {#if addNote}<p class="notice after" role="status">{addNote}</p>{/if}
+    <div class="plates">
+      {#each showAll ? shelf : shelf.slice(0, 8) as item (item.id)}
+        {@const have = packing(item.id)}
+        <div class="pit" class:empty={have === "coming"} class:bare={have === "none"}>
+          <div class="plate tool">
+            <span><b class="plate-name" title={item.name}>{shortName(item.name)}</b><span class="plate-note">{programPurpose(item)}</span></span>
+            <span class="tool-foot"><span class="plate-size">{formatShort(item.bytes)}{have === "coming" ? ", in the queue" : ""}</span>
+              {#if have === "none"}<button class="btn small" type="button" aria-label="Add {item.name} to the queue" onclick={() => void addProgram(item)}>Add</button>{/if}
+            </span>
+          </div>
+        </div>
+      {/each}
+    </div>
+    {#if shelf.length > 8}<div class="on-foam pager"><button class="btn small" type="button" onclick={() => (showAll = !showAll)}>{showAll ? "Show fewer" : `Show all ${shelf.length}`}</button></div>{/if}
+  </section>
+
+  <div class="columns section">
+    <div>
+      <h2>Use them from the app you like</h2>
+      <p class="lede">Copy an address into Open WebUI, LM Studio, Unsloth or any other OpenAI-compatible app. Chat stays there, and the model stays here.</p>
+    </div>
+    <div>
+      <h2>Other computers on your network</h2>
+      {#if endpoints?.registered.length}
+        <ul class="lines">
+          {#each endpoints.registered as endpoint (endpoint.name)}
+            <li><span><b>{endpoint.name}</b>{endpoint.models.length ? ` runs ${endpoint.models.join(", ")}` : ""}</span><CopyText text={endpoint.url} label="Copy address" /></li>
+          {/each}
+        </ul>
       {:else}
-        This records a fingerprint for {onDiskCount()?.toLocaleString()} {onDiskCount() === 1 ? "file" : "files"} in the model and program folders.
+        <p class="lede">None saved. To list a model server on another machine, run <code>ia endpoints add</code>.</p>
       {/if}
-      The old fingerprints for those paths are replaced. Files stay where they are.
-    </p>
-    <label class="check"><input type="checkbox" bind:checked={baselineAck} /> I want to save these fingerprints</label>
-    <div class="controls">
-      <button class="btn primary" type="button" disabled={!baselineAck || busy === "baseline"} onclick={writeBaseline}>{busy === "baseline" ? "Recording…" : "Write checksums"}</button>
-      <button class="btn" type="button" disabled={busy === "baseline"} onclick={cancelBaseline}>Cancel</button>
     </div>
   </div>
-{/if}
 
-{#if !loaded}
-  <p class="empty-panel">Loading runtimes…</p>
-{:else}
-  {#if report}
-    <p class="banner {tone}" role="status">
-      <strong class="verdict {verdictOf(report)}">{verdictLabel(verdictOf(report))}</strong>
-      {bannerExplanation(report)}
-      {#if report.checked_at}
-        Checked <time datetime={report.checked_at} title={report.checked_at}>{when}</time>.
+  <details class="more" id="check" bind:open={checkOpen}>
+    <summary>Check that files are intact</summary>
+    <div class="inside">
+      {#if report}
+        <p class="banner {tone} flat" role="status">
+          <strong>{verdictLabel(verdictOf(report))}.</strong>
+          {bannerExplanation(report)}
+          {#if report.checked_at}Checked <time datetime={report.checked_at} title={report.checked_at}>{when}</time>.{/if}
+        </p>
+      {:else}
+        <p class="lede">Record your files once. After that, a check tells you if any have been damaged or gone missing.</p>
       {/if}
-    </p>
-
-    <section class="stats">
-      <div class="stat">
-        <div class="k">Matched</div>
-        <div class="v" class:ok={report.passed > 0 && report.changed.length === 0 && report.missing.length === 0}>{report.passed.toLocaleString()}</div>
-        <p class="hint">Files whose bytes match the recorded checksum.</p>
-      </div>
-      <div class="stat">
-        <div class="k">Changed</div>
-        <div class="v" class:bad={report.changed.length > 0}>{report.changed.length.toLocaleString()}</div>
-        <p class="hint">Recorded files whose bytes no longer match.</p>
-      </div>
-      <div class="stat">
-        <div class="k">Missing</div>
-        <div class="v" class:bad={report.missing.length > 0}>{report.missing.length.toLocaleString()}</div>
-        <p class="hint">Recorded files that are not on disk anymore.</p>
-      </div>
-      <div class="stat">
-        <div class="k">Untracked</div>
-        <div class="v" class:warn={report.extra.length > 0}>{report.extra.length.toLocaleString()}</div>
-        <p class="hint">Files on disk that have no checksum yet.</p>
-      </div>
-    </section>
-
-    {#if report.missing.length || report.changed.length || report.extra.length}
-      <div class="filters">
-        <button class="chip" type="button" class:on={filter === "all"} aria-pressed={filter === "all"} onclick={() => setFilter("all")}>All</button>
-        <button class="chip" type="button" class:on={filter === "changed"} aria-pressed={filter === "changed"} onclick={() => setFilter("changed")}>Changed {report.changed.length.toLocaleString()}</button>
-        <button class="chip" type="button" class:on={filter === "missing"} aria-pressed={filter === "missing"} onclick={() => setFilter("missing")}>Missing {report.missing.length.toLocaleString()}</button>
-        <button class="chip" type="button" class:on={filter === "extra"} aria-pressed={filter === "extra"} onclick={() => setFilter("extra")}>Untracked {report.extra.length.toLocaleString()}</button>
-        <label class="field grow">Path
-          <input type="search" value={query} placeholder="runtimes/bin/llama.cpp" oninput={onSearch} />
-        </label>
-      </div>
-
-      <div class="table-wrap follow">
-        <table class="data verify">
-          <caption class="sr-only">Verification problems</caption>
-          <colgroup>
-            <col class="c-status" />
-            <col class="c-path" />
-            {#if showHash}<col class="c-hash" />{/if}
-          </colgroup>
-          <thead>
-            <tr>
-              <th scope="col">Status</th>
-              <th scope="col">Path</th>
-              {#if showHash}<th scope="col">Hash</th>{/if}
-            </tr>
-          </thead>
-          <tbody>
-            {#each flatVisible as issue (issue.status + issue.path)}
-              {@render fileRow(issue)}
-            {/each}
-            {#if !flat}
-              {#each groups as group (group.key)}
-                <tr>
-                  <td colspan={columns}>
-                    <button class="group" type="button" aria-expanded={openGroups[group.key] === true} onclick={() => (openGroups[group.key] = !openGroups[group.key])}>
-                      <span class="caret">{openGroups[group.key] ? "▾" : "▸"}</span>
-                      <span class="mono">{group.key}</span>
-                      <span class="path">{group.files.length.toLocaleString()} {group.files.length === 1 ? "file" : "files"}</span>
-                    </button>
-                  </td>
-                </tr>
-                {#if openGroups[group.key]}
-                  {#each pageOf(group.files, groupPages[group.key] ?? 0) as issue (issue.path)}
-                    {@render fileRow(issue)}
-                  {/each}
-                  {#if group.files.length > PAGE_SIZE}
-                    <tr>
-                      <td colspan={columns}>
-                        {@render pager(group.files.length, groupPages[group.key] ?? 0, (next) => (groupPages[group.key] = next))}
-                      </td>
-                    </tr>
+      {#if baselineOpen}
+        <div class="banner flat">
+          <p>
+            This records {onDiskCount() == null ? "every file" : `${onDiskCount()?.toLocaleString()} ${onDiskCount() === 1 ? "file" : "files"}`} in the armory as it is now, and replaces the earlier record. Files stay where they are.
+          </p>
+          <label class="check"><input type="checkbox" bind:checked={baselineAck} />These files are the ones I want to keep</label>
+          <div class="row">
+            <button class="btn primary small" type="button" disabled={!baselineAck || busy === "baseline"} onclick={writeBaseline}>{busy === "baseline" ? "Recording…" : "Record them"}</button>
+            <button class="btn small" type="button" disabled={busy === "baseline"} onclick={cancelBaseline}>Cancel</button>
+          </div>
+        </div>
+      {:else}
+        <div class="row">
+          <button class="btn small" class:primary={!baselineIsPrimary()} type="button" disabled={busy !== ""} onclick={verify}>{busy === "verify" ? "Checking every file…" : "Check now"}</button>
+          <button class="btn small" class:primary={baselineIsPrimary()} type="button" disabled={busy !== ""} onclick={openBaseline}>{verdict() === "not_baselined" ? "Record my files" : "Record them again"}</button>
+        </div>
+      {/if}
+      {#if report && (report.missing.length || report.changed.length || report.extra.length)}
+        <div class="chips">
+          <button class="chip" type="button" class:on={filter === "all"} aria-pressed={filter === "all"} onclick={() => setFilter("all")}>All</button>
+          <button class="chip" type="button" class:on={filter === "changed"} aria-pressed={filter === "changed"} onclick={() => setFilter("changed")}>Changed {report.changed.length.toLocaleString()}</button>
+          <button class="chip" type="button" class:on={filter === "missing"} aria-pressed={filter === "missing"} onclick={() => setFilter("missing")}>Missing {report.missing.length.toLocaleString()}</button>
+          <button class="chip" type="button" class:on={filter === "extra"} aria-pressed={filter === "extra"} onclick={() => setFilter("extra")}>Not recorded {report.extra.length.toLocaleString()}</button>
+          <input type="search" aria-label="Filter by folder" value={query} placeholder="Filter by folder" oninput={onSearch} />
+        </div>
+        <div class="table-wrap">
+          <table class="data">
+            <caption class="sr-only">Files that need a look</caption>
+            <thead><tr><th scope="col" style="width: 9rem">State</th><th scope="col">File</th>{#if showHash}<th scope="col" style="width: 13rem">Fingerprint</th>{/if}</tr></thead>
+            <tbody>
+              {#each flatVisible as issue (issue.status + issue.path)}{@render fileRow(issue)}{/each}
+              {#if !flat}
+                {#each groups as group (group.key)}
+                  <tr>
+                    <td>Not recorded</td>
+                    <td colspan={columns - 1}>
+                      <button class="toggle" type="button" aria-expanded={openGroups[group.key] === true} onclick={() => (openGroups[group.key] = !openGroups[group.key])}>
+                        <span aria-hidden="true">{openGroups[group.key] ? "▾" : "▸"}</span><span class="mono">{group.key}</span><span class="quiet">{group.files.length.toLocaleString()} {group.files.length === 1 ? "file" : "files"}</span>
+                      </button>
+                    </td>
+                  </tr>
+                  {#if openGroups[group.key]}
+                    {#each pageOf(group.files, groupPages[group.key] ?? 0) as issue (issue.path)}{@render fileRow(issue)}{/each}
+                    {#if group.files.length > PAGE_SIZE}
+                      <tr><td colspan={columns}>{@render pager(group.files.length, groupPages[group.key] ?? 0, (next) => (groupPages[group.key] = next))}</td></tr>
+                    {/if}
                   {/if}
-                {/if}
-              {/each}
-            {/if}
-            {#if flatVisible.length === 0 && (flat || groups.length === 0)}
-              <tr><td colspan={columns} class="empty">No paths match this filter.</td></tr>
-            {/if}
-          </tbody>
-        </table>
-      </div>
-      {#if flatRows.length > PAGE_SIZE}
-        <div class="pager">{@render pager(flatRows.length, Math.min(problemPage, flatPageCount - 1), (next) => (problemPage = next))}</div>
+                {/each}
+              {/if}
+              {#if flatVisible.length === 0 && (flat || groups.length === 0)}
+                <tr><td colspan={columns} class="empty-note">No files match this filter.</td></tr>
+              {/if}
+            </tbody>
+          </table>
+        </div>
+        {#if flatRows.length > PAGE_SIZE}{@render pager(flatRows.length, Math.min(problemPage, flatPageCount - 1), (next) => (problemPage = next))}{/if}
       {/if}
-    {:else}
-      <p class="empty-panel">Nothing to review. Every recorded file matched, and weights/ and runtimes/ have no extra files.</p>
-    {/if}
-  {:else}
-    <p class="empty-panel"><Inbox size={18} strokeWidth={1.75} aria-hidden="true" /> No check yet. The fingerprint list starts empty, so files show as not yet recorded until you save one.</p>
-  {/if}
-
-  <div class="table-wrap">
-    <table class="data runtimes">
-      <caption class="sr-only">Runtimes in the catalog</caption>
-      <colgroup>
-        <col class="c-name" />
-        <col class="c-kind" />
-        <col class="c-size" />
-        <col class="c-notes" />
-      </colgroup>
-      <thead>
-        <tr>
-          <th scope="col">Runtime</th>
-          <th scope="col">Kind</th>
-          <th scope="col">Size</th>
-          <th scope="col">How it is archived</th>
-        </tr>
-      </thead>
-      <tbody>
-        {#each items as item (item.id)}
-          <tr>
-            <td>
-              <div>{item.name}</div>
-              <CopyText text={item.id} label="Copy catalog id" />
-            </td>
-            <td class="mono">{item.kind}</td>
-            <td class="num">{formatBytes(item.bytes)}</td>
-            <td class="notes">{item.notes}</td>
-          </tr>
-        {:else}
-          <tr><td colspan="4" class="empty">No runtimes in the catalog.</td></tr>
-        {/each}
-      </tbody>
-    </table>
-  </div>
+    </div>
+  </details>
 {/if}
 
 {#snippet fileRow(issue: Issue)}
   {@const hash = recordedHash(issue)}
   <tr>
-    <td><span class="badge {issueTone(issue.status)}">{statusLabel(issue.status)}</span></td>
+    <td><span class="state {issueTone(issue.status)}">{issue.status === "extra" ? "Not recorded" : statusLabel(issue.status)}</span></td>
     <td><CopyText text={issue.path} label="Copy path" /></td>
-    {#if showHash}
-      <td>
-        {#if hash}
-          <CopyText text={hash} display={shortenMiddle(hash)} label="Copy hash" />
-        {:else}
-          <span class="progress-quiet">not recorded</span>
-        {/if}
-      </td>
-    {/if}
+    {#if showHash}<td>{#if hash}<CopyText text={hash} display={shortenMiddle(hash)} label="Copy fingerprint" />{:else}None{/if}</td>{/if}
   </tr>
 {/snippet}
 
 {#snippet pager(total: number, page: number, setPage: (next: number) => void)}
   {@const pages = pageCount(total)}
   {@const safe = Math.min(page, pages - 1)}
-  {@const start = safe * PAGE_SIZE + 1}
-  {@const end = Math.min(total, (safe + 1) * PAGE_SIZE)}
-  <div class="pager-inner">
-    <button class="btn" type="button" disabled={safe === 0} onclick={() => setPage(safe - 1)}>Previous</button>
-    <span class="path">{start.toLocaleString()}–{end.toLocaleString()} of {total.toLocaleString()}</span>
-    <button class="btn" type="button" disabled={safe >= pages - 1} onclick={() => setPage(safe + 1)}>Next</button>
+  <div class="pager">
+    <button class="btn small" type="button" disabled={safe === 0} onclick={() => setPage(safe - 1)}>Previous</button>
+    <span>{(safe * PAGE_SIZE + 1).toLocaleString()} to {Math.min(total, (safe + 1) * PAGE_SIZE).toLocaleString()} of {total.toLocaleString()}</span>
+    <button class="btn small" type="button" disabled={safe >= pages - 1} onclick={() => setPage(safe + 1)}>Next</button>
   </div>
 {/snippet}
+
+<style>
+  .live { display: flex; flex-direction: column; min-height: 210px; padding: 20px 22px; }
+  .live .plate-name { max-width: calc(100% - 130px); font-size: 29px; }
+  .live .plate-note { max-width: calc(100% - 130px); }
+  .art { position: absolute; right: 16px; top: 12px; }
+  .live-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: auto; padding-top: 24px; }
+  .live-foot > :global(.copy-line) { flex: 1 1 220px; }
+  .starter { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; margin: 22px 5px 0; }
+  .starter.first { margin-top: 2px; font-size: 19px; }
+  .starter .btn { min-width: 130px; }
+  .apart { margin-top: 30px; }
+  .after { margin: 14px 5px; }
+  .flat { margin: 0; }
+  .tool { display: flex; flex-direction: column; justify-content: space-between; gap: 14px; min-height: 138px; }
+  .tool-foot { display: flex; align-items: center; justify-content: space-between; min-height: 40px; }
+  .bare { background: none; box-shadow: inset 0 0 0 1px #5b6872; }
+  .bare .plate { background: none; box-shadow: none; color: var(--on-foam); }
+  .bare .btn { border-color: #98a8b4 !important; color: #fff !important; }
+</style>

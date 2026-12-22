@@ -1,12 +1,12 @@
 <script lang="ts">
   import { onMount } from "svelte";
   import { api } from "$lib/api";
-  import { formatBytes } from "$lib/format";
+  import CopyText from "$lib/CopyText.svelte";
+  import { formatShort } from "$lib/format";
   import type { Map as MlMap, Marker as MlMarker } from "maplibre-gl";
   import maplibreWorkerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?url";
   import { offlineBasemapStyle, pmtilesSourceUrl, type MapFlavor } from "$lib/map-style";
   import "maplibre-gl/dist/maplibre-gl.css";
-  import { Inbox, Map, Search } from "@lucide/svelte";
 
   interface Archive {
     id: string;
@@ -34,7 +34,7 @@
   let error = $state("");
   let loaded = $state(false);
   let archiveId = $state("");
-  let flavor = $state<MapFlavor>("dark");
+  let flavor = $state<MapFlavor>("light");
   let query = $state("");
   let hits = $state<Hit[]>([]);
   let searchNote = $state("");
@@ -123,9 +123,8 @@
   }
 
   async function loadRegions(): Promise<void> {
-    const body = await api<{ regions: typeof savedRegions; suggestion: string | null }>("/api/maps/regions");
+    const body = await api<{ regions: typeof savedRegions }>("/api/maps/regions");
     savedRegions = body.regions;
-    if (!regionQuery) regionNote = body.suggestion ?? "";
   }
 
   async function searchRegions(event: SubmitEvent): Promise<void> {
@@ -179,7 +178,7 @@
     try {
       const body = await api<{ results: Hit[]; detail?: string }>(`/api/maps/search?q=${encodeURIComponent(q)}&limit=8`);
       hits = body.results;
-      searchNote = body.detail ?? (body.results.length ? "" : "No matches");
+      searchNote = body.detail ?? (body.results.length ? "" : "No place with that name.");
     } catch (err) {
       searchNote = err instanceof Error ? err.message : String(err);
     }
@@ -189,218 +188,146 @@
     if (!map) return;
     const maplibregl = await import("maplibre-gl");
     marker?.remove();
-    marker = new maplibregl.Marker({ color: "#e0b987" }).setLngLat([hit.lon, hit.lat]).addTo(map);
+    marker = new maplibregl.Marker({ color: "#17406d" }).setLngLat([hit.lon, hit.lat]).addTo(map);
     map.flyTo({ center: [hit.lon, hit.lat], zoom: 14 });
   }
+
+  async function showExtract(): Promise<void> {
+    extractNote = "";
+    try {
+      const body = await api<{ argv: string[]; target: string }>("/api/maps/extract", { method: "POST", body: JSON.stringify({ id: extractId }) });
+      extractNote = body.argv.join(" ");
+    } catch (err) {
+      extractNote = err instanceof Error ? err.message : String(err);
+    }
+  }
+
+  let headline = $derived.by(() => {
+    if (!loaded) return "Unfolding the map";
+    return present.length ? "Find your way with the network off" : "No map packed yet";
+  });
 </script>
 
-<section class="maps">
-  <header class="page-head">
-    <div>
-      <h1><Map size={22} strokeWidth={1.75} aria-hidden="true" /> Maps</h1>
-      <p class="lede">Maps on this computer. Find a street when no tile service answers.</p>
-      <p class="hint">Tiles, fonts, and icons stay on this machine. © OpenStreetMap contributors, ODbL.</p>
-    </div>
-    <div class="page-actions">
-      <button class="chip" class:on={flavor === "dark"} type="button" onclick={() => void setFlavor("dark")}>Dark</button>
-      <button class="chip" class:on={flavor === "light"} type="button" onclick={() => void setFlavor("light")}>Light</button>
-    </div>
-  </header>
-
-  {#if error}
-    <p class="banner bad">{error}</p>
-  {/if}
-
-  <div class="stage">
-    <div class="canvas" bind:this={canvas}></div>
-    <form class="finder" onsubmit={search}>
-      <input type="search" placeholder="Place or address" bind:value={query} aria-label="Search places" />
-      <button class="btn primary" type="submit"><Search size={16} strokeWidth={1.75} aria-hidden="true" /> Search</button>
-    </form>
-    {#if hits.length || searchNote}
-      <ul class="hits">
-        {#each hits as hit}
-          <li>
-            <button type="button" onclick={() => void go(hit)}>
-              <strong>{hit.display || hit.name}</strong>
-              <span>{hit.kind} · {hit.lat.toFixed(4)}, {hit.lon.toFixed(4)}</span>
-            </button>
-          </li>
-        {/each}
-        {#if searchNote}<li class="note">{searchNote}</li>{/if}
-      </ul>
-    {/if}
-    {#if loaded && present.length === 0}
-      <div class="empty">
-        <p><Inbox size={18} strokeWidth={1.75} aria-hidden="true" /> No map file yet. Queue the world map, then start the download.</p>
-        <p><code>ia maps extract pmtiles:protomaps-world-z8</code></p>
-        <p>Or run that command if <code>pmtiles</code> is installed. It fetches the zoom levels you need, not the whole planet.</p>
+<div class="head">
+  <h1>{headline}</h1>
+  {#if present.length}
+    <div class="actions">
+      <div class="choices slim" role="group" aria-label="Map colors">
+        <button type="button" class:on={flavor === "light"} aria-pressed={flavor === "light"} onclick={() => void setFlavor("light")}>Day</button>
+        <button type="button" class:on={flavor === "dark"} aria-pressed={flavor === "dark"} onclick={() => void setFlavor("dark")}>Night</button>
       </div>
+    </div>
+  {/if}
+</div>
+
+{#if error}<p class="banner bad" role="alert">{error}</p>{/if}
+
+<section class="foam case" aria-label="Map">
+  <div class="stage" class:blank={loaded && present.length === 0}>
+    <div class="canvas" bind:this={canvas}></div>
+    {#if loaded && present.length === 0}
+      <div class="nothing">
+        <b class="plate-name">Pack a map</b>
+        <span class="plate-note">Every library size includes a map of the world. From Practical up, it also has street maps for the places you save below.</span>
+        <a class="btn primary" href="/planner">Open Planner</a>
+      </div>
+    {:else}
+      <form class="finder" onsubmit={search}>
+        <input type="search" placeholder="Place or address" bind:value={query} aria-label="Find a place" />
+        <button class="btn primary" type="submit">Find</button>
+      </form>
+      {#if hits.length || searchNote}
+        <ul class="hits">
+          {#each hits as hit}
+            <li><button type="button" onclick={() => void go(hit)}><b>{hit.display || hit.name}</b><span>{hit.kind}</span></button></li>
+          {/each}
+          {#if searchNote}<li class="note" role="status">{searchNote}</li>{/if}
+        </ul>
+      {/if}
     {/if}
-    <p class="credit">© OpenStreetMap contributors · ODbL</p>
+    <p class="credit">© OpenStreetMap contributors, ODbL</p>
   </div>
-
-  <section class="regions">
-    <h2 class="group-label">Home regions</h2>
-    {#if savedRegions.length === 0}
-      <p class="lede">No home region yet. Search for home, or a place you travel, and add it.</p>
-      <p class="hint">From Practical up, the plan includes that street map. Adding a region does not download it.</p>
-    {/if}
-    <form class="controls" onsubmit={searchRegions}>
-      <label class="field grow">
-        Region
-        <input type="search" placeholder="France, Ohio, europe/luxembourg" bind:value={regionQuery} aria-label="Search regions" />
-      </label>
-      <button class="btn" type="submit">Search</button>
-    </form>
-    {#if regionHits.length}
-      <ul class="region-list">
-        {#each regionHits as hit}
-          <li>
-            <span><strong>{hit.name}</strong> <code>{hit.id}</code></span>
-            <button class="btn" type="button" disabled={regionBusy === hit.id} onclick={() => void addRegion(hit.id)}>Add</button>
-          </li>
-        {/each}
-      </ul>
-    {/if}
-    {#if savedRegions.length}
-      <ul class="region-list">
-        {#each savedRegions as region}
-          <li>
-            <span>
-              <strong>{region.name}</strong> <code>{region.id}</code>
-              · source {formatBytes(region.pbf.bytes)} · map {formatBytes(region.tiles.bytes)}{region.tiles.bytes_estimated ? " estimated" : ""}
-            </span>
-            <button class="btn" type="button" disabled={regionBusy === region.id} onclick={() => void removeRegion(region.id)}>Remove</button>
-          </li>
-        {/each}
-      </ul>
-    {/if}
-    {#if regionNote}<p class="index">{regionNote}</p>{/if}
-  </section>
-
-  {#if overview}
-    <div class="controls">
-      {#each overview.archives as archive}
-        <button
-          class="chip"
-          class:on={archive.id === chosen?.id}
-          type="button"
-          disabled={!archive.present}
-          onclick={() => void pickArchive(archive.id)}
-        >
-          {archive.tier ?? "file"} · {archive.name} · {archive.present ? formatBytes(archive.bytes) : "not downloaded"}
-        </button>
+  {#if present.length > 1}
+    <div class="chips which">
+      {#each present as archive (archive.id)}
+        <button class="chip" class:on={archive.id === chosen?.id} aria-pressed={archive.id === chosen?.id} type="button" onclick={() => void pickArchive(archive.id)}>{archive.name}, {formatShort(archive.bytes)}</button>
       {/each}
     </div>
-    <p class="index">
-      {#if overview.index.present}
-        Place index: {overview.index.rows ?? "?"} rows in {overview.index.path}
-      {:else}
-        Place names are not indexed yet. Run <code>ia maps index</code> after the place-name pack is on disk.
-      {/if}
-    </p>
   {/if}
-
-  <section class="panel">
-    <h2>Extract a map</h2>
-    <p>An extract fetches the zoom levels you need from the pinned planet build. It does not download the whole planet.</p>
-    <label class="field">Pack
-      <input type="text" bind:value={extractId} />
-    </label>
-    <button class="btn" type="button" onclick={async () => {
-      extractNote = "";
-      try {
-        const body = await api<{ argv: string[]; target: string }>("/api/maps/extract", { method: "POST", body: JSON.stringify({ id: extractId }) });
-        extractNote = `${body.target}\n${body.argv.join(" ")}`;
-      } catch (err) {
-        extractNote = err instanceof Error ? err.message : String(err);
-      }
-    }}>Show the extract command</button>
-    {#if extractNote}<pre class="log">{extractNote}</pre>{/if}
-  </section>
 </section>
 
+<div class="columns section">
+  <section>
+    <h2>Places you want street maps for</h2>
+    {#if savedRegions.length === 0}
+      <p class="lede">No home region yet. Add home, and anywhere you travel.</p>
+    {:else}
+      <ul class="lines saved">
+        {#each savedRegions as region (region.id)}
+          <li>
+            <span><b class="name">{region.name}</b> <span class="quiet">{region.tiles.bytes_estimated ? "about " : ""}{formatShort(region.tiles.bytes)}</span></span>
+            <button class="btn small" type="button" disabled={regionBusy === region.id} onclick={() => void removeRegion(region.id)}>Remove</button>
+          </li>
+        {/each}
+      </ul>
+    {/if}
+    <form class="row add" onsubmit={searchRegions}>
+      <label class="field grow">Country, state or city<input type="search" placeholder="France, Ohio, Luxembourg" bind:value={regionQuery} /></label>
+      <button class="btn" type="submit">Find</button>
+    </form>
+    {#if regionHits.length}
+      <ul class="lines">
+        {#each regionHits as hit (hit.id)}
+          <li><span><b class="name">{hit.name}</b> <span class="quiet">{hit.id}</span></span><button class="btn small" type="button" aria-label="Add {hit.name}" disabled={regionBusy === hit.id} onclick={() => void addRegion(hit.id)}>{regionBusy === hit.id ? "Adding…" : "Add"}</button></li>
+        {/each}
+      </ul>
+    {/if}
+    {#if regionNote}<p class="hint add">{regionNote}</p>{/if}
+    <p class="hint add">Adding a place puts it on your plan. It downloads when you start the queue.</p>
+  </section>
+  <section>
+    <h2>Searching for places</h2>
+    {#if overview?.index.present}
+      <p class="lede">You can look up {overview.index.rows?.toLocaleString() ?? "the packed"} place names offline.</p>
+    {:else}
+      <p class="lede">Place names aren’t set up yet. Once the place names are packed, run <code>ia maps index</code>.</p>
+    {/if}
+  </section>
+</div>
+
+<details class="more">
+  <summary>Cut one map out of the planet file</summary>
+  <div class="inside">
+    <p class="lede">This fetches only the zoom levels you need, and leaves the rest of the planet. The app shows the command, and you run it.</p>
+    <form class="row" onsubmit={(event) => { event.preventDefault(); void showExtract(); }}>
+      <label class="field grow">Map<input type="text" bind:value={extractId} /></label>
+      <button class="btn" type="submit">Show the command</button>
+    </form>
+    {#if extractNote}<pre class="log">{extractNote}</pre><CopyText text={extractNote} display="Command" label="Copy the command" />{/if}
+  </div>
+</details>
+
 <style>
-  .maps { display: flex; flex-direction: column; min-height: calc(100vh - 92px); }
-  .stage {
-    position: relative;
-    flex: 1;
-    min-height: 480px;
-    border: 1px solid var(--line);
-    border-radius: 16px;
-    overflow: hidden;
-    background: #141816;
-  }
+  .stage { position: relative; height: clamp(420px, 62vh, 720px); overflow: hidden; border-radius: 9px; background: #dfe6ea; box-shadow: 0 0 0 5px #0a0d10; }
+  .stage.blank { height: 330px; background: var(--yellow); box-shadow: var(--well); }
   .canvas { position: absolute; inset: 0; }
-  .finder {
-    position: absolute;
-    z-index: 2;
-    top: 14px;
-    left: 14px;
-    display: flex;
-    gap: 8px;
-    width: min(440px, calc(100% - 28px));
-  }
-  .finder input { flex: 1; background: rgba(13, 12, 10, 0.92); }
-  .hits {
-    position: absolute;
-    z-index: 2;
-    top: 58px;
-    left: 14px;
-    width: min(440px, calc(100% - 28px));
-    margin: 0;
-    padding: 6px;
-    list-style: none;
-    background: rgba(13, 12, 10, 0.94);
-    border: 1px solid var(--line);
-    border-radius: 12px;
-    max-height: 280px;
-    overflow: auto;
-  }
-  .hits button {
-    width: 100%;
-    text-align: left;
-    background: transparent;
-    border: 0;
-    padding: 8px;
-    border-radius: 8px;
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-  }
-  .hits button:hover { background: rgba(224, 177, 90, 0.1); }
-  .hits span, .hits .note, .index { color: var(--muted); font-size: 12px; }
-  .hits .note { padding: 8px; }
-  .empty {
-    position: absolute;
-    inset: 0;
-    z-index: 1;
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    align-items: center;
-    gap: 8px;
-    text-align: center;
-    padding: 24px;
-    background: rgba(13, 12, 10, 0.72);
-  }
-  .empty code, .index code { font-family: var(--mono); color: var(--brass); }
-  .credit {
-    position: absolute;
-    z-index: 2;
-    right: 10px;
-    bottom: 8px;
-    margin: 0;
-    font-size: 12px;
-    color: var(--text);
-    background: rgba(13, 12, 10, 0.82);
-    border-radius: 999px;
-    padding: 4px 10px;
-  }
-  .index { margin: 10px 0 0; }
-  .regions { margin-top: 16px; }
-  .region-list { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
-  .region-list li { display: flex; justify-content: space-between; gap: 12px; align-items: center; }
-  .region-list code { color: var(--muted); font-size: 12px; }
+  .blank .canvas { visibility: hidden; }
+  .nothing { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: flex-start; gap: 12px; height: 100%; padding: 32px 34px; color: var(--ink); }
+  .nothing .plate-name { font-size: 36px; }
+  .nothing .plate-note { max-width: 46ch; font-size: 18px; }
+  .nothing .btn { margin-top: auto; }
+  .finder { position: absolute; z-index: 2; top: 16px; left: 16px; display: flex; gap: 8px; width: min(440px, calc(100% - 78px)); }
+  .finder input { flex: 1; min-width: 0; background: #fff; }
+  .hits { position: absolute; z-index: 2; top: 72px; left: 16px; width: min(440px, calc(100% - 32px)); max-height: 320px; margin: 0; padding: 6px; overflow: auto; list-style: none; border-radius: 8px; background: #fff; color: var(--ink); box-shadow: 0 8px 24px rgba(16, 32, 46, 0.35); }
+  .hits button { width: 100%; padding: 10px 12px; border: 0; border-radius: 6px; background: none; text-align: left; }
+  .hits button:hover { background: #dfe8ef; }
+  .hits b, .hits span { display: block; }
+  .hits span { color: var(--faint); }
+  .note { padding: 10px 12px; }
+  .credit { position: absolute; z-index: 2; right: 0; bottom: 0; padding: 4px 10px; background: rgba(255, 255, 255, 0.88); color: var(--ink); font-size: 14px; }
+  .blank .credit { display: none; }
+  .which { margin: 18px 5px 0; }
+  .add { margin-top: 14px; }
+  .saved { margin-top: 10px; }
+  .lede { margin-top: 6px; }
 </style>

@@ -1,8 +1,8 @@
 <script lang="ts">
   import { onMount } from "svelte";
   import { api } from "$lib/api";
-  import { formatBytes } from "$lib/format";
-  import { Briefcase } from "@lucide/svelte";
+  import CarryCase from "$lib/CarryCase.svelte";
+  import { formatShort } from "$lib/format";
 
   interface Row { id: string; name: string; bytes: number; tier?: string }
   interface Bag {
@@ -11,7 +11,6 @@
     missing?: string[];
   }
 
-  const tiers: Record<string, string> = { K0: "Pocket", K1: "Practical", K2: "Deep", K3: "Archive" };
   let stick = $state("16gb");
   let bag = $state<Bag | null>(null);
   let dest = $state("");
@@ -37,45 +36,62 @@
         body: JSON.stringify({ stick, to: dest, dryRun: true }),
       });
       note = body.dry_run
-        ? `Preview only. ${body.missing.length} files are not on disk yet. Nothing was copied.`
+        ? body.missing.length === 0
+          ? "Everything is ready to copy. Nothing was copied yet."
+          : `${body.missing.length} of these ${body.missing.length === 1 ? "files isn’t" : "files aren’t"} on this computer yet. Nothing was copied.`
         : `Copied to ${body.dest}.`;
+    } catch (err) {
+      error = err instanceof Error ? err.message : String(err);
+    }
+  }
+
+  async function choose(size: string): Promise<void> {
+    stick = size;
+    try {
+      await plan();
     } catch (err) {
       error = err instanceof Error ? err.message : String(err);
     }
   }
 </script>
 
-<section class="page-head">
+<div class="head">
+  <h1>{bag ? `A bag with ${bag.recipe.models.length} ${bag.recipe.models.length === 1 ? "model" : "models"} and ${bag.recipe.packs.length} ${bag.recipe.packs.length === 1 ? "book" : "books and maps"}` : "Pack a bag"}</h1>
+  <div class="actions">
+    <div class="choices slim" role="group" aria-label="Size of the drive">
+      {#each ["16gb", "32gb", "64gb"] as size}
+        <button type="button" class:on={stick === size} aria-pressed={stick === size} onclick={() => void choose(size)}>{size.replace("gb", " GB")}</button>
+      {/each}
+    </div>
+  </div>
+</div>
+
+{#if error}<p class="banner bad" role="alert">{error}</p>{/if}
+
+{#if bag}
+  <CarryCase models={bag.recipe.models} packs={bag.recipe.packs} free={bag.recipe.totals.free_bytes} />
+{/if}
+
+<div class="columns section">
   <div>
-    <h1><Briefcase size={26} strokeWidth={1.75} aria-hidden="true" /> Bag</h1>
-    <p class="lede">A folder of the same small selection a stick would carry. The source files stay where they are.</p>
+    <h2>What a bag is for</h2>
+    <p class="lede">A bag is a small copy of the armory on a drive you can hand to someone or keep with your things. It needs a computer to plug into. To start a computer from the drive itself, build a <a href="/usb">stick</a>.</p>
   </div>
-</section>
-
-{#if error}<p class="error">{error}</p>{/if}
-
-<section class="panel">
-  <div class="row">
-    {#each ["16gb", "32gb", "64gb"] as size}
-      <button class="chip" class:on={stick === size} onclick={() => { stick = size; void plan(); }}>{size.replace("gb", " GB")}</button>
-    {/each}
+  <div>
+    <h2>Check it before you copy</h2>
+    <form class="row" onsubmit={preview}>
+      <label class="field grow">Where the bag will go
+        <input type="text" bind:value={dest} placeholder="A folder on another drive" />
+      </label>
+      <button class="btn primary" type="submit" disabled={!dest.trim()}>Check it</button>
+    </form>
+    {#if note}<p class="after" role="status">{note}</p>{/if}
+    <p class="hint after">To copy it, run <code>ia bag --stick {stick} --to {dest.trim() || "<folder>"}</code></p>
   </div>
-  {#if bag}
-    <p>{bag.target.label.replace(/(\d+)gb\b/, "$1 GB")}. {formatBytes(bag.recipe.totals.free_bytes)} left free.</p>
-    <h2>Models</h2>
-    <ul>
-      {#each bag.recipe.models as row}<li>{row.name} · {formatBytes(row.bytes)}</li>{/each}
-    </ul>
-    <h2>Packs</h2>
-    <ul>
-      {#each bag.recipe.packs as row}<li>{tiers[row.tier ?? ""] ?? row.tier} · {row.name} · {formatBytes(row.bytes)}</li>{/each}
-    </ul>
-  {/if}
-  <form onsubmit={preview}>
-    <label class="field">Folder to preview
-      <input type="text" bind:value={dest} placeholder="A folder outside this archive" />
-    </label>
-    <button class="btn primary" type="submit">Preview the copy</button>
-  </form>
-  {#if note}<p>{note}</p>{/if}
-</section>
+</div>
+
+<style>
+  .choices { min-width: min(100%, 300px); }
+  h2 + .lede, h2 + form { margin-top: 8px; }
+  .after { margin-top: 12px; }
+</style>

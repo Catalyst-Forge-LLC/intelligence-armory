@@ -1,10 +1,18 @@
 <script lang="ts">
   import { api } from "$lib/api";
   import CopyText from "$lib/CopyText.svelte";
-  import { formatBytes, licenseLimitFlags } from "$lib/format";
-  import { Inbox, Library, ListPlus } from "@lucide/svelte";
+  import type { Snippet } from "svelte";
+  import { formatBytes, formatShort, licenseLimitFlags, licenseName } from "$lib/format";
 
-  let { budgetBytes, modelBytes }: { budgetBytes: number; modelBytes: number } = $props();
+  let { budgetBytes, modelBytes, modelHeldBytes, saving, computer, drive, decisions }: {
+    budgetBytes: number;
+    modelBytes: number;
+    modelHeldBytes: number;
+    saving: boolean;
+    computer: Snippet;
+    drive: Snippet;
+    decisions: Snippet;
+  } = $props();
 
   interface PackItem {
     id: string;
@@ -86,6 +94,7 @@
   let customIds = $state<string[] | null>(null);
   let view = $state("all");
   let query = $state("");
+  let showAll = $state(false);
   let error = $state("");
   let status = $state("");
   let loading = $state(true);
@@ -163,6 +172,31 @@
     }
   }
 
+  /** Models and library together. Queue still waits for a separate confirm before anything downloads. */
+  async function queuePlan(): Promise<void> {
+    if (queuing) return;
+    queuing = true;
+    error = "";
+    status = "";
+    const parts: string[] = [];
+    try {
+      if (plan && plan.selected.length > 0) {
+        const body = customIds === null ? { tier, budget: String(budgetBytes) } : { ids: customIds, budget: String(budgetBytes) };
+        const packs = await api<QueueResult>("/api/packs/queue", { method: "POST", body: JSON.stringify(body) });
+        parts.push(`${packs.added} library ${packs.added === 1 ? "file" : "files"}`);
+      }
+      if (modelBytes > 0) {
+        const models = await api<{ added: number }>("/api/queue/add", { method: "POST", body: JSON.stringify({ from_plan: true }) });
+        parts.unshift(models.added === 1 ? "1 model or program" : `${models.added} models and programs`);
+      }
+      status = `Added ${parts.join(" and ")} to the queue. Nothing downloads until you start it there.`;
+    } catch (err) {
+      error = err instanceof Error ? err.message : String(err);
+    } finally {
+      queuing = false;
+    }
+  }
+
   function queueMessage(result: QueueResult): string {
     const leftOut = result.deferred > 0
       ? ` ${result.deferred} ${result.deferred === 1 ? "pack was" : "packs were"} left out by the disk budget.`
@@ -207,20 +241,32 @@
     return items.filter((item) => ids.has(item.id) && item.license.review);
   });
 
-  let parts = $derived.by(() => {
-    if (!plan || plan.budget_bytes <= 0) return { width: 0, split: 0, over: false };
-    const over = plan.totals.combined_bytes > plan.budget_bytes;
-    if (over) return { width: 100, split: 0, over: true };
-    const models = (plan.model_selected_bytes / plan.budget_bytes) * 100;
-    const knowledge = (plan.totals.selected_bytes / plan.budget_bytes) * 100;
-    const width = models + knowledge;
-    return { width, split: width > 0 ? (models / width) * 100 : 0, over: false };
+  let packBytes = $derived(plan?.totals.selected_bytes ?? 0);
+  let packHeld = $derived.by(() => {
+    if (!plan) return 0;
+    const ids = new Set(plan.selected.map((row) => row.id));
+    return Math.min(packBytes, plan.on_disk.filter((row) => ids.has(row.id)).reduce((sum, row) => sum + row.bytes_on_disk, 0));
+  });
+  let used = $derived(modelBytes + packBytes);
+  let modelsHere = $derived(Math.min(modelBytes, modelHeldBytes));
+  let toGet = $derived(Math.max(0, used - modelsHere - packHeld));
+  let spare = $derived(budgetBytes - used);
+
+  /** The drive as a case: steel is here, yellow is still to download, bare foam is free. */
+  let cuts = $derived.by(() => {
+    const whole = Math.max(budgetBytes, used, 1);
+    return [
+      { name: "Models you have", bytes: modelsHere, here: true },
+      { name: "Library you have", bytes: packHeld, here: true },
+      { name: "Models to get", bytes: modelBytes - modelsHere, here: false },
+      { name: "Library to get", bytes: packBytes - packHeld, here: false },
+    ].filter((cut) => cut.bytes > whole * 0.0005).map((cut) => ({ ...cut, width: (cut.bytes / whole) * 100 }));
   });
 
-  let heading = $derived.by(() => {
-    if (customIds === null) return tierName[tier] ?? tier;
-    if (customIds.length === 0) return "No knowledge packs";
-    return "Custom selection";
+  let headline = $derived.by(() => {
+    if (!plan) return "Working out what fits";
+    if (used === 0) return "Choose what to pack";
+    return spare >= 0 ? `${formatShort(used)} fits, with ${formatShort(spare)} to spare` : `${formatShort(used)} is ${formatShort(-spare)} too much`;
   });
 
   let blockQueue = $derived.by(() => {
@@ -229,11 +275,6 @@
     if (plan.space.fits === false) return "Not enough free space on the drive";
     return "";
   });
-
-  function budgetRest(free: number): string {
-    if (free < 0) return `${formatBytes(Math.abs(free))} over the budget`;
-    return `${formatBytes(free)} left in the budget`;
-  }
 
   function diskLabel(status: string): string {
     if (status === "present") return "on disk";
@@ -246,159 +287,132 @@
   }
 </script>
 
-<section class="knowledge" aria-labelledby="knowledge-heading">
-  <div class="section-head">
-    <h2 id="knowledge-heading"><Library size={18} strokeWidth={1.75} aria-hidden="true" /> Knowledge</h2>
-    <p class="lede">The library, sized to the same disk as the models. Pick a rung, or choose books one by one.</p>
-    <p class="hint">Pocket, then Practical, then Deep, then Archive. Each rung includes the ones below it. A larger book replaces the smaller one it continues.</p>
+<div class="head">
+  <h1>{headline}</h1>
+  <div class="actions">
+    <button class="btn yellow" type="button" disabled={saving || queuing || refreshing || spare < 0 || used === 0 || plan?.space.fits === false} onclick={() => void queuePlan()}>
+      {queuing ? "Adding…" : toGet > 0 ? `Queue the missing ${formatShort(toGet)}` : "Add this plan to the queue"}
+    </button>
   </div>
+</div>
 
-  {#if error}<p class="banner bad" role="alert">{error}</p>{/if}
-  {#if status}<p class="notice" role="status">{status}</p>{/if}
+{#if error}<p class="banner bad" role="alert">{error}</p>{/if}
+{#if status}<p class="notice" role="status">{status} <a href="/queue">Open Queue</a></p>{/if}
 
-  {#if plan}
-    <div class="presets">
-      {#each tiers as level}
-        <button class="preset" type="button" class:on={customIds === null && tier === level.id} aria-pressed={customIds === null && tier === level.id} disabled={refreshing} title={level.title} onclick={() => pickTier(level.id)}>
-          {level.label}
-          <small>{formatBytes(plan.tier_totals[level.id] ?? 0)}</small>
-        </button>
-      {/each}
-      <button class="preset" type="button" class:on={customIds !== null && customIds.length === 0} aria-pressed={customIds !== null && customIds.length === 0} disabled={refreshing} onclick={() => (customIds = [])}>
-        None
-        <small>0 B</small>
-      </button>
+<section class="foam case drive" aria-label="Your drive">
+  {#each cuts as cut (cut.name)}
+    <div class="cut" class:here={cut.here} style:width="{cut.width}%" title="{cut.name}, {formatShort(cut.bytes)}">
+      <div class="face"><b>{cut.name}</b><span>{formatShort(cut.bytes)}</span></div>
     </div>
-
-    <div class="bar-wrap">
-      <div
-        class="bar combined"
-        class:over={parts.over}
-        role="meter"
-        aria-label="Models and knowledge against the disk budget"
-        aria-valuemin="0"
-        aria-valuemax={plan.budget_bytes}
-        aria-valuenow={Math.max(0, plan.totals.combined_bytes)}
-      >
-        {#if parts.over}
-          <span style="width: 100%"></span>
-        {:else}
-          <span class="part-combined" style="width: {parts.width}%; --split: {parts.split}%"></span>
-        {/if}
-      </div>
-      <div class="bar-meta legend">
-        <span><i class="swatch models"></i> Models {formatBytes(plan.model_selected_bytes)} · {plan.model_preset}</span>
-        <span><i class="swatch knowledge"></i> {heading} {formatBytes(plan.totals.selected_bytes)}</span>
-      </div>
-      <div class="bar-meta">
-        <span>{formatBytes(plan.totals.combined_bytes)} combined · budget {formatBytes(plan.budget_bytes)} · {budgetRest(plan.totals.free_bytes)}</span>
-        <span>
-          {#if plan.disk_free_bytes != null}
-            drive free {formatBytes(plan.disk_free_bytes)} · still needs {formatBytes(plan.space.need_bytes)}{plan.space.need_bytes > 0 ? ` plus ${formatBytes(plan.space.reserve_bytes)} reserve` : ""}
-          {:else}
-            drive free space could not be read
-          {/if}
-        </span>
-      </div>
-    </div>
-
-    {#if plan.space.fits === false}
-      <div class="banner bad" role="alert">
-        <strong>Not enough free space.</strong>
-        This selection still needs {formatBytes(plan.space.need_bytes)} plus a {formatBytes(plan.space.reserve_bytes)} reserve.
-        The drive has {formatBytes(plan.disk_free_bytes)} free. Nothing will be queued until there is room.
-      </div>
-    {/if}
-
-    {#if reviewKept.length}
-      <div class="banner warn">
-        <strong>License review.</strong>
-        {reviewKept.slice(0, 4).map((item) => `${item.name} (${item.license.id})`).join(", ")}{reviewKept.length > 4 ? `, and ${reviewKept.length - 4} more` : ""}.
-        IA records the license and does not grant it.
-      </div>
-    {/if}
-
-    <div class="controls">
-      <button class="btn primary" type="button" disabled={queuing || refreshing || blockQueue !== ""} title={blockQueue || "Add the selected packs to the queue"} onclick={() => void queueSelection()}>
-        <ListPlus size={16} strokeWidth={1.75} aria-hidden="true" />
-        {queuing ? "Queuing…" : "Queue knowledge"}
-      </button>
-      <a class="btn" href="/queue">Open queue</a>
-      <input type="search" aria-label="Filter knowledge packs" placeholder="Filter name, license, or publisher" bind:value={query} />
-      {#each views as mode}
-        <button class="chip" type="button" class:on={view === mode.id} aria-pressed={view === mode.id} onclick={() => (view = mode.id)}>{mode.label}</button>
-      {/each}
-    </div>
-    <p class="hint">Queue adds jobs. It does not download. Start them on the Queue page after you confirm. A pack that does not fit the budget stays listed and is not queued.</p>
-
-    <div class="table-wrap">
-      <table class="data plan knowledge">
-        <caption class="sr-only">Knowledge packs in the current selection</caption>
-        <colgroup>
-          <col class="c-mark" />
-          <col class="c-item" />
-          <col class="c-size" />
-          <col class="c-why" />
-        </colgroup>
-        <thead>
-          <tr>
-            <th scope="col">Plan</th>
-            <th scope="col">Pack</th>
-            <th scope="col">Size</th>
-            <th scope="col">Why</th>
-          </tr>
-        </thead>
-        <tbody>
-          {#each rows as row (row.item.id)}
-            <tr class:deferred={row.state === "deferred" || row.state === "replaced"}>
-              <td>
-                <label class="check pack-check">
-                  <input
-                    type="checkbox"
-                    checked={row.wanted}
-                    disabled={row.state === "replaced" || refreshing}
-                    aria-label={`${row.wanted ? "Remove" : "Include"} ${row.item.name}`}
-                    title={row.state === "replaced" ? row.reason : ""}
-                    onchange={() => toggle(row.item.id)}
-                  />
-                  {#if row.state === "selected"}<span class="badge good">Keep</span>
-                  {:else if row.state === "replaced"}<span class="badge">Replaced</span>
-                  {:else if row.state === "deferred"}<span class="badge">Cut</span>
-                  {:else}<span class="badge">Off</span>{/if}
-                </label>
-              </td>
-              <td>
-                <div>{row.item.name}</div>
-                <CopyText text={row.item.id} label="Copy pack id" />
-                <div class="flags">
-                  <span class="flag" class:warn={row.item.license.review || licenseLimitFlags(row.item.license.id).length > 0}>{row.item.license.id}</span>
-                  {#each licenseLimitFlags(row.item.license.id) as limit}
-                    <span class="flag warn">{limit}</span>
-                  {/each}
-                  {#if row.item.license.review}<span class="flag warn">review</span>{/if}
-                  {#if row.item.bytes_estimated}<span class="flag">estimate</span>{/if}
-                  {#if row.item.source.gated}<span class="flag warn">gated</span>{/if}
-                  {#if row.disk}
-                    <span class="flag" class:good={row.disk.status === "present"} class:warn={row.disk.status === "partial" || row.disk.status === "paused"} class:bad={row.disk.status === "failed"}>{diskLabel(row.disk.status)}</span>
-                  {/if}
-                </div>
-                <div class="meta">
-                  {row.item.tier} · {row.item.kind}
-                  {#if row.item.snapshot} · snapshot {row.item.snapshot}{/if}
-                  {#if row.item.provenance.publisher} · {row.item.provenance.publisher}{/if}
-                  {#if row.item.license.attribution} · {row.item.license.attribution}{/if}
-                </div>
-              </td>
-              <td class="num">{formatBytes(row.item.bytes)}</td>
-              <td class="notes">{row.item.notes ? `${row.reason} ${row.item.notes}` : row.reason}</td>
-            </tr>
-          {:else}
-            <tr><td colspan="4" class="empty">Nothing in this view.</td></tr>
-          {/each}
-        </tbody>
-      </table>
-    </div>
-  {:else if loading}
-    <p class="empty-panel">Loading knowledge packs…</p>
-  {/if}
+  {/each}
+  {#if spare > 0}<div class="free"><span><b>{formatShort(spare)}</b> uncut, still free</span></div>{/if}
 </section>
+<ul class="key">
+  {#each cuts as cut (cut.name)}<li><i class:here={cut.here}></i>{cut.name}, {formatShort(cut.bytes)}</li>{/each}
+  {#if plan?.disk_free_bytes != null}<li>This drive has {formatShort(plan.disk_free_bytes)} free right now</li>{/if}
+</ul>
+
+{#if plan?.space.fits === false}
+  <div class="banner bad" role="alert">
+    <strong>This drive is too full for that library.</strong>
+    It still needs {formatBytes(plan.space.need_bytes)}, plus {formatBytes(plan.space.reserve_bytes)} left free, and the drive has {formatBytes(plan.disk_free_bytes)}. Choose a smaller library or make room.
+  </div>
+{/if}
+
+<div class="columns">
+  <div class="asks">
+    {@render computer()}
+    <div>
+      <h2 class="ask">Size of the library</h2>
+      <div class="choices" role="group" aria-label="Size of the library">
+        <button type="button" class:on={customIds !== null && customIds.length === 0} aria-pressed={customIds !== null && customIds.length === 0} disabled={refreshing} onclick={() => (customIds = [])}><b>None</b><small>0 GB</small></button>
+        {#each tiers as level}
+          <button type="button" class:on={customIds === null && tier === level.id} aria-pressed={customIds === null && tier === level.id} disabled={refreshing} title={level.title} onclick={() => pickTier(level.id)}>
+            <b>{level.label}</b><small>{plan ? formatShort(plan.tier_totals[level.id] ?? 0) : "…"}</small>
+          </button>
+        {/each}
+      </div>
+      {#if customIds !== null && customIds.length > 0}<p class="hint after">You’ve chosen {customIds.length} books and maps one by one.</p>{/if}
+    </div>
+    {@render drive()}
+  </div>
+  <div class="wide">{@render decisions()}</div>
+</div>
+
+{#if plan}
+  <details class="more">
+    <summary>Choose books and maps one by one</summary>
+    <div class="inside">
+      {#if reviewKept.length}
+        <p class="lede">
+          <strong>Read these licenses yourself:</strong>
+          {reviewKept.slice(0, 4).map((item) => item.name).join(", ")}{reviewKept.length > 4 ? `, and ${reviewKept.length - 4} more` : ""}. The armory records a license but can’t grant one.
+        </p>
+      {/if}
+      <div class="chips">
+        <input type="search" aria-label="Filter books and maps" placeholder="Filter by name or publisher" bind:value={query} />
+        {#each views as mode}
+          <button class="chip" type="button" class:on={view === mode.id} aria-pressed={view === mode.id} onclick={() => (view = mode.id)}>{mode.label}</button>
+        {/each}
+        <button class="btn small" type="button" disabled={queuing || refreshing || blockQueue !== ""} title={blockQueue || "Add only the library to the queue"} onclick={() => void queueSelection()}>{queuing ? "Adding…" : "Queue only the library"}</button>
+      </div>
+      <div class="table-wrap">
+        <table class="data">
+          <caption class="sr-only">Books and maps in the current selection</caption>
+          <thead><tr><th scope="col" style="width: 46%">Book or map</th><th scope="col" style="width: 14%">Size</th><th scope="col">About it</th></tr></thead>
+          <tbody>
+            {#each showAll ? rows : rows.slice(0, 14) as row (row.item.id)}
+              <tr class:out={!row.wanted}>
+                <td>
+                  <label class="check">
+                    <input type="checkbox" checked={row.wanted} disabled={row.state === "replaced" || refreshing} title={row.state === "replaced" ? row.reason : ""} onchange={() => toggle(row.item.id)} />
+                    <span class="name">{row.item.name}</span>
+                  </label>
+                  <CopyText text={row.item.id} label="Copy pack id" />
+                  {#if row.disk}<span class="tag" class:good={row.disk.status === "present"} class:bad={row.disk.status === "failed"}>{diskLabel(row.disk.status)}</span>{/if}
+                  {#if row.state === "deferred"}<span class="tag warn">doesn’t fit</span>{/if}
+                  {#if row.item.source.gated}<span class="tag warn">needs a sign-in</span>{/if}
+                </td>
+                <td class="num">{formatBytes(row.item.bytes)}{#if row.item.bytes_estimated}<div class="meta">estimate</div>{/if}</td>
+                <td>
+                  {licenseName(row.item.license)}
+                  {#each licenseLimitFlags(row.item.license.id) as limit}<span class="tag">{limit}</span>{/each}
+                  <div class="meta">
+                    {tierName[row.item.tier] ?? row.item.tier}{#if row.item.provenance.publisher}, from {row.item.provenance.publisher}{/if}{#if row.item.snapshot}, copy from {row.item.snapshot}{/if}
+                  </div>
+                  {#if row.reason || row.item.notes}<div class="meta">{[row.reason, row.item.notes].filter(Boolean).join(". ")}</div>{/if}
+                </td>
+              </tr>
+            {:else}
+              <tr><td colspan="3" class="empty-note">Nothing in this view.</td></tr>
+            {/each}
+          </tbody>
+        </table>
+      </div>
+      {#if rows.length > 14}<div class="pager"><button class="btn small" type="button" onclick={() => (showAll = !showAll)}>{showAll ? "Show fewer" : `Show all ${rows.length}`}</button></div>{/if}
+    </div>
+  </details>
+{:else if loading}
+  <p class="empty-note">Loading the library…</p>
+{/if}
+
+<style>
+  .drive { display: flex; height: 262px; overflow: hidden; }
+  .cut { flex: none; min-width: 30px; padding: 5px; transition: width 0.35s; }
+  .face { height: 100%; overflow: hidden; border-radius: 9px; background: var(--yellow); box-shadow: var(--well); color: var(--ink); line-height: 1.15; container-type: inline-size; }
+  .face b { display: block; padding: 14px 14px 0; font-size: 19px; font-weight: 650; font-stretch: 76%; }
+  .face span { display: block; padding: 4px 14px 0; font-stretch: 78%; }
+  .cut.here { padding: 9px; }
+  .cut.here .face { border-radius: 6px; background: var(--steel); box-shadow: 0 0 0 4px #0a0d10, var(--steel-edge); }
+  @container (max-width: 76px) { .face b, .face span { display: none; } }
+  .free { flex: 1 1 0; min-width: 0; display: flex; align-items: center; justify-content: center; overflow: hidden; text-align: center; color: var(--on-foam-soft); }
+  .free b { display: block; color: var(--on-foam); font-size: 34px; line-height: 1.1; font-weight: 600; font-stretch: 88%; }
+  .key { display: flex; flex-wrap: wrap; gap: 6px 26px; margin: 20px 0 28px; padding: 0; list-style: none; color: var(--soft); }
+  .key li { display: flex; align-items: center; gap: 8px; }
+  .key i { width: 18px; height: 14px; border-radius: 3px; background: var(--yellow); box-shadow: 0 0 0 1px #8a6a08; }
+  .key i.here { background: linear-gradient(160deg, #f3f7f9, #92a1ac); box-shadow: 0 0 0 1px #465a6b; }
+  .asks { display: flex; flex-direction: column; gap: 24px; }
+  .ask { margin-bottom: 10px; font-size: 19px; font-stretch: 100%; }
+  .after { margin-top: 8px; }
+  @media (max-width: 700px) { .drive { height: 170px; } }
+</style>

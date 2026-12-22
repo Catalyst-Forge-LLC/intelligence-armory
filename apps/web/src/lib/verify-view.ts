@@ -45,15 +45,15 @@ export function verdictOf(report: Report): VerifyVerdict {
 export function verdictLabel(verdict: VerifyVerdict): string {
   switch (verdict) {
     case "not_baselined":
-      return "Not baselined";
+      return "Not recorded yet";
     case "clean":
-      return "Clean";
+      return "All good";
     case "changed":
-      return "Changed";
+      return "Some files changed";
     case "missing":
-      return "Missing";
+      return "Some files are missing";
     case "untracked":
-      return "Untracked files";
+      return "Some files aren’t recorded";
   }
 }
 
@@ -84,26 +84,24 @@ export function bannerExplanation(report: Report): string {
   switch (verdictOf(report)) {
     case "not_baselined":
       return onDisk
-        ? `No checksums are recorded yet, so this is not a verified baseline. Record a baseline to hash ${countLabel(onDisk, "file")} under weights/, runtimes/, and knowledge/.`
-        : "No checksums are recorded yet. Record a baseline after files are archived under weights/, runtimes/, or knowledge/.";
+        ? `Record ${countLabel(onDisk, "file")} now, and later checks can tell you if any were damaged.`
+        : "There’s nothing to record until files are packed.";
     case "clean":
       return `All ${countLabel(report.passed, "recorded file")} match.`;
     case "changed": {
       const also = [
-        report.missing.length ? countLabel(report.missing.length, "recorded file") + (report.missing.length === 1 ? " is missing" : " are missing") : "",
-        report.extra.length
-          ? `${countLabel(report.extra.length, "file")} on disk ${report.extra.length === 1 ? "has" : "have"} no checksum`
-          : "",
+        report.missing.length ? `${countLabel(report.missing.length, "file")} ${report.missing.length === 1 ? "is" : "are"} missing` : "",
+        report.extra.length ? `${countLabel(report.extra.length, "file")} ${report.extra.length === 1 ? "isn’t" : "aren’t"} recorded` : "",
       ].filter(Boolean);
       const tail = also.length ? ` Also, ${also.join(", and ")}.` : "";
-      return `${countLabel(report.changed.length, "recorded file")} changed. The copies on disk were kept.${tail} Review the rows below. Record a new baseline only if this change is intentional.`;
+      return `${countLabel(report.changed.length, "file")} no longer ${report.changed.length === 1 ? "matches" : "match"} what you recorded.${tail} Nothing was deleted. Replace them, or record again if you changed them on purpose.`;
     }
     case "missing": {
-      const untracked = report.extra.length ? ` ${countLabel(report.extra.length, "other file")} ${report.extra.length === 1 ? "has" : "have"} no checksum.` : "";
-      return `${countLabel(report.missing.length, "recorded file")} ${report.missing.length === 1 ? "is" : "are"} missing from disk. Verification does not delete anything.${untracked} Restore the files, or record a new baseline if they should stay gone.`;
+      const untracked = report.extra.length ? ` ${countLabel(report.extra.length, "other file")} ${report.extra.length === 1 ? "isn’t" : "aren’t"} recorded.` : "";
+      return `${countLabel(report.missing.length, "recorded file")} ${report.missing.length === 1 ? "is" : "are"} gone from the drive.${untracked} Get them back, or record again if you removed them on purpose.`;
     }
     case "untracked":
-      return `Every recorded file matches, and ${countLabel(report.extra.length, "file")} on disk ${report.extra.length === 1 ? "has" : "have"} no checksum. Record a baseline to include them, or leave them untracked.`;
+      return `Every recorded file matches. ${countLabel(report.extra.length, "newer file")} ${report.extra.length === 1 ? "isn’t" : "aren’t"} recorded yet.`;
   }
 }
 

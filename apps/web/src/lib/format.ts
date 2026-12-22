@@ -44,3 +44,26 @@ export function shortenMiddle(value: string, head = 8, tail = 6): string {
   if (value.length <= head + tail + 1) return value;
   return `${value.slice(0, head)}…${value.slice(-tail)}`;
 }
+
+/** One decimal, for labels: "65.2 GB". Tables keep `formatBytes`. */
+export function formatShort(n: number | null | undefined): string {
+  if (n == null || Number.isNaN(n)) return "Size unknown";
+  const v = Math.abs(n);
+  if (v >= 1e12) return `${(n / 1e12).toFixed(2)} TB`;
+  if (v >= 1e9) return `${(n / 1e9).toFixed(1)} GB`;
+  if (v >= 1e6) return `${Math.round(n / 1e6)} MB`;
+  if (v >= 1e3) return `${Math.round(n / 1e3)} KB`;
+  return `${Math.round(n)} B`;
+}
+
+/** SPDX-style ids as people write them: "Apache 2.0", "CC BY-SA 4.0". */
+export function licenseName(license: { id: string; review: boolean }): string {
+  const id = license.id.toLowerCase();
+  if (id === "unknown" || id === "other") return license.review ? "Needs your review" : "Not recorded";
+  if (id === "public-domain") return "Public domain";
+  if (id.startsWith("cc-")) return id.replace(/^cc-(.+)-([\d.]+)$/, (_, kind: string, version: string) => `CC ${kind.toUpperCase()} ${version}`);
+  if (id === "gemma") return "Gemma terms";
+  if (id === "apache-2.0") return "Apache 2.0";
+  if (id === "mit") return "MIT";
+  return license.id;
+}
