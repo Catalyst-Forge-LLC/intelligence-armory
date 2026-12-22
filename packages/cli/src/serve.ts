@@ -140,7 +140,7 @@ function sameOrigin(req: IncomingMessage): boolean {
 
 /** One JSON object per line, so the page can show the answer as it is written. */
 async function sendAnswer(req: IncomingMessage, res: ServerResponse, root: string): Promise<void> {
-  let body: { question?: unknown; model?: unknown; history?: unknown; books?: unknown; think?: unknown; files?: unknown };
+  let body: { question?: unknown; model?: unknown; history?: unknown; earlier?: unknown; books?: unknown; think?: unknown; files?: unknown };
   try {
     body = (await readBody(req)) as typeof body;
   } catch {
@@ -172,6 +172,7 @@ async function sendAnswer(req: IncomingMessage, res: ServerResponse, root: strin
       question: body.question,
       model: typeof body.model === "string" && body.model ? body.model : undefined,
       history,
+      earlier: (Array.isArray(body.earlier) ? body.earlier : []).filter((row): row is string => typeof row === "string").slice(-4).map((row) => row.slice(0, 2000)),
       books: body.books !== false,
       think: body.think === true,
       files,

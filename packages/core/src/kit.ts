@@ -40,8 +40,8 @@ const NEED_PACKS: Record<NeedId, Need> = {
     full: ["zim:ready_gov", "zim:zimgit_water", "zim:appropedia", "zim:lowtech_solar", "zim:energypedia", "zim:ifixit_en_all", "pmtiles:protomaps-world-z10", "dataset:osmnames-planet"],
   },
   care: {
-    small: ["zim:medlineplus", "zim:mdwiki_en_all_maxi", "zim:wikipedia_en_medicine_nopic"],
-    full: ["zim:medlineplus", "zim:mdwiki_en_all_maxi", "zim:wikipedia_en_medicine_nopic"],
+    small: ["zim:medlineplus", "zim:mdwiki_en_all_maxi", "zim:wikipedia_en_medicine_nopic", "zim:wikivet", "zim:stackexchange_pets"],
+    full: ["zim:medlineplus", "zim:mdwiki_en_all_maxi", "zim:wikipedia_en_medicine_nopic", "zim:wikivet", "zim:stackexchange_pets"],
   },
   work: {
     small: ["zim:devdocs_en", "zim:mdn", "zim:python_docs"],

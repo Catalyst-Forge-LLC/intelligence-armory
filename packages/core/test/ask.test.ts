@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { after, before, describe, it } from "node:test";
 import { ask, askMessages, bestPassage, citedNumbers, enoughOverlap, isFollowUp, isMedical, keywords, stem, strayNumbers, thinkSplitter, titleMatches, type AskEvent, type AskTurn } from "../src/ask.js";
+import { animalIn, animalPatient, givesAmount } from "../src/ask-animals.js";
 import { asksIfEdible, parseFiles, readFiles, splitText, type AskFile } from "../src/ask-files.js";
 import { initArmory } from "../src/armory.js";
 
@@ -56,6 +57,26 @@ describe("ask helpers", () => {
   });
 });
 
+describe("animals", () => {
+  it("knows when the patient is an animal", () => {
+    for (const [q, kind] of [["how much ibuprofen can I give my dog", "dog"], ["my cat is limping", "cat"], ["my cat ate the dog's tablets", "cat"], ["my dog was bitten by a snake", "dog"], ["my dog ate chicken bones", "dog"],
+      ["can dogs eat grapes", "dog"], ["my dog bit my cat", "dog"], ["treat a wound on a horse", "horse"], ["my pet is sick", "pet"], ["the puppy swallowed a pill", "dog"], ["dog's paw is bleeding", "dog"], ["sick chicken with a cough", "bird"]] as const) assert.equal(animalIn(q), kind, q);
+  });
+  it("knows when it is a person", () => {
+    for (const q of ["I was bitten by a dog", "how do I treat a dog bite", "my dog bit my son", "cat scratch infection", "allergic to cats", "I fell off a horse", "I ate raw chicken", "chickenpox rash", "charley horse pain", "can I eat a hot dog when pregnant", "my calf hurts"]) assert.equal(animalIn(q), null, q);
+  });
+  it("remembers the animal until a person comes up", () => {
+    assert.equal(animalPatient("how much ibuprofen can I give him?", ["my dog is limping"]), "dog");
+    assert.equal(animalPatient("and paracetamol?", ["my dog is limping", "how much ibuprofen can I give him?"]), "dog");
+    assert.equal(animalPatient("how much ibuprofen can I take?", ["my dog is limping"]), null);
+    assert.equal(animalPatient("what dose for my son?", ["my dog is limping"]), null);
+  });
+  it("spots an amount of medicine", () => {
+    for (const text of ["Give 400 mg [1].", "half a tablet", "one tablet twice a day", "10-20mg per kg", "a teaspoon", "two baby aspirin tablets"]) assert.equal(givesAmount(text), true, text);
+    for (const text of ["Never give ibuprofen. Call a vet [1].", "Ask a vet for a dose [1].", "Cool the dog for 10 minutes [1]."]) assert.equal(givesAmount(text), false, text);
+  });
+});
+
 describe("ask", () => {
   let root = "";
   let server: Server;
@@ -65,13 +86,16 @@ describe("ask", () => {
   let picky = false;
   const bodies: Array<Record<string, unknown>> = [];
   const PAGES: Record<string, { book: string; body: string }> = {
+    Naproxen: { book: "medlineplus.gov_en_all_2025-01", body: "Adults may take 400 mg of naproxen every twelve hours. Keep it away from your dog." },
+    "Aspirin poisoning in dogs": { book: "wikivet.net_en_all_maxi_2026-07a", body: "Aspirin can cause stomach ulcers in a dog. Studies used 25 mg for each kilogram. A vet should see the dog at once." },
+    Lameness: { book: "wikivet.net_en_all_maxi_2026-07a", body: "Lameness in cattle is common in wet housing and needs a trim of the hoof." },
     Burns: { book: "medlineplus.gov_en_all_2025-01", body: "Cool the burn under running water for at least ten minutes. Cover it with a clean dressing." },
     "Storing water": { book: "zimgit-water_en_2024-08", body: "Store four litres of drinking water per person per day in clean containers." },
   };
   before(async () => {
     root = await mkdtemp(path.join(tmpdir(), "ia-ask-"));
     await initArmory(root);
-    for (const [dir, file] of [["medlineplus", "medlineplus.gov_en_all_2025-01.zim"], ["zimgit_water", "zimgit-water_en_2024-08.zim"]] as const) {
+    for (const [dir, file] of [["medlineplus", "medlineplus.gov_en_all_2025-01.zim"], ["zimgit_water", "zimgit-water_en_2024-08.zim"], ["wikivet", "wikivet.net_en_all_maxi_2026-07a.zim"]] as const) {
       await mkdir(path.join(root, "knowledge", "zim", dir), { recursive: true });
       await writeFile(path.join(root, "knowledge", "zim", dir, file), "zim");
     }
@@ -114,7 +138,7 @@ describe("ask", () => {
     await rm(root, { recursive: true, force: true });
   });
 
-  async function run(question: string, answer: string, history: AskTurn[] = [], more: { books?: boolean; think?: boolean; files?: AskFile[] } = {}, target: { sees?: boolean; ollama?: { thinks: boolean } } = {}) {
+  async function run(question: string, answer: string, history: AskTurn[] = [], more: { earlier?: string[]; books?: boolean; think?: boolean; files?: AskFile[] } = {}, target: { sees?: boolean; ollama?: { thinks: boolean } } = {}) {
     reply = answer;
     const events: AskEvent[] = [];
     await ask(root, { question, history, ...more }, (event) => events.push(event), { library: async () => base, model: async () => ({ base, model: "m", name: "M", ...target }) });
@@ -132,6 +156,26 @@ describe("ask", () => {
   it("marks an answer the books do not cover", async () => {
     const out = await run("Who won the chess championship?", "Someone.");
     assert.deepEqual([out.done.grounded, out.done.answered], [false, true]);
+  });
+  it("never answers about an animal from a book for people", async () => {
+    const person = await run("naproxen dose", "Take 400 mg [1].");
+    assert.deepEqual([person.titles, person.text, person.asked.animal], [["Naproxen"], "Take 400 mg [1].", false]);
+    for (const q of ["naproxen dose for my dog", "how much naproxen can I give my dog"]) {
+      const pet = await run(q, "Give 400 mg [1].");
+      assert.deepEqual([pet.titles, pet.text, pet.done.answered, pet.asked.animal, pet.asked.medical], [[], "", false, true, true], q);
+    }
+    const him = await run("how much naproxen can I give him?", "Give 400 mg [1].", [], { earlier: ["my dog is limping"], books: false });
+    assert.deepEqual([him.titles, him.text], [[], ""]);
+  });
+  it("never shows an amount of medicine for an animal, even one that is on the page", async () => {
+    const dose = await run("aspirin for my dog", "Give 25 mg per kilogram [1].");
+    assert.deepEqual([dose.titles, dose.text, dose.done.withheld], [["Aspirin poisoning in dogs"], "", true]);
+    assert.equal((await run("aspirin for my dog", "Aspirin can cause ulcers, so see a vet [1].")).text, "Aspirin can cause ulcers, so see a vet [1].");
+    const label: AskFile[] = [{ name: "label.txt", kind: "text", text: "Rex, dog. Carprofen: one tablet, 50 mg, twice daily." }];
+    assert.equal((await run("What dose is on my dog's label?", "One tablet of 50 mg [1].", [], { files: label })).text, "One tablet of 50 mg [1].");
+  });
+  it("does not use a page about a different animal", async () => {
+    assert.deepEqual((await run("lameness in my dog", "Trim the hoof [1].")).titles, []);
   });
   it("does not guess about health", async () => {
     const out = await run("how much ibuprofen can I take", "Take 9 grams.");

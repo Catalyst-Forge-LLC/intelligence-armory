@@ -218,12 +218,12 @@ Tiers include the ones below them. A later pack can set `supersedes` to the id i
 
 | Tier | Name | What it adds | Bundled total, 2026-12-14 |
 | --- | --- | --- | --- |
-| K0 | Pocket | Go-bag: Wikipedia intros, Wikivoyage, ready.gov, MedlinePlus, mdwiki, Wikipedia Medicine, iFixit, Appropedia, energypedia, a small water pack, Low-tech Magazine's solar site, DevDocs, MDN, Python, SQLite, Rust, and PostgreSQL docs, Zeal 0.9.2 source, man pages, Arch Wiki, OWASP, OpenWrt, tldr-pages, a zoom 0–8 world map, OSMNames top 100k | 36.20 GB |
+| K0 | Pocket | Go-bag: Wikipedia intros, Wikivoyage, ready.gov, MedlinePlus, mdwiki, Wikipedia Medicine, WikiVet, Pets Stack Exchange, iFixit, Appropedia, energypedia, a small water pack, Low-tech Magazine's solar site, DevDocs, MDN, Python, SQLite, Rust, and PostgreSQL docs, Zeal 0.9.2 source, man pages, Arch Wiki, OWASP, OpenWrt, tldr-pages, a zoom 0–8 world map, OSMNames top 100k | 36.34 GB |
 | K1 | Practical | Wikipedia text, sister projects, LibreTexts, Stack Exchange, Gutenberg PR+PS+Q, FineWeb-Edu 10BT, Wikipedia parquet, OpenWebMath, instruction sets, language and OS git mirrors, Go 1.27.5 source, a zoom 0–10 world map, OSMNames streets and house numbers. Regions you choose are added on top, not in this total | 453.70 GB |
 | K2 | Deep | Wikipedia with images, full Gutenberg ZIM, Survivor Library, Protomaps planet, FineWeb-Edu 100BT, Cosmopedia v2, The Stack v2 dedup | 1.62 TB |
 | K3 | Archive | FineWeb-Edu 350BT, Gutenberg rsync, Comma v0.1, peS2o, OSM planet, TED | 4.41 TB |
 
-K0 is the go-bag. 36.20 GB leaves room on a 64 GB stick for llama.cpp and one small model. Medical packs record the snapshot date. They are reference text. Map packs are ODbL and credit OpenStreetMap contributors.
+K0 is the go-bag. 36.34 GB leaves room on a 64 GB stick for llama.cpp and one small model. Medical and vet packs record the snapshot date. They are reference text. Map packs are ODbL and credit OpenStreetMap contributors.
 
 `ia licenses` reports the armory, a planned tier, or the USB recipe by license, with attribution and redistribution limits (non-commercial, no-derivatives, share-alike, model use restrictions). `--write` saves `NOTICE` and `ATTRIBUTION` in the armory. `ia usb build` writes the same files into the image. iFixit is CC BY-NC-SA 3.0.
 

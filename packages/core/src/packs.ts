@@ -142,6 +142,16 @@ export function mergePacks(base: PacksFile, local: LocalPacks): PacksFile {
   return { ...base, items };
 }
 
+const DATED = /^\d{4}-\d{2}-\d{2}$/;
+
+/** An armory made by an older app still sees books added since. Entries it already has are left alone. */
+export function withNewBooks(base: PacksFile, bundled: PacksFile): PacksFile {
+  if (!DATED.test(base.version) || !DATED.test(bundled.version) || base.version >= bundled.version) return base;
+  const have = new Set(base.items.map((item) => item.id));
+  const added = bundled.items.filter((item) => !have.has(item.id) && (!item.supersedes || have.has(item.supersedes)));
+  return added.length > 0 ? { ...base, items: [...base.items, ...added] } : base;
+}
+
 export async function openPacks(root: string): Promise<{ packs: PacksFile; source: "armory" | "bundled" }> {
   let source: "armory" | "bundled" = "armory";
   let base: PacksFile;
@@ -152,6 +162,7 @@ export async function openPacks(root: string): Promise<{ packs: PacksFile; sourc
     base = await loadBundledPacks();
     source = "bundled";
   }
+  if (source === "armory") base = withNewBooks(base, await loadBundledPacks());
   return { packs: mergePacks(base, await readLocalPacks(root)), source };
 }
 

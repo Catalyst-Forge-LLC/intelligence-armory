@@ -54,11 +54,17 @@ These work differently, because a confident wrong answer can hurt someone. The p
 
 Medical books are reference. They don’t replace a doctor, and if someone may be in danger, call emergency services if you can reach them.
 
+## Questions about pets and farm animals
+
+A medicine that helps a person can kill a dog or a cat. When you ask about a sick animal, the app leaves out the medical books written for people and uses only pages that mention the kind of animal you asked about.
+
+It never gives an amount of medicine for an animal, even if a page has one. The exception is your own paperwork: attach a label or a letter from your vet and it can read the dose back to you. Everything else is for understanding what might be wrong while you find a vet.
+
 ## Better answers
 
 - Use the plain name of the thing: “burn”, “solar still”, “frozen pipe”.
 - Ask one thing at a time.
-- Pack books on the subject. **Someone needs care** adds the medical ones, and **You have to keep working** adds programming.
+- Pack books on the subject. **Someone needs care** adds the medical ones and the vet books, and **You have to keep working** adds programming.
 - If you have more than one model, pick one under **Answer with**. Models from an Ollama already running on this computer are listed too.
 
 ## How it works

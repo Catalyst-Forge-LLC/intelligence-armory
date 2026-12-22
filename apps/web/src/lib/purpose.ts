@@ -28,6 +28,8 @@ const PACK: Array<[RegExp, string]> = [
   [/wikipedia_en_all_nopic/, "Every English Wikipedia article, without the pictures."],
   [/wikipedia_en_all_maxi/, "Every English Wikipedia article, with pictures."],
   [/wikipedia_en_medicine|medline|mdwiki/, "Medical reference to look things up in. It does not replace a doctor."],
+  [/wikivet/, "Veterinary reference for pets and farm animals. It does not replace a vet."],
+  [/stackexchange_pets/, "Everyday questions about pets, answered by other owners."],
   [/wikivoyage/, "Travel guides for places all over the world."],
   [/ready_gov/, "What to do before, during and after an emergency."],
   [/ifixit/, "Step-by-step repair guides."],

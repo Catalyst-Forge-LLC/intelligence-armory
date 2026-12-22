@@ -1,6 +1,6 @@
 {
   "schema": "ia.packs/1",
-  "version": "2026-12-14",
+  "version": "2026-12-22",
   "title": "Knowledge packs. Kiwix names are the newest snapshot in each directory on 2026-12-14. Tiers include the ones below them; supersedes drops the pack a newer one replaces.",
   "items": [
     {
@@ -212,6 +212,76 @@
       ],
       "checked": "2026-12-14",
       "notes": "Reference text. The snapshot date is the date of the file, and it is not current clinical guidance. Text-only medicine subset, separate from the full Wikipedia packs."
+    },
+    {
+      "id": "zim:wikivet",
+      "kind": "zim",
+      "name": "WikiVet, veterinary reference",
+      "tier": "K0",
+      "use": [
+        "reference"
+      ],
+      "source": {
+        "type": "http",
+        "url": "https://download.kiwix.org/zim/other/wikivet.net_en_all_maxi_2026-07a.zim",
+        "directory": "https://download.kiwix.org/zim/other/",
+        "match": "wikivet.net_en_all_maxi_",
+        "sha256_url": "https://download.kiwix.org/zim/other/wikivet.net_en_all_maxi_2026-07a.zim.sha256"
+      },
+      "bytes": 56623104,
+      "bytes_estimated": true,
+      "snapshot": "2026-07a",
+      "supersedes": null,
+      "license": {
+        "id": "cc-by-nc-nd-3.0",
+        "review": true,
+        "attribution": "WikiVet contributors"
+      },
+      "provenance": {
+        "publisher": "Kiwix",
+        "source_url": "https://download.kiwix.org/zim/other/",
+        "resolution": "directory"
+      },
+      "serves": [
+        "kiwix-serve"
+      ],
+      "checked": "2026-12-22",
+      "notes": "Written for vets and vet students. Reference text, and it does not replace a vet. The site states CC BY-NC-ND 3.0 except where noted: share it unchanged and not for commercial use. Size is the rounded directory index."
+    },
+    {
+      "id": "zim:stackexchange_pets",
+      "kind": "zim",
+      "name": "Pets Stack Exchange",
+      "tier": "K0",
+      "use": [
+        "reference"
+      ],
+      "source": {
+        "type": "http",
+        "url": "https://download.kiwix.org/zim/stack_exchange/pets.stackexchange.com_en_all_2026-10.zim",
+        "directory": "https://download.kiwix.org/zim/stack_exchange/",
+        "match": "pets.stackexchange.com_en_all_",
+        "sha256_url": "https://download.kiwix.org/zim/stack_exchange/pets.stackexchange.com_en_all_2026-10.zim.sha256"
+      },
+      "bytes": 87031808,
+      "bytes_estimated": true,
+      "snapshot": "2026-10",
+      "supersedes": null,
+      "license": {
+        "id": "cc-by-sa-4.0",
+        "review": false,
+        "attribution": "Stack Exchange contributors"
+      },
+      "provenance": {
+        "publisher": "Kiwix",
+        "source_url": "https://download.kiwix.org/zim/stack_exchange/",
+        "resolution": "directory"
+      },
+      "serves": [
+        "kiwix-serve"
+      ],
+      "checked": "2026-12-22",
+      "notes": "Questions and answers from pet owners, not vets. CC BY-SA. Keep attribution. Size is the rounded directory index."
     },
     {
       "id": "zim:ifixit_en_all",
@@ -3664,12 +3734,6 @@
             "sha256_url": "https://download.kiwix.org/zim/stack_exchange/patents.stackexchange.com_en_all_2026-10.zim.sha256"
           },
           {
-            "name": "pets.stackexchange.com_en_all_2026-10.zim",
-            "url": "https://download.kiwix.org/zim/stack_exchange/pets.stackexchange.com_en_all_2026-10.zim",
-            "bytes": 87031808,
-            "sha256_url": "https://download.kiwix.org/zim/stack_exchange/pets.stackexchange.com_en_all_2026-10.zim.sha256"
-          },
-          {
             "name": "philosophy.stackexchange.com_en_all_2026-10.zim",
             "url": "https://download.kiwix.org/zim/stack_exchange/philosophy.stackexchange.com_en_all_2026-10.zim",
             "bytes": 219152384,
@@ -4013,7 +4077,7 @@
           }
         ]
       },
-      "bytes": 52700171470,
+      "bytes": 52613139662,
       "bytes_estimated": true,
       "snapshot": "2026-10",
       "supersedes": null,
@@ -4031,7 +4095,7 @@
         "kiwix-serve"
       ],
       "checked": "2026-12-14",
-      "notes": "172 sites after Stack Overflow and the eight other named packs. CC BY-SA. Sizes are the rounded directory index."
+      "notes": "171 sites after Stack Overflow and the nine other named packs. CC BY-SA. Sizes are the rounded directory index."
     },
     {
       "id": "zim:gutenberg_en_lcc_pr_ps_q",

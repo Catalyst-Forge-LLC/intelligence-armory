@@ -22,7 +22,7 @@
   interface Done { grounded: boolean; answered: boolean; cited: number[]; model: string | null; withheld?: boolean; stray?: string[]; searched?: boolean }
   type Event =
     | { type: "status"; text: string }
-    | { type: "sources"; sources: Source[]; medical: boolean; library_error: string | null; partial?: string[]; caution?: Turn["caution"] }
+    | { type: "sources"; sources: Source[]; medical: boolean; animal?: boolean; library_error: string | null; partial?: string[]; caution?: Turn["caution"] }
     | { type: "token"; text: string }
     | { type: "thinking"; text: string }
     | ({ type: "done" } & Done)
@@ -34,6 +34,8 @@
     status: string;
     sources: Source[] | null;
     medical: boolean;
+    /** The one who is unwell is an animal. */
+    animal?: boolean;
     libraryError: string | null;
     files: Attachment[];
     /** Files too long to read whole. */
@@ -83,6 +85,7 @@
   const ideas = [
     { need: /zimgit_water|ready_gov|appropedia/, text: "How do I store drinking water?" },
     { need: /medline|mdwiki|medicine/, text: "How do I treat a minor burn?" },
+    { need: /wikivet/, text: "What are the signs of heatstroke in a dog?" },
     { need: /ifixit/, text: "How do I replace a phone battery?" },
     { need: /wikipedia_en_all/, text: "How does a solar still work?" },
     { need: /devdocs|python|stackoverflow/, text: "How do I read a file line by line in Python?" },
@@ -228,15 +231,15 @@
   }
 
   function blank(asked: string): Turn {
-    return { id: ++count, question: asked, answer: "", status: "", sources: null, medical: false, libraryError: null, files: [], partial: [], caution: null, done: null, error: "", stopped: false, thinking: "", thought: null, started: Date.now() };
+    return { id: ++count, question: asked, answer: "", status: "", sources: null, medical: false, animal: false, libraryError: null, files: [], partial: [], caution: null, done: null, error: "", stopped: false, thinking: "", thought: null, started: Date.now() };
   }
 
   /** Saved when a question is asked and again when it ends, so a closed window loses nothing but the last words. */
   async function save(id: string, rows: Turn[]): Promise<void> {
     if (!id || rows.length === 0) return;
     const seen = new Set<string>();
-    const kept = rows.map(({ question, answer, sources, medical, libraryError, files, partial, caution, done, error, stopped, thought }) => ({
-      question, answer, sources, medical, libraryError, partial, caution, done, error, stopped, thought,
+    const kept = rows.map(({ question, answer, sources, medical, animal, libraryError, files, partial, caution, done, error, stopped, thought }) => ({
+      question, answer, sources, medical, animal, libraryError, partial, caution, done, error, stopped, thought,
       files: files.map((file) => {
         if (seen.has(file.id)) return { id: file.id, name: file.name, kind: file.kind };
         seen.add(file.id);
@@ -265,6 +268,8 @@
     question = "";
     error = "";
     const history = turns.filter((turn) => turn.done?.answered).slice(-8).map((turn) => ({ question: turn.question, answer: turn.answer }));
+    // Asked but not answered still says who the question is about.
+    const earlier = turns.slice(-4).map((turn) => turn.question);
     turns.push(blank(asked));
     const turn = turns[turns.length - 1] as Turn;
     turn.files = [...files];
@@ -287,7 +292,7 @@
       const response = await fetch("/api/ask", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ question: asked, model: model || undefined, history, books: useBooks, think, files: turn.files.map(({ name, kind, text, data }) => ({ name, kind, text, data })) }),
+        body: JSON.stringify({ question: asked, model: model || undefined, history, earlier, books: useBooks, think, files: turn.files.map(({ name, kind, text, data }) => ({ name, kind, text, data })) }),
         signal: mine.signal,
       });
       if (!response.ok) throw new Error(((await response.json()) as { error?: string }).error ?? "The app didn’t answer. Try again.");
@@ -296,6 +301,7 @@
         else if (event.type === "sources") {
           turn.sources = event.sources;
           turn.medical = event.medical;
+          turn.animal = event.animal ?? false;
           turn.libraryError = event.library_error;
           turn.partial = event.partial ?? [];
           turn.caution = event.caution ?? null;
@@ -531,13 +537,15 @@
   <section class="turn" id="turn-{turn.id}" aria-label={turn.question}>
     <h2>{turn.question}</h2>
     {#if turn.files.length > 0}<div class="with"><FileChips files={turn.files} /></div>{/if}
-    {#if turn.medical}
+    {#if turn.medical && turn.animal}
+      <p class="banner">Don’t give a medicine made for people unless a vet has told you to. Some of them kill pets, even in small amounts. Call a vet if you can reach one. These books help while you can’t.</p>
+    {:else if turn.medical}
       <p class="banner">If someone may be in danger, call emergency services if you can reach them. These books help while you can’t, and don’t replace a doctor.</p>
     {/if}
     {#if turn.caution === "eating"}
       <p class="banner">A photo can’t show that something is safe to eat. Deadly plants and mushrooms can look just like good ones, so don’t eat it on the strength of this answer.</p>
     {:else if turn.caution === "health"}
-      <p class="notice">Your picture wasn’t used. A photo isn’t enough to judge someone’s health, so this comes from the written pages only.</p>
+      <p class="notice">Your picture wasn’t used. A photo isn’t enough to judge {turn.animal ? "an animal’s" : "someone’s"} health, so this comes from the written pages only.</p>
     {/if}
     {#if turn.partial.length > 0}<p class="notice">{turn.partial.join(" and ")} {turn.partial.length === 1 ? "is" : "are"} too long to read whole, so only the parts closest to your question were used. Ask about something specific to reach the rest.</p>{/if}
     <div class="columns body" class:medical={turn.medical}>
@@ -559,12 +567,15 @@
         {:else if !turn.done}
           {#if !turn.answer}<p class="working" role="status"><span aria-hidden="true"></span>{turn.status}{elapsed(turn)}</p>{:else}<p class="working tail" aria-hidden="true"><span></span></p>{/if}
         {:else if !turn.done.answered}
-          {#if turn.medical && !turn.done.grounded}
+          {#if turn.medical && turn.animal && !turn.done.grounded}
+            <p><b>Your books don’t cover this, and the model won’t guess about an animal’s health.</b></p>
+            <p>Try the plain name of the problem and the animal, such as “dog heatstroke”.{#if !status?.books.some((book) => /wikivet|stackexchange_pets/.test(book.id))}{" "}Or add the vet books from <a href="/pack">Pack</a>.{/if}</p>
+          {:else if turn.medical && !turn.done.grounded}
             <p><b>Your books don’t cover this, and the model won’t guess about someone’s health.</b></p>
-            <p>Try the plain name of the problem, such as “burn” or “fever”.{#if !status?.books.some((book) => /medline|mdwiki|medicine/.test(book.id))} Or add the medical books from <a href="/pack">Pack</a>.{/if}</p>
+            <p>Try the plain name of the problem, such as “burn” or “fever”.{#if !status?.books.some((book) => /medline|mdwiki|medicine/.test(book.id))}{" "}Or add the medical books from <a href="/pack">Pack</a>.{/if}</p>
           {:else if turn.done.withheld}
             <p><b>Go by {turn.files.some((file) => file.kind === "text") ? "the text of your file" : "the pages from your books"}.</b></p>
-            <p>The model wrote a summary, but it didn’t match what’s written there, so it isn’t shown.</p>
+            {#if turn.animal}<p>The model wrote a summary, but it didn’t match the pages or it gave an amount of medicine, so it isn’t shown. Only a vet can give you a safe dose.</p>{:else}<p>The model wrote a summary, but it didn’t match what’s written there, so it isn’t shown.</p>{/if}
           {:else if turn.done.grounded}
             <p>These are the pages that match. {#if !status?.model}<a href="/pack">Pack a model</a> and it can answer in its own words too.{:else}The model had nothing to add.{/if}</p>
           {:else}

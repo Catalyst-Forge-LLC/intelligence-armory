@@ -290,7 +290,7 @@ export async function handleMcpMessage(root: string, message: JsonRpc): Promise<
       result: {
         protocolVersion: "2024-11-05",
         capabilities: { tools: {} },
-        serverInfo: { name: "ia", version: "1.0.0" },
+        serverInfo: { name: "ia", version: "1.0.1" },
       },
     };
   }

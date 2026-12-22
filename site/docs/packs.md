@@ -42,6 +42,7 @@ If you already have a matching file, Inventory can adopt it. The name and size m
 - Wikivoyage, for travel
 - ready.gov, for emergency preparedness
 - Medical reference: MedlinePlus, a clinical wiki, and Wikipedia's medicine pages
+- For animals: WikiVet, a reference written for vets, and Pets Stack Exchange
 - Repair (iFixit), low-tech how-to (Appropedia), energy (energypedia), water and sanitation, and Low-tech Magazine's solar site
 - Programming and system manuals: DevDocs, MDN, Python, SQLite, Rust, PostgreSQL, man pages, the Arch Wiki, OpenWrt, OWASP, tldr pages, and the source for Zeal (an offline documentation browser)
 - A world map, zoomed out, and a short list of place names
@@ -74,6 +75,8 @@ If you already have a matching file, Inventory can adopt it. The name and size m
 - TED talks
 
 Kiwix is the reader for those packaged books. Search is in [Search](/docs/search). After the books are on disk, Search can start the reader on this computer.
+
+WikiVet is a reference written for vets, and Pets Stack Exchange is questions answered by other owners. Neither replaces a vet. WikiVet is CC BY-NC-ND 3.0 except where noted: share it unchanged, and not for commercial use.
 
 iFixit is CC BY-NC-SA 3.0. Share it only under that license, and not for commercial use. Map data is under the Open Database License (ODbL). Credit OpenStreetMap contributors.
 

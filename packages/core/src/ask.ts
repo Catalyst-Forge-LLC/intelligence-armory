@@ -1,6 +1,7 @@
 import { readdir } from "node:fs/promises";
 import path from "node:path";
 import { readLocal } from "./armory.js";
+import { animalPatient, animalUnwell, forPeopleOnly, givesAmount, mentionsAnimal, VET_BOOK } from "./ask-animals.js";
 import { asksIfEdible, readFiles, type AskFile } from "./ask-files.js";
 import { heldModels } from "./ask-models.js";
 import { mergeCatalog, readCatalog } from "./catalog.js";
@@ -72,7 +73,7 @@ export interface AskSource {
 
 export type AskEvent =
   | { type: "status"; text: string }
-  | { type: "sources"; sources: AskSource[]; medical: boolean; library_error: string | null; partial?: string[]; caution?: "eating" | "health" | null }
+  | { type: "sources"; sources: AskSource[]; medical: boolean; animal?: boolean; library_error: string | null; partial?: string[]; caution?: "eating" | "health" | null }
   /** What the model is working through before it answers. The text is empty for a health question. */
   | { type: "thinking"; text: string }
   | { type: "token"; text: string }
@@ -87,6 +88,8 @@ export interface AskTurn {
 export interface AskRequest {
   question: string;
   model?: string;
+  /** Recent questions, answered or not. They say who a question is about. */
+  earlier?: string[];
   history?: AskTurn[];
   /** False for a plain conversation. A health question looks in the books either way. */
   books?: boolean;
@@ -214,12 +217,33 @@ export function bestPassage(text: string, terms: readonly string[], title = "", 
   return best;
 }
 
-function bookWeight(id: string, medical: boolean, code: boolean): number {
+function bookWeight(id: string, medical: boolean, code: boolean, animal = false): number {
+  if (animal && VET_BOOK.test(id)) return 8;
   if (medical) return MEDICAL_BOOK.test(id) ? 6 : CODE_BOOK.test(id) ? -20 : 0;
   if (CODE_BOOK.test(id)) return code ? 4 : -8;
   if (code) return -2;
   if (REFERENCE_ONLY.test(id)) return -4;
   return 1;
+}
+
+interface Patient {
+  medical: boolean;
+  /** The kind of animal, when it is an animal that is unwell. */
+  animal: string | null;
+  /** The question is about an animal, unwell or not. */
+  about: boolean;
+}
+
+function patientIn(question: string, history: readonly AskTurn[], asked: readonly string[] = []): Patient {
+  const earlier = asked.length > 0 ? asked : history.map((turn) => turn.question);
+  const previous = earlier.at(-1) ?? "";
+  const kind = animalPatient(question, earlier);
+  const follows = Boolean(previous) && isFollowUp(question);
+  if (kind) {
+    const medical = isMedical(question) || animalUnwell(question) || (follows && (isMedical(previous) || animalUnwell(previous)));
+    return { medical, animal: medical ? kind : null, about: true };
+  }
+  return { medical: isMedical(question) || (follows && isMedical(previous)), animal: null, about: false };
 }
 
 interface Found {
@@ -232,17 +256,18 @@ function wantsBook(book: PackSummary, code: boolean): boolean {
   return code && book.kind === "doc-bundle";
 }
 
-async function findPassages(root: string, question: string, history: readonly AskTurn[], deps: AskDeps, signal?: AbortSignal): Promise<Found & { medical: boolean; searched: boolean }> {
+async function findPassages(root: string, question: string, history: readonly AskTurn[], { medical, animal, about }: Patient, deps: AskDeps, signal?: AbortSignal): Promise<Found & { searched: boolean }> {
   const own = keywords(question);
   const previous = history.at(-1)?.question ?? "";
   // "What about children?" only makes sense with the question before it. "How much ibuprofen can I take?" stands alone.
   const follows = Boolean(previous) && isFollowUp(question);
-  const terms = follows ? [...new Set([...own, ...keywords(previous)])].slice(0, 8) : own;
-  const medical = isMedical(question) || (follows && isMedical(previous));
+  const terms = follows ? [...new Set([...own, ...keywords(previous)])].slice(0, 8) : [...own];
+  // "Can I give him ibuprofen?" has to look for the dog as well.
+  if (animal && animal !== "pet" && !mentionsAnimal(animal, terms.join(" "))) terms.push(animal);
   const code = CODE_QUESTION.test(question);
-  if (terms.length === 0) return { sources: [], error: null, medical, searched: false };
-  const books = (await listPackSummaries(root, { downloaded: true })).packs.filter((book) => wantsBook(book, code));
-  if (books.length === 0) return { sources: [], error: null, medical, searched: false };
+  if (terms.length === 0) return { sources: [], error: null, searched: false };
+  const books = (await listPackSummaries(root, { downloaded: true })).packs.filter((book) => wantsBook(book, code) && !(about && forPeopleOnly(book.id)));
+  if (books.length === 0) return { sources: [], error: null, searched: false };
   let endpoint: string | null = null;
   let error: string | null = null;
   try {
@@ -250,7 +275,7 @@ async function findPassages(root: string, question: string, history: readonly As
   } catch (cause) {
     error = cause instanceof Error ? cause.message : String(cause);
   }
-  if (!endpoint) return { sources: [], error: error ?? "The library reader isn’t running.", medical, searched: false };
+  if (!endpoint) return { sources: [], error: error ?? "The library reader isn’t running.", searched: false };
   const names = new Map(books.map((book) => [book.id, book.name]));
   const pool = new Map<string, { hit: SearchHit; score: number }>();
   for (const query of searchQueries(terms)) {
@@ -260,7 +285,7 @@ async function findPassages(root: string, question: string, history: readonly As
       const inTitle = covered(terms, hit.title);
       const shared = covered(terms, `${hit.title} ${hit.snippet}`);
       const rank = (150 - Math.min(150, hit.score)) / 5;
-      const score = inTitle * 8 + (titleMatches(hit.title, terms) ? 6 : 0) + shared * 4 + bookWeight(hit.pack_id, medical, code) - rank * 0.5;
+      const score = inTitle * 8 + (titleMatches(hit.title, terms) ? 6 : 0) + shared * 4 + bookWeight(hit.pack_id, medical, code, animal !== null) - rank * 0.5;
       const old = pool.get(hit.citation);
       if (!old || old.score < score) pool.set(hit.citation, { hit, score });
     }
@@ -279,6 +304,7 @@ async function findPassages(root: string, question: string, history: readonly As
   }));
   const kept = pages
     .filter((page): page is NonNullable<typeof page> => page !== null && page.passage.length > 40
+      && (!animal || mentionsAnimal(animal, `${page.hit.title} ${page.passage}`))
       // Borrowed words may find a page. The new question's own words still have to be on it.
       && (!follows || own.length === 0 || covered(own, `${page.hit.title} ${page.passage}`) > 0)
       && (enoughOverlap(page.shared, terms.length) || titleMatches(page.hit.title, terms)))
@@ -303,7 +329,7 @@ async function findPassages(root: string, question: string, history: readonly As
     });
     if (sources.length >= MAX_SOURCES) break;
   }
-  return { sources, error: null, medical, searched: true };
+  return { sources, error: null, searched: true };
 }
 
 async function freePort(preferred: number): Promise<number> {
@@ -547,7 +573,7 @@ export interface AttachedCount {
   images: string[];
 }
 
-export function askMessages(question: string, sources: readonly AskSource[], history: readonly AskTurn[], medical: boolean, attached: AttachedCount = { files: 0, images: [] }): ChatMessage[] {
+export function askMessages(question: string, sources: readonly AskSource[], history: readonly AskTurn[], medical: boolean, attached: AttachedCount = { files: 0, images: [] }, animal = false): ChatMessage[] {
   const own = attached.files > 0 || attached.images.length > 0;
   const rules = own ? [
       "You are a helpful assistant running on the reader's own computer, with no internet access.",
@@ -570,7 +596,10 @@ export function askMessages(question: string, sources: readonly AskSource[], his
   if (attached.images.length > 0) {
     rules.push("Describe only what you can see. If a picture shows an injury, a skin problem, a medicine, or a scan, do not diagnose it or give a dose. Never say a plant, mushroom, or berry is safe to eat from a picture.");
   }
-  if (medical) rules.push("This is about someone's health. Repeat doses, limits, and warnings exactly as the passages give them, and leave out anything they do not cover. Say when to get medical help if the passages say so.");
+  if (medical && animal) rules.push(own
+    ? "This is about an animal's health. Medicines and doses for people can kill animals. Repeat a dose only if the reader's own file gives it, exactly as written. Say when a vet is needed if the passages say so."
+    : "This is about an animal's health. Medicines for people can kill animals. Never give a dose or an amount of any medicine, even if a passage has one. Leave out anything the passages do not cover, and anything that is about a different kind of animal. Say when a vet is needed if the passages say so.");
+  else if (medical) rules.push("This is about someone's health. Repeat doses, limits, and warnings exactly as the passages give them, and leave out anything they do not cover. Say when to get medical help if the passages say so.");
   const messages: ChatMessage[] = [{ role: "system", content: rules.join("\n") }];
   // Passages need most of the space. A plain conversation can remember further back.
   const [turns, chars] = attached.files > 0 ? [3, 500] : sources.length > 0 ? [3, 800] : [8, 1600];
@@ -737,12 +766,14 @@ export async function ask(root: string, request: AskRequest, emit: (event: AskEv
   // A letter from a clinic is a health question, whatever the reader typed. One stray word is not.
   const clinical = new Set(read.passages.flatMap((row) => row.passage.toLowerCase().match(new RegExp(MEDICAL.source, "gi")) ?? [])).size >= 4;
   // With a file attached, the question is about the file. Health questions still get the books.
-  const plain = (request.books === false || files.length > 0) && !isMedical(question);
+  const patient = patientIn(question, history, request.earlier);
+  const plain = (request.books === false || files.length > 0) && !(isMedical(question) || patient.animal);
   if (!plain) say("Looking through your books");
   const found = plain
-    ? { sources: [], error: null, medical: false, searched: false }
-    : await findPassages(root, question, history, deps, request.signal);
-  const medical = found.medical || clinical;
+    ? { sources: [], error: null, searched: false }
+    : await findPassages(root, question, history, patient, deps, request.signal);
+  const medical = (!plain && patient.medical) || clinical;
+  const animal = medical && patient.animal !== null;
   const mine = read.passages.map((row, index): AskSource => ({
     n: index + 1, title: row.title, book: "Your file", pack_id: "", passage: row.passage, url: null, citation: "", attribution: null, license: "",
   }));
@@ -752,7 +783,7 @@ export async function ask(root: string, request: AskRequest, emit: (event: AskEv
   // A picture cannot be checked against a page, so it is never the basis for a health answer.
   const shown = medical ? [] : images;
   const caution = images.length === 0 ? null : medical ? "health" : asksIfEdible(question) ? "eating" : null;
-  emit({ type: "sources", sources, medical, library_error: found.error, partial: read.partial, caution });
+  emit({ type: "sources", sources, medical, animal, library_error: found.error, partial: read.partial, caution });
   if (request.signal?.aborted) return;
   const grounded = sources.length > 0;
   // Health answers come from a book or not at all.
@@ -771,7 +802,7 @@ export async function ask(root: string, request: AskRequest, emit: (event: AskEv
   if (shown.length > 0 && !model.sees) throw new Error(`${model.name.replace(/:latest$/, "")} can’t look at pictures. Choose a model that can, or take the picture out.`);
   say(files.length > 0 ? `Reading ${files.length === 1 ? "your file" : "your files"}` : grounded ? `Reading ${sources.length === 1 ? "the page" : `${sources.length} pages`} it found` : "Getting an answer");
   let answer = "";
-  for await (const { text, thinking } of chat(model, askMessages(question, sources, history, medical, { files: mine.length, images: shown }), request.think === true, request.signal)) {
+  for await (const { text, thinking } of chat(model, askMessages(question, sources, history, medical, { files: mine.length, images: shown }, animal), request.think === true, request.signal)) {
     if (thinking) {
       emit({ type: "thinking", text: medical ? "" : text });
       continue;
@@ -784,7 +815,9 @@ export async function ask(root: string, request: AskRequest, emit: (event: AskEv
   const cited = citedNumbers(answer, sources.length);
   const stray = grounded ? strayNumbers(answer, sources) : [];
   if (medical) {
-    if (cited.length === 0 || stray.length > 0) {
+    // An amount of medicine for an animal comes from the reader's own papers or not at all.
+    const amount = animal && givesAmount(answer) && (mine.length === 0 || strayNumbers(answer, mine).length > 0);
+    if (cited.length === 0 || stray.length > 0 || amount) {
       emit({ type: "done", grounded, answered: false, cited: [], model: model.name, withheld: true });
       return;
     }

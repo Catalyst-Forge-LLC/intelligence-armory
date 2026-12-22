@@ -90,7 +90,7 @@ Reads `packs.json` in the armory, or the bundled `ia.packs/1` catalog when that 
 
 Read-only. Selects every pack at or below the tier, drops packs named by `supersedes`, then fits the rest into the bytes left after the model plan. The model plan is the saved `plan.json` selection when `selected` is non-empty. Otherwise the active preset is computed in memory and `plan.json` is not written. The result includes `totals.selected_bytes`, `totals.combined_bytes`, and `totals.free_bytes` against the drive budget.
 
-On the bundled seed, with an open budget and no saved regions, the knowledge totals are K0 `36196816151` (36.20 GB), K1 `453696910970`, K2 `1621984764929` (1.62 TB), K3 `4414314497107` (4.41 TB). K0 includes the go-bag survival packs plus pinned Rust and PostgreSQL docs, Zeal 0.9.2 source, the zoom 0–8 world map, and the OSMNames top 100k. K1 adds the pinned Go 1.27.5 source archive, the zoom 0–10 world map, and the OSMNames street and house-number files. Regions you choose are not in those totals. Map packs are `odbl-1.0` with attribution `OpenStreetMap contributors`.
+On the bundled seed, with an open budget and no saved regions, the knowledge totals are K0 `36340471063` (36.34 GB), K1 `453753534074`, K2 `1622041388033` (1.62 TB), K3 `4414371120211` (4.41 TB). K0 includes the go-bag survival packs plus pinned Rust and PostgreSQL docs, Zeal 0.9.2 source, the zoom 0–8 world map, and the OSMNames top 100k. K1 adds the pinned Go 1.27.5 source archive, the zoom 0–10 world map, and the OSMNames street and house-number files. Regions you choose are not in those totals. Map packs are `odbl-1.0` with attribution `OpenStreetMap contributors`.
 
 ### `ia packs import <path> [--json]`
 

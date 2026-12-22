@@ -17,6 +17,7 @@ import {
   selectPacks,
   parsePacks,
   pickLatestName,
+  withNewBooks,
   rsyncPlatformError,
   snapshotToken,
   syncPacks,
@@ -27,10 +28,10 @@ import type { PackItem, PacksFile, PackTier } from "../src/types.js";
 
 /** Seed totals from before the map packs, including the pinned doc bundles. */
 const PRIOR_TIER = {
-  K0: 35_621_841_798,
-  K1: 447_103_884_540,
-  K2: 1_619_191_738_499,
-  K3: 4_411_521_470_677,
+  K0: 35_765_496_710,
+  K1: 447_160_507_644,
+  K2: 1_619_248_361_603,
+  K3: 4_411_578_093_781,
 } as const;
 
 function packBytes(packs: PacksFile, id: string): number {
@@ -89,6 +90,13 @@ function tiny(partial: Pick<PackItem, "id" | "tier" | "bytes"> & { supersedes?: 
 }
 
 describe("pack catalog", () => {
+  it("shows an older armory the books added since, and leaves its own entries alone", () => {
+    const old = { schema: "ia.packs/1" as const, version: "2026-12-14", items: [tiny({ id: "zim:a", tier: "K0", bytes: 1 })] };
+    const now = { schema: "ia.packs/1" as const, version: "2026-12-22", items: [tiny({ id: "zim:a", tier: "K0", bytes: 9 }), tiny({ id: "zim:b", tier: "K0", bytes: 2 })] };
+    assert.deepEqual(withNewBooks(old, now).items.map((item) => [item.id, item.bytes]), [["zim:a", 1], ["zim:b", 2]]);
+    assert.equal(withNewBooks(now, old), now);
+  });
+
   it("rejects a document that is not ia.packs/1", () => {
     assert.throws(() => parsePacks('{"schema":"ia.catalog/1","version":"x","items":[]}'), /ia\.packs\/1/);
   });
@@ -111,7 +119,7 @@ describe("pack catalog", () => {
   it("loads the bundled seed and keeps K0 as a go-bag", async () => {
     const packs = await loadBundledPacks();
     assert.equal(packs.schema, "ia.packs/1");
-    assert.equal(packs.version, "2026-12-14");
+    assert.equal(packs.version, "2026-12-22");
     const ids = new Set(packs.items.map((item) => item.id));
     for (const id of SURVIVAL) {
       assert.equal(ids.has(id), true, id);
