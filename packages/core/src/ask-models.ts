@@ -9,6 +9,14 @@ const TALKS = new Set(["general-llm", "frontier-llm", "coding", "compact", "go-b
 export interface HeldModel {
   item: CatalogItem;
   dir: string;
+  /** The companion file that lets the model look at pictures. Null when it cannot. */
+  eyes: string | null;
+}
+
+async function picturePart(dir: string): Promise<string | null> {
+  const names = await readdir(dir).catch(() => [] as string[]);
+  const name = names.filter((row) => /^mmproj.*\.gguf$/i.test(row)).sort()[0];
+  return name ? path.join(dir, name) : null;
 }
 
 async function hasWeights(dir: string, item: CatalogItem): Promise<boolean> {
@@ -45,7 +53,7 @@ export async function heldModels(root: string, catalog: CatalogFile): Promise<He
     if (!item.runtimes.includes("llama.cpp") || !TALKS.has(item.category) || /embed/i.test(item.id)) continue;
     const [org, name] = item.source.repo.split("/") as [string, string];
     const dir = path.join(root, "weights", "hf", org, name);
-    if (await hasWeights(dir, item)) out.push({ item, dir });
+    if (await hasWeights(dir, item)) out.push({ item, dir, eyes: await picturePart(dir) });
   }
   return out;
 }

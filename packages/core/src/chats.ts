@@ -10,7 +10,7 @@ import { nowIso, writeJson } from "./jsonfile.js";
 
 export const CHAT_SCHEMA = "ia.chat/1" as const;
 const FOLDER = "chats";
-const MAX_BYTES = 8 * 1024 * 1024;
+const MAX_BYTES = 48 * 1024 * 1024;
 const MAX_TITLE = 90;
 
 export interface SavedTurn {

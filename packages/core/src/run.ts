@@ -31,6 +31,8 @@ export interface RunOptions {
   port?: number | string;
   host?: string;
   file?: string;
+  /** A companion file for pictures. Checked against the manifest like the model itself. llama.cpp only. */
+  mmproj?: string;
   /** Added after the model flags. llama.cpp only. */
   extraArgs?: string[];
   dryRun?: boolean;
@@ -337,7 +339,12 @@ async function planOne(
     }
     const port = parsePort(opts.port, LLAMA_PORT);
     const alias = (opts.alias?.trim() || item.family || item.id).trim();
-    const argv = [...llamaServerArgv(located.absolute, modelFile.absolute, port, alias), ...(opts.extraArgs ?? [])];
+    if (opts.mmproj) checked.push(await assertArchived(root, opts.mmproj, manifest, "weight"));
+    const argv = [
+      ...llamaServerArgv(located.absolute, modelFile.absolute, port, alias),
+      ...(opts.mmproj ? ["--mmproj", opts.mmproj] : []),
+      ...(opts.extraArgs ?? []),
+    ];
     return finishPlan({
       item,
       runtime,

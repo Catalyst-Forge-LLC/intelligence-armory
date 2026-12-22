@@ -26,6 +26,21 @@ Every chat is saved as you go. **Your chats** lists them, newest first, and you 
 
 They’re plain files in the `chats` folder of your armory, so they stay on that drive. **Take it** doesn’t copy them, so a drive you make for someone else won’t hold your conversations.
 
+## Ask about a file
+
+Press **Attach a file**, drop files anywhere on the page, or paste a picture. You can attach up to six at a time: PDFs, Word files, pictures, and plain text such as notes, spreadsheets saved as CSV, or code. They’re read on your computer and saved with the chat.
+
+- Files stay attached for your next question, so you can keep asking. Press the × to take one out.
+- The answer points at the file with numbers, the same way it does with books. If a figure in the answer isn’t in the file, you’ll see a note.
+- A long file is read in part: the opening, and the parts closest to your question. The page tells you when that happens. Ask about something specific to reach the rest.
+- While a file is attached your books are left out, except for health questions.
+
+Pictures need a model that can see. If yours can’t, the app offers one that can. Pictures are made smaller first, and the location a phone stores in a photo is dropped.
+
+A photo isn’t enough to judge someone’s health or to tell whether something is safe to eat. The app won’t use a photo to answer a health question, and it says so if you ask about eating something.
+
+Excel files and scanned PDFs can’t be read yet. Save a sheet as CSV, or attach a screenshot of the page.
+
 ## Settings under the question box
 
 - **Look in my books** is on by default. Turn it off for an ordinary chat with the model. Health questions look in your books either way.

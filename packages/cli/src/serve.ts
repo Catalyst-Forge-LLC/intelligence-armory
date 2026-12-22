@@ -3,7 +3,7 @@ import { createServer, type IncomingMessage, type ServerResponse } from "node:ht
 import { readFile, stat } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { ask, authorize, handleApi, isLoopback, isQueueRunning, listRuns, openOrInit, stopRuns, thisComputer, mapTilePlan, resolveMapTile, type ArmoryConfig } from "@ia/core";
+import { ask, authorize, parseFiles, type AskFile, handleApi, isLoopback, isQueueRunning, listRuns, openOrInit, stopRuns, thisComputer, mapTilePlan, resolveMapTile, type ArmoryConfig } from "@ia/core";
 
 const TYPES: Record<string, string> = {
   ".html": "text/html; charset=utf-8",
@@ -140,7 +140,7 @@ function sameOrigin(req: IncomingMessage): boolean {
 
 /** One JSON object per line, so the page can show the answer as it is written. */
 async function sendAnswer(req: IncomingMessage, res: ServerResponse, root: string): Promise<void> {
-  let body: { question?: unknown; model?: unknown; history?: unknown; books?: unknown; think?: unknown };
+  let body: { question?: unknown; model?: unknown; history?: unknown; books?: unknown; think?: unknown; files?: unknown };
   try {
     body = (await readBody(req)) as typeof body;
   } catch {
@@ -154,6 +154,13 @@ async function sendAnswer(req: IncomingMessage, res: ServerResponse, root: strin
   const history = (Array.isArray(body.history) ? body.history : [])
     .filter((turn): turn is { question: string; answer: string } => typeof turn?.question === "string" && typeof turn?.answer === "string")
     .slice(-8);
+  let files: AskFile[];
+  try {
+    files = parseFiles(body.files);
+  } catch (error) {
+    sendJson(res, 400, { error: error instanceof Error ? error.message : String(error) });
+    return;
+  }
   const stop = new AbortController();
   res.on("close", () => stop.abort());
   res.writeHead(200, { "content-type": "application/x-ndjson; charset=utf-8", "cache-control": "no-store" });
@@ -167,6 +174,7 @@ async function sendAnswer(req: IncomingMessage, res: ServerResponse, root: strin
       history,
       books: body.books !== false,
       think: body.think === true,
+      files,
       signal: stop.signal,
     }, send);
   } catch (error) {
@@ -203,9 +211,18 @@ async function moveArmory(req: IncomingMessage, res: ServerResponse, opts: Param
   sendJson(res, 200, { armory: next, running: (await listRuns(next)).runs.filter((run) => run.state === "running").length });
 }
 
+/** Room for a long chat with pictures in it. */
+const MAX_BODY = 64 * 1024 * 1024;
+
 async function readBody(req: IncomingMessage): Promise<unknown> {
   const chunks: Buffer[] = [];
-  for await (const chunk of req) chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
+  let size = 0;
+  for await (const chunk of req) {
+    const part = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
+    size += part.length;
+    if (size > MAX_BODY) throw new Error("That is too much to send at once.");
+    chunks.push(part);
+  }
   if (chunks.length === 0) return {};
   const text = Buffer.concat(chunks).toString("utf8");
   if (!text.trim()) return {};

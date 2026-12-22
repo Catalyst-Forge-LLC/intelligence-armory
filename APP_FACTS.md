@@ -23,6 +23,8 @@ A question that looks medical is handled apart. With no page there is no answer.
 
 `books: false` skips the search, except for a medical question. `think: true` lets the model reason first. Reasoning arrives as `thinking` lines, with empty text for a medical question.
 
+`files` takes up to six of `{ "name", "kind": "text", "text" }` or `{ "name", "kind": "image", "data" }`, where `data` is a base64 data address. The page extracts the text from PDF and `.docx` itself and shrinks pictures to 1280 px. File text becomes numbered passages ahead of any book pages, up to about 12,000 characters, and `sources.partial` names files that were read in part. Books are searched beside a file only for a medical question. A file with several medical words counts as one. Pictures go only to a model that can see: `sees` in `GET /api/ask` comes from Ollama's `/api/show`, an `mmproj` file beside the weights, or a running server's `/props`. Pictures are never sent for a medical question.
+
 Chats are saved by the page to `chats/<id>.json` (`ia.chat/1`) through `POST /api/chats/save`, and listed by `GET /api/chats?q=`. `open`, `rename`, and `delete` take an `id`. Deleting all needs `all: true` and `confirm: true`. `ia` commands do not read them, and Take it does not copy them.
 
 `GET /api/ask` lists the models Ask can use: ones already running, GGUF models in the armory, and models in an Ollama running on `127.0.0.1:11434`. Cloud tags are left out. Ask starts `llama-server` from port 8092 with an 8192-token context, and `kiwix-serve` from port 8080. All addresses are loopback.

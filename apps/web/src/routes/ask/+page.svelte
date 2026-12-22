@@ -6,11 +6,13 @@
   import { jsonLines } from "$lib/answer";
   import AnswerText from "$lib/AnswerText.svelte";
   import ChatList, { type ChatRow } from "$lib/ChatList.svelte";
+  import { ACCEPT, MAX_FILES, readAttachment, type Attachment } from "$lib/attach";
+  import FileChips from "$lib/FileChips.svelte";
   import Details from "$lib/Details.svelte";
   import Picture from "$lib/Picture.svelte";
   import { packPurpose, shortName } from "$lib/purpose";
 
-  interface Model { id: string; name: string; where: "armory" | "running" | "ollama"; suits: boolean }
+  interface Model { id: string; name: string; where: "armory" | "running" | "ollama"; suits: boolean; sees: boolean }
   interface Status {
     models: Model[];
     model: Model | null;
@@ -20,7 +22,7 @@
   interface Done { grounded: boolean; answered: boolean; cited: number[]; model: string | null; withheld?: boolean; stray?: string[]; searched?: boolean }
   type Event =
     | { type: "status"; text: string }
-    | { type: "sources"; sources: Source[]; medical: boolean; library_error: string | null }
+    | { type: "sources"; sources: Source[]; medical: boolean; library_error: string | null; partial?: string[]; caution?: Turn["caution"] }
     | { type: "token"; text: string }
     | { type: "thinking"; text: string }
     | ({ type: "done" } & Done)
@@ -33,6 +35,10 @@
     sources: Source[] | null;
     medical: boolean;
     libraryError: string | null;
+    files: Attachment[];
+    /** Files too long to read whole. */
+    partial: string[];
+    caution: "eating" | "health" | null;
     done: Done | null;
     /** What the model worked through first. Shown live, not saved. */
     thinking: string;
@@ -62,9 +68,18 @@
   let think = $state(false);
   let clock = $state(Date.now());
   let copied = $state(0);
+  /** Attached to the next question. They stay until taken out, so "and the second page?" still works. */
+  let files = $state<Attachment[]>([]);
+  let reading = $state(0);
+  let trouble = $state<string[]>([]);
+  let dragging = $state(false);
+  let chooser = $state<HTMLInputElement>();
 
   let busy = $derived(turns.some((turn) => !turn.done && !turn.error && !turn.stopped));
   let empty = $derived(status !== null && status.models.length === 0 && status.books.length === 0);
+  let chosen = $derived(status?.models.find((row) => row.id === model) ?? status?.model ?? null);
+  let blind = $derived(files.some((file) => file.kind === "image") && chosen !== null && !chosen.sees);
+  let seer = $derived(status?.models.find((row) => row.sees && row.suits) ?? null);
   const ideas = [
     { need: /zimgit_water|ready_gov|appropedia/, text: "How do I store drinking water?" },
     { need: /medline|mdwiki|medicine/, text: "How do I treat a minor burn?" },
@@ -86,9 +101,28 @@
     useBooks = remembered("ia-ask-books") !== "no";
     think = remembered("ia-ask-think") === "yes";
     model = remembered("ia-ask-model") ?? "";
+    // A file dropped anywhere is attached. Left alone, the browser would open it over the chat.
+    const over = (event: DragEvent) => {
+      if (!event.dataTransfer?.types.includes("Files")) return;
+      event.preventDefault();
+      dragging = true;
+    };
+    const leave = (event: DragEvent) => { if (!event.relatedTarget) dragging = false; };
+    const drop = (event: DragEvent) => {
+      if (!event.dataTransfer?.types.includes("Files")) return;
+      event.preventDefault();
+      dragging = false;
+      void attach(event.dataTransfer.files);
+    };
+    addEventListener("dragover", over);
+    addEventListener("dragleave", leave);
+    addEventListener("drop", drop);
     const timer = setInterval(() => { if (busy) clock = Date.now(); }, 500);
     return () => {
       clearInterval(timer);
+      removeEventListener("dragover", over);
+      removeEventListener("dragleave", leave);
+      removeEventListener("drop", drop);
       stop?.abort();
     };
   });
@@ -134,6 +168,34 @@
     turns = [];
     chatId = "";
     error = "";
+    files = [];
+    trouble = [];
+  }
+
+  async function attach(list: Iterable<File> | null | undefined): Promise<void> {
+    trouble = [];
+    for (const file of Array.from(list ?? [])) {
+      if (files.length + reading >= MAX_FILES) {
+        trouble.push(`You can attach ${MAX_FILES} files at a time.`);
+        break;
+      }
+      reading += 1;
+      try {
+        files.push(await readAttachment(file));
+      } catch (err) {
+        trouble.push(say(err));
+      } finally {
+        reading -= 1;
+      }
+    }
+    box?.focus({ preventScroll: true });
+  }
+
+  function pasted(event: ClipboardEvent): void {
+    // Copying from Word or a web page brings a picture of the text along. The words are what was meant.
+    if (!event.clipboardData?.files.length || event.clipboardData.types.includes("text/plain")) return;
+    event.preventDefault();
+    void attach(event.clipboardData.files);
   }
 
   async function newChat(): Promise<void> {
@@ -150,7 +212,11 @@
     try {
       const chat = await api<{ id: string; turns: Array<Partial<Turn> & { question: string; answer: string }> }>("/api/chats/open", { method: "POST", body: JSON.stringify({ id }) });
       chatId = chat.id;
-      turns = chat.turns.map((row) => ({ ...blank(row.question), ...row, id: ++count, stopped: row.stopped || !(row.done || row.error) }));
+      // Each file is saved once, with the question it arrived with.
+      const saved = new Map(chat.turns.flatMap((row) => row.files ?? []).filter((file) => file.text || file.data).map((file) => [file.id, file]));
+      turns = chat.turns.map((row) => ({ ...blank(row.question), ...row, files: (row.files ?? []).flatMap((file) => saved.get(file.id) ?? []), id: ++count, stopped: row.stopped || !(row.done || row.error) }));
+      files = [...(turns.at(-1)?.files ?? [])];
+      trouble = [];
       if (wanted !== id) await goto(`/ask?chat=${id}`, { keepFocus: true });
       if (innerWidth < 900) panel = false;
       await tick();
@@ -162,13 +228,21 @@
   }
 
   function blank(asked: string): Turn {
-    return { id: ++count, question: asked, answer: "", status: "", sources: null, medical: false, libraryError: null, done: null, error: "", stopped: false, thinking: "", thought: null, started: Date.now() };
+    return { id: ++count, question: asked, answer: "", status: "", sources: null, medical: false, libraryError: null, files: [], partial: [], caution: null, done: null, error: "", stopped: false, thinking: "", thought: null, started: Date.now() };
   }
 
   /** Saved when a question is asked and again when it ends, so a closed window loses nothing but the last words. */
   async function save(id: string, rows: Turn[]): Promise<void> {
     if (!id || rows.length === 0) return;
-    const kept = rows.map(({ question, answer, sources, medical, libraryError, done, error, stopped, thought }) => ({ question, answer, sources, medical, libraryError, done, error, stopped, thought }));
+    const seen = new Set<string>();
+    const kept = rows.map(({ question, answer, sources, medical, libraryError, files, partial, caution, done, error, stopped, thought }) => ({
+      question, answer, sources, medical, libraryError, partial, caution, done, error, stopped, thought,
+      files: files.map((file) => {
+        if (seen.has(file.id)) return { id: file.id, name: file.name, kind: file.kind };
+        seen.add(file.id);
+        return file;
+      }),
+    }));
     try {
       await api("/api/chats/save", { method: "POST", body: JSON.stringify({ id, turns: kept }) });
       await loadChats();
@@ -187,13 +261,15 @@
 
   async function send(text: string): Promise<void> {
     const asked = text.trim();
-    if (!asked || busy) return;
+    if (!asked || busy || reading > 0 || blind) return;
     question = "";
     error = "";
     const history = turns.filter((turn) => turn.done?.answered).slice(-8).map((turn) => ({ question: turn.question, answer: turn.answer }));
     turns.push(blank(asked));
     const turn = turns[turns.length - 1] as Turn;
-    turn.status = useBooks ? "Looking through your books" : "Getting an answer";
+    turn.files = [...files];
+    trouble = [];
+    turn.status = files.length > 0 ? "Reading what you attached" : useBooks ? "Looking through your books" : "Getting an answer";
     const id = turn.id;
     clock = Date.now();
     const chat = chatId || newId();
@@ -211,7 +287,7 @@
       const response = await fetch("/api/ask", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ question: asked, model: model || undefined, history, books: useBooks, think }),
+        body: JSON.stringify({ question: asked, model: model || undefined, history, books: useBooks, think, files: turn.files.map(({ name, kind, text, data }) => ({ name, kind, text, data })) }),
         signal: mine.signal,
       });
       if (!response.ok) throw new Error(((await response.json()) as { error?: string }).error ?? "The app didn’t answer. Try again.");
@@ -221,6 +297,8 @@
           turn.sources = event.sources;
           turn.medical = event.medical;
           turn.libraryError = event.library_error;
+          turn.partial = event.partial ?? [];
+          turn.caution = event.caution ?? null;
         } else if (event.type === "thinking") {
           turn.thinking += event.text;
           turn.status = "Thinking it through";
@@ -248,12 +326,16 @@
 
   /** Asks the last question again, with whatever model and settings are chosen now. */
   async function again(turn: Turn): Promise<void> {
+    files = [...turn.files];
     turns = turns.filter((row) => row.id !== turn.id);
-    await send(turn.question);
+    await tick();
+    if (blind) question = turn.question;
+    else await send(turn.question);
   }
 
   async function edit(turn: Turn): Promise<void> {
     question = turn.question;
+    files = [...turn.files];
     turns = turns.filter((row) => row.id !== turn.id);
     if (turns.length > 0) void save(chatId, turns);
     await tick();
@@ -261,7 +343,7 @@
   }
 
   function asText(turn: Turn): string {
-    const pages = (turn.sources ?? []).map((source) => `[${source.n}] ${source.title}, ${source.book}`);
+    const pages = (turn.sources ?? []).filter((source) => source.book !== "Your file").map((source) => `[${source.n}] ${source.title}, ${source.book}`);
     return pages.length ? `${turn.answer.trim()}\n\nPages:\n${pages.join("\n")}` : turn.answer.trim();
   }
 
@@ -277,7 +359,7 @@
 
   function download(): void {
     const title = chats.find((row) => row.id === chatId)?.title ?? turns[0]?.question ?? "Chat";
-    const body = `# ${title}\n\n${turns.map((turn) => `## ${turn.question}\n\n${asText(turn)}`).join("\n\n")}\n`;
+    const body = `# ${title}\n\n${turns.map((turn) => `## ${turn.question}\n\n${turn.files.length ? `Attached: ${turn.files.map((file) => file.name).join(", ")}\n\n` : ""}${asText(turn)}`).join("\n\n")}\n`;
     const link = document.createElement("a");
     link.href = URL.createObjectURL(new Blob([body], { type: "text/markdown" }));
     link.download = `${title.replace(/[^\p{L}\p{N} _-]+/gu, "").trim().slice(0, 60) || "Chat"}.md`;
@@ -320,13 +402,13 @@
 {#snippet pages(turn: Turn)}
   {#if turn.sources?.length}
     <section class="pages" class:lead={turn.medical} aria-label="Pages from your books">
-      <h3>{turn.medical ? "What your books say" : "From your books"}</h3>
+      <h3>{turn.files.some((file) => file.kind === "text") ? (turn.sources.some((source) => source.book !== "Your file") ? "From your file and books" : "From your file") : turn.medical ? "What your books say" : "From your books"}</h3>
       {#each turn.sources as source (source.n)}
         <article class="pit" id="page-{turn.id}-{source.n}">
           <div class="plate source">
             <b class="plate-name"><span class="n">{source.n}</span>{source.title}</b>
             <span class="plate-note">{shortName(source.book)}</span>
-            <details open={turn.medical}>
+            <details open={turn.medical && source.passage.length < 2500}>
               <summary>{turn.medical ? "The passage" : "Read the passage"}</summary>
               <p>{source.passage}</p>
             </details>
@@ -353,23 +435,33 @@
 
 {#snippet asker()}
   <section class="foam case">
+    {#if files.length > 0 || reading > 0}
+      <div class="tray">{#if files.length > 0}<FileChips {files} onremove={(id) => { files = files.filter((file) => file.id !== id); }} />{/if}{#if reading > 0}<span class="quiet" role="status">Reading…</span>{/if}</div>
+    {/if}
+    {#if blind}
+      <p class="note" role="status">{modelName(chosen as Model)} can’t look at pictures. {#if seer}<button class="btn small" type="button" onclick={() => { model = seer?.id === status?.model?.id ? "" : seer?.id ?? ""; remember("ia-ask-model", model); }}>Use {modelName(seer)}</button>{:else}None of your models can. Take the picture out to ask without it.{/if}</p>
+    {/if}
+    {#each trouble as line}<p class="note" role="alert">{line}</p>{/each}
     <form class="ask" onsubmit={submit}>
-      <div class="pit"><textarea class="big" rows="1" aria-label="Your question" placeholder={turns.length > 0 ? "Ask something else" : "Ask a question"} maxlength="2000" bind:value={question} bind:this={box} onkeydown={typed}></textarea></div>
+      <div class="pit"><textarea class="big" rows="1" aria-label="Your question" placeholder={files.length > 0 ? "Ask about what you attached" : turns.length > 0 ? "Ask something else" : "Ask a question"} maxlength="2000" bind:value={question} bind:this={box} onkeydown={typed} onpaste={pasted}></textarea></div>
       {#if busy}
         <button class="btn yellow go" type="button" onclick={() => stop?.abort()}>Stop</button>
       {:else}
-        <button class="btn yellow go" type="submit" disabled={!question.trim()}>Ask</button>
+        <button class="btn yellow go" type="submit" disabled={!question.trim() || reading > 0 || blind}>Ask</button>
       {/if}
     </form>
     {#if status?.model}
       <div class="how">
-        {#if status.books.length > 0}<label class="check"><input type="checkbox" bind:checked={useBooks} onchange={() => remember("ia-ask-books", useBooks ? "yes" : "no")} />Look in my books</label>{/if}
+        <button class="add" type="button" onclick={() => chooser?.click()}>Attach a file</button>
+        <input class="sr-only" type="file" multiple accept={ACCEPT} tabindex="-1" aria-hidden="true" bind:this={chooser} onchange={(event) => { const picked = Array.from(event.currentTarget.files ?? []); event.currentTarget.value = ""; void attach(picked); }} />
+        {#if status.books.length > 0 && files.length === 0}<label class="check"><input type="checkbox" bind:checked={useBooks} onchange={() => remember("ia-ask-books", useBooks ? "yes" : "no")} />Look in my books</label>{/if}
         <label class="check"><input type="checkbox" bind:checked={think} onchange={() => remember("ia-ask-think", think ? "yes" : "no")} />Think longer first</label>
       </div>
     {/if}
     {#if turns.length === 0}
       <p class="quiet">
         {#if status === null}Opening your armory…
+        {:else if files.length > 0 && status.model}Answers come from what you attached. Health questions look in your books too. Nothing leaves this computer.
         {:else if status.model && !useBooks}Answers come from the model’s memory, like an ordinary chat. Health questions still use your books. Nothing leaves this computer.
         {:else if status.model && status.books.length > 0}Answers come from {status.books.length === 1 ? "the book" : `the ${status.books.length} books`} on this drive, with the pages to check. Nothing leaves this computer.
         {:else if status.model}There are no books on this drive yet, so answers come from the model’s memory. Nothing leaves this computer.
@@ -379,6 +471,7 @@
   </section>
 {/snippet}
 
+{#if dragging}<div class="drop" aria-hidden="true"><p>Drop it to ask about it</p></div>{/if}
 <div class="desk" class:chatting={turns.length > 0} class:open={panel}>
 {#if panel}
   <button class="veil" type="button" aria-label="Hide your chats" onclick={() => (panel = false)}></button>
@@ -437,9 +530,16 @@
 {#each turns as turn (turn.id)}
   <section class="turn" id="turn-{turn.id}" aria-label={turn.question}>
     <h2>{turn.question}</h2>
+    {#if turn.files.length > 0}<div class="with"><FileChips files={turn.files} /></div>{/if}
     {#if turn.medical}
       <p class="banner">If someone may be in danger, call emergency services if you can reach them. These books help while you can’t, and don’t replace a doctor.</p>
     {/if}
+    {#if turn.caution === "eating"}
+      <p class="banner">A photo can’t show that something is safe to eat. Deadly plants and mushrooms can look just like good ones, so don’t eat it on the strength of this answer.</p>
+    {:else if turn.caution === "health"}
+      <p class="notice">Your picture wasn’t used. A photo isn’t enough to judge someone’s health, so this comes from the written pages only.</p>
+    {/if}
+    {#if turn.partial.length > 0}<p class="notice">{turn.partial.join(" and ")} {turn.partial.length === 1 ? "is" : "are"} too long to read whole, so only the parts closest to your question were used. Ask about something specific to reach the rest.</p>{/if}
     <div class="columns body" class:medical={turn.medical}>
       {#if turn.medical}{@render pages(turn)}{/if}
       <div class="wide answer" aria-live="polite" aria-busy={!turn.done && !turn.error && !turn.stopped}>
@@ -463,19 +563,19 @@
             <p><b>Your books don’t cover this, and the model won’t guess about someone’s health.</b></p>
             <p>Try the plain name of the problem, such as “burn” or “fever”.{#if !status?.books.some((book) => /medline|mdwiki|medicine/.test(book.id))} Or add the medical books from <a href="/pack">Pack</a>.{/if}</p>
           {:else if turn.done.withheld}
-            <p><b>Go by the pages from your books.</b></p>
-            <p>The model wrote a summary, but it didn’t match what the pages say, so it isn’t shown.</p>
+            <p><b>Go by {turn.files.some((file) => file.kind === "text") ? "the text of your file" : "the pages from your books"}.</b></p>
+            <p>The model wrote a summary, but it didn’t match what’s written there, so it isn’t shown.</p>
           {:else if turn.done.grounded}
             <p>These are the pages that match. {#if !status?.model}<a href="/pack">Pack a model</a> and it can answer in its own words too.{:else}The model had nothing to add.{/if}</p>
           {:else}
             <p><b>Nothing in your books matches that.</b> Try fewer words, or a more common name for it.</p>
           {/if}
         {:else if turn.done.stray?.length}
-          <p class="banner">{turn.done.stray.length === 1 ? "A number" : "Some numbers"} in this answer ({turn.done.stray.slice(0, 4).join(", ")}) {turn.done.stray.length === 1 ? "isn’t" : "aren’t"} on these pages. Check before you rely on {turn.done.stray.length === 1 ? "it" : "them"}.</p>
-        {:else if turn.done.grounded && turn.done.cited.length === 0}
+          <p class="banner">{turn.done.stray.length === 1 ? "A number" : "Some numbers"} in this answer ({turn.done.stray.slice(0, 4).join(", ")}) {turn.done.stray.length === 1 ? "isn’t" : "aren’t"} {turn.files.length > 0 ? "in what you attached. The model may have worked " + (turn.done.stray.length === 1 ? "it" : "them") + " out, so check" : "on these pages. Check"} before you rely on {turn.done.stray.length === 1 ? "it" : "them"}.</p>
+        {:else if turn.done.grounded && turn.done.cited.length === 0 && turn.files.length === 0}
           <p class="quiet">The model didn’t say which page it used, so check the pages before you rely on this.</p>
         {/if}
-        {#if turn.done?.answered && !turn.done.grounded && !turn.done.searched}<p class="quiet small-note">From the model’s memory{#if status?.books.length === 0}. <a href="/pack">Pack some books</a> to get answers with pages to check{/if}.</p>{/if}
+        {#if turn.done?.answered && !turn.done.grounded && !turn.done.searched && turn.files.length === 0}<p class="quiet small-note">From the model’s memory{#if status?.books.length === 0}. <a href="/pack">Pack some books</a> to get answers with pages to check{/if}.</p>{/if}
         {#if turn.done || turn.error || turn.stopped}
           <div class="after">
             {#if turn.answer}<button type="button" onclick={() => void copy(turn)}>{copied === turn.id ? "Copied" : "Copy"}</button>{/if}
@@ -500,6 +600,13 @@
   .pick { display: flex; align-items: center; gap: 10px; }
   .pick select { max-width: min(400px, 60vw); text-overflow: ellipsis; }
   .how { display: flex; flex-wrap: wrap; gap: 0 26px; margin: 10px 0 -6px 5px; }
+  .tray { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin: 0 0 12px; }
+  .case .tray .quiet { margin: 0; }
+  .note { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin: 0 0 12px; padding: 10px 14px; border-radius: 6px; background: var(--yellow); color: var(--ink); font-size: 16px; }
+  .add { min-height: 38px; margin: 3px 0; padding: 0 14px; border: 1px solid #56616b; border-radius: 5px; background: none; color: var(--on-foam); font-weight: 600; }
+  .add:hover { background: #2a3138; }
+  .with { margin: -4px 0 18px; }
+  .drop { position: fixed; z-index: 40; inset: 12px; display: flex; align-items: center; justify-content: center; border: 4px dashed var(--yellow); border-radius: 16px; background: rgba(16, 20, 24, 0.86); color: #fff; font-size: 34px; font-weight: 650; pointer-events: none; }
   .desk.open { display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: 34px; }
   .desk.chatting { height: 100%; }
   .main { min-width: 0; min-height: 0; }
@@ -563,7 +670,7 @@
   .n { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; border-radius: 4px; background: var(--blue); color: #fff; font-size: 15px; font-stretch: 100%; }
   .source details { margin: 10px 0; }
   .source summary { cursor: pointer; font-weight: 600; }
-  .source details p { margin-top: 8px; font-size: 16px; line-height: 1.55; white-space: pre-line; overflow-wrap: anywhere; }
+  .source details p { margin-top: 8px; font-size: 16px; line-height: 1.55; white-space: pre-line; overflow-wrap: anywhere; max-height: 420px; overflow-y: auto; }
   .lead .source details p { font-size: 18px; }
   .pages .pit:target .plate { box-shadow: inset 0 0 0 3px var(--blue); }
 
@@ -591,8 +698,13 @@
     .blank { padding: 24px 20px; }
     .log { margin: 0 -18px; padding: 0 18px; }
     .bar { flex-wrap: nowrap; }
+    .bar .actions { flex: none; flex-wrap: nowrap; gap: 6px; }
+    .bar .btn { padding: 0 10px; }
+    .docked .tray { flex-wrap: nowrap; overflow-x: auto; margin-bottom: 8px; }
+    .docked .tray :global(.files) { flex-wrap: nowrap; }
+    .docked .tray :global(li) { flex: none; max-width: 210px; }
     .bar .btn { flex: none; }
-    .bar .pick { min-width: 0; }
+    .bar .pick { flex: 1 1 0; min-width: 0; }
     .bar .pick span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); }
     .bar .pick select { width: 100%; }
     .docked { padding: 12px 5px 16px; }

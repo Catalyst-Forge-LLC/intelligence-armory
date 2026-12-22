@@ -38,5 +38,6 @@ export * from "./drives.js";
 export * from "./kit.js";
 export * from "./refresh.js";
 export * from "./ask.js";
+export * from "./ask-files.js";
 export * from "./chats.js";
 export * from "./carry.js";
