@@ -1,6 +1,6 @@
 {
   "name": "intelligence-armory",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "private": true,
   "type": "module",
   "description": "Local, offline-first archive for open-weights models and the runtimes that run them.",
@@ -19,6 +19,8 @@
     "test:cli": "pnpm --filter @ia/cli run test",
     "ia": "node packages/cli/dist/main.js",
     "package:windows": "node scripts/package-windows.mjs",
+    "package:linux": "node scripts/package-linux.mjs",
+    "package:mac": "node scripts/package-mac.mjs",
     "ship": "pnpm --dir site run ship",
     "site:dev": "pnpm --dir site dev",
     "site:build": "pnpm --dir site build",

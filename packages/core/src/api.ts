@@ -40,6 +40,7 @@ import { askStatus, openBook } from "./ask.js";
 import { armoryFolder, listDrives } from "./drives.js";
 import { kitProgress, parseNeeds, planKit, startKit, startKitQueue, thisComputer, type KitOptions } from "./kit.js";
 import { deleteAllChats, deleteChat, listChats, openChat, renameChat, saveChat } from "./chats.js";
+import { APP_VERSION } from "./version.js";
 import { cancelCarry, carryJob, planCarry, startCarry } from "./carry.js";
 import { applyRefresh, checkRefresh, refreshStatus } from "./refresh.js";
 import { parseVerifyOptions, recordBaseline, verifyArmory, verifyVerdict } from "./verify.js";
@@ -59,7 +60,7 @@ export async function handleApi(root: string, method: string, pathname: string, 
 
 async function dispatch(root: string, method: string, pathname: string, search: URLSearchParams, payload: unknown): Promise<ApiResult> {
   if (method === "GET" && pathname === "/api/health") {
-    return { status: 200, body: { ok: true, name: "Intelligence Armory", version: "1.0.1" } };
+    return { status: 200, body: { ok: true, name: "Intelligence Armory", version: APP_VERSION } };
   }
   if (method === "GET" && pathname === "/api/armory") {
     return { status: 200, body: await loadArmory(root) };

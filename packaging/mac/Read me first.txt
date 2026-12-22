@@ -1,0 +1,14 @@
+Intelligence Armory for Mac
+
+1. Drag Intelligence Armory into Applications.
+2. Open it from Applications. The first time, your Mac will say it can't
+   check the app. That's because we haven't registered it with Apple yet.
+   Press Done.
+3. Open System Settings, then Privacy & Security. Scroll down to the line
+   about Intelligence Armory, press Open Anyway, and enter your password.
+
+You only do this once for each version. After that it opens in your browser
+like normal.
+
+If you'd rather wait until it's registered with Apple, that's a good reason
+to wait.

@@ -1,6 +1,6 @@
 {
   "name": "@ia/cli",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "type": "module",
   "description": "ia command-line, local web server, and stdio MCP server.",
   "license": "MIT",

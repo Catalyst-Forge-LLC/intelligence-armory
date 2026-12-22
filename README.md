@@ -15,7 +15,7 @@ Open the app with `pnpm dev`. It has two views over the same drive and the same 
 - **Simple** has four places. *Pack* asks what you are preparing for and downloads a model, books, and maps that suit the computer. *Ask* answers questions with a local model and shows the pages it used. *Papers* keeps your own documents beside it all. *Take it* puts a working copy on another drive.
 - **Advanced** adds Inventory, Planner (with its downloads), Programs, Search, Maps, and Connect, and the bootable stick and go-bag under Take it.
 
-On Windows, [download the installer](https://github.com/Catalyst-Forge-LLC/intelligence-armory/releases/latest). It needs no Node or pnpm. `pnpm package:windows` builds it from this repository. See [`packaging/windows`](packaging/windows).
+[Download it](https://intelligencearmory.com/install) for Windows, Mac or Linux. It needs no Node or pnpm. To build the downloads from this repository, run `pnpm package:windows`, `pnpm package:linux` or, on a Mac, `pnpm package:mac`. See [`packaging`](packaging).
 
  The field manual is [`site/docs`](site/docs), published at [intelligencearmory.com/docs](https://intelligencearmory.com/docs/). The commands later in this file are the same work from a terminal.
 

@@ -241,7 +241,10 @@ describe("take it", () => {
     assert.equal((await loadArmory(dest)).schema, (await loadArmory(root)).schema);
     assert.equal((await heldModels(dest, await loadBundledCatalog())).length, 1);
     assert.equal(await readFile(path.join(path.dirname(dest), "mine.txt"), "utf8"), "mine");
-    assert.ok(await there(path.join(path.dirname(dest), "Open Intelligence Armory.cmd")));
+    const way = { win32: "cmd", darwin: "command" }[process.platform as string] ?? "sh";
+    const opener = path.join(path.dirname(dest), `Open Intelligence Armory.${way}`);
+    assert.ok(await there(opener));
+    if (way !== "cmd") assert.ok(((await stat(opener)).mode & 0o100) > 0, "it can be started");
     const copied = path.join(dest, "weights", "hf", "Qwen", "Qwen3-4B-GGUF", "Qwen3-4B-Q4_K_M.gguf");
     await utimes(copied, 1000, 1000);
     const card = path.join(dest, "papers", "Health", "Card.pdf");

@@ -1,12 +1,12 @@
 import assert from "node:assert/strict";
-import { mkdtemp, mkdir, rm, writeFile } from "node:fs/promises";
+import { mkdtemp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import http from "node:http";
 import { it } from "node:test";
 import { chooseRoot, idleWatch, settingsFile } from "../dist/app.js";
 import { fromThisComputer, startServer } from "../dist/serve.js";
-import { initArmory } from "@ia/core";
+import { APP_VERSION, initArmory, isOlder } from "@ia/core";
 
 it("closes only when nobody is looking, and forgives sleep", () => {
   let now = 0;
@@ -92,6 +92,30 @@ it("keeps papers on this computer", async () => {
     assert.deepEqual(["127.0.0.1", "::1", "::ffff:127.0.0.1", "192.168.1.20", undefined].map(from), [true, true, true, false, false]);
   } finally {
     await server.close();
+    await rm(home, { recursive: true, force: true });
+  }
+});
+
+it("knows which version it is, and closes for a newer one", async () => {
+  for (const file of ["", "apps/web/", "packages/core/", "packages/cli/"]) assert.equal(JSON.parse(await readFile(new URL(`../../../${file}package.json`, import.meta.url), "utf8")).version, APP_VERSION, file);
+  assert.deepEqual([["1.0.1", "1.0.2"], ["1.0.9", "1.0.10"], ["1.0.2", "1.0.2"], ["1.1.0", "1.0.9"], ["", "1.0.0"]].map(([a, b]) => isOlder(a, b)), [true, true, false, false, true]);
+  const home = await mkdtemp(path.join(tmpdir(), "ia-quit-"));
+  const root = path.join(home, "armory");
+  const config = await initArmory(root);
+  let answer = false;
+  let asked = 0;
+  const server = await startServer({ root, config, host: "127.0.0.1", port: 0, dist: null, onQuit: () => { asked += 1; return answer; } });
+  const shared = await startServer({ root, config, host: "127.0.0.1", port: 0, dist: null });
+  const quit = (url, origin) => fetch(`${url}/api/app/quit`, { method: "POST", headers: origin ? { origin } : {} }).then((res) => res.status);
+  try {
+    assert.equal(await quit(server.url, "https://evil.example"), 403);
+    assert.equal(asked, 0);
+    assert.equal(await quit(server.url), 409);
+    answer = true;
+    assert.equal(await quit(server.url), 200);
+    assert.equal(await quit(shared.url), 403, "only the app closes, not a server someone set up");
+  } finally {
+    await Promise.all([server.close(), shared.close()]);
     await rm(home, { recursive: true, force: true });
   }
 });

@@ -1,3 +1,4 @@
+import { APP_VERSION } from "./version.js";
 import path from "node:path";
 import { resolveQueuePlan } from "./api.js";
 import { loadArmory, readLocal, readQueue } from "./armory.js";
@@ -290,7 +291,7 @@ export async function handleMcpMessage(root: string, message: JsonRpc): Promise<
       result: {
         protocolVersion: "2024-11-05",
         capabilities: { tools: {} },
-        serverInfo: { name: "ia", version: "1.0.1" },
+        serverInfo: { name: "ia", version: APP_VERSION },
       },
     };
   }

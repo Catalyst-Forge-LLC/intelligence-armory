@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Intelligence Armory
+Comment=Ask, look things up and find your way with no internet
+Exec=intelligence-armory
+Icon=intelligence-armory
+Terminal=false
+Categories=Education;Utility;
+Keywords=offline;library;maps;AI;emergency;

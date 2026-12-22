@@ -1,0 +1,12 @@
+Package: intelligence-armory
+Version: @VERSION@
+Architecture: amd64
+Maintainer: Catalyst Forge LLC <799121+acmegeek@users.noreply.github.com>
+Installed-Size: @SIZE@
+Depends: libc6 (>= 2.28), libstdc++6, libgomp1, xdg-utils
+Section: utils
+Priority: optional
+Homepage: https://intelligencearmory.com
+Description: AI models, books and maps that work with the internet off
+ Keeps AI models, the apps that run them, a library and maps on a drive you
+ own. Ask questions, look things up and find your way with no connection.

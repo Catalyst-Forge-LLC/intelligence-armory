@@ -1,4 +1,5 @@
 const BOOL_FLAGS = new Set([
+  "detach",
   "json",
   "dry-run",
   "from-plan",

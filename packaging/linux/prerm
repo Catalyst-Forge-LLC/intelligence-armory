@@ -1,0 +1,9 @@
+#!/bin/sh
+# Stops the app before its files are replaced or removed. Your armory is not touched.
+for exe in /proc/[0-9]*/exe; do
+  if [ "$(readlink "$exe" 2>/dev/null)" = /opt/intelligence-armory/node ]; then
+    pid=${exe#/proc/}
+    kill "${pid%/exe}" 2>/dev/null || true
+  fi
+done
+exit 0

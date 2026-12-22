@@ -1,5 +1,5 @@
 import { createReadStream, createWriteStream } from "node:fs";
-import { cp, mkdir, readdir, readFile, rename, rm, stat, statfs, writeFile } from "node:fs/promises";
+import { chmod, cp, mkdir, readdir, readFile, rename, rm, stat, statfs, writeFile } from "node:fs/promises";
 import { createHash } from "node:crypto";
 import path from "node:path";
 import { Transform } from "node:stream";
@@ -99,8 +99,14 @@ export interface CarryPlan {
   fits: boolean;
   /** The app goes along when this is the installed version. */
   with_app: boolean;
+  /** The kind of computer that app runs on. */
+  runs_on: "windows" | "mac" | "linux";
   /** The person's own papers. Copied only when they say so. */
   papers: { count: number; bytes: number; picked: boolean };
+}
+
+function thisSystem(): CarryPlan["runs_on"] {
+  return process.platform === "win32" ? "windows" : process.platform === "darwin" ? "mac" : "linux";
 }
 
 /** Programs, then one model that fits, then the smallest books first, so a small drive still gets breadth. */
@@ -159,7 +165,7 @@ export async function planCarry(root: string, folder: string, ids?: readonly str
   const items = all.map(({ dir: _dir, ...item }) => ({ ...item, picked: picks.has(item.id) }));
   const papers = { ...await papersSize(root), picked: withPapers };
   const picked = items.filter((item) => item.picked).reduce((sum, item) => sum + item.bytes, 0) + (withPapers ? papers.bytes : 0);
-  return { folder: dest, free_bytes: free, items, picked_bytes: picked, fits: picked <= room, with_app: Boolean(appDir), papers };
+  return { folder: dest, free_bytes: free, items, picked_bytes: picked, fits: picked <= room, with_app: Boolean(appDir), runs_on: thisSystem(), papers };
 }
 
 export interface CarryJob {
@@ -170,9 +176,10 @@ export interface CarryJob {
   current: string | null;
   error: string | null;
   with_app: boolean;
+  runs_on: CarryPlan["runs_on"];
 }
 
-const IDLE: CarryJob = { state: "idle", folder: "", bytes: 0, bytes_total: 0, current: null, error: null, with_app: false };
+const IDLE: CarryJob = { state: "idle", folder: "", bytes: 0, bytes_total: 0, current: null, error: null, with_app: false, runs_on: thisSystem() };
 let job: CarryJob = IDLE;
 let stopper: AbortController | null = null;
 let working: Promise<void> = Promise.resolve();
@@ -199,7 +206,7 @@ export async function startCarry(root: string, folder: string, ids: readonly str
   if (carryJob().state === "running") throw new Error("A copy is already running.");
   stopper = new AbortController();
   const signal = stopper.signal;
-  job = { state: "running", folder: plan.folder, bytes: 0, bytes_total: plan.picked_bytes, current: null, error: null, with_app: plan.with_app };
+  job = { state: "running", folder: plan.folder, bytes: 0, bytes_total: plan.picked_bytes, current: null, error: null, with_app: plan.with_app, runs_on: plan.runs_on };
   const picked = (await sources(root)).filter((item) => ids.includes(item.id));
   working = copyAll(path.resolve(root), plan.folder, picked, appDir, withPapers, signal).then(
     () => { job = { ...job, state: "done", bytes: job.bytes_total, current: null }; },
@@ -308,11 +315,56 @@ async function hashOf(file: string, signal: AbortSignal): Promise<string> {
 export const APP_LAUNCHER = "Intelligence Armory.exe";
 const PORTABLE_APP = "IntelligenceArmoryApp";
 
+const UNIX_LAUNCHER = (folder: string) => `#!/bin/sh
+# Opens the armory on this drive. Nothing is installed.
+here=$(cd "$(dirname "$0")" && pwd)
+app="$here/${PORTABLE_APP}"
+case "$(uname -s)-$(uname -m)" in
+  Darwin-arm64) node="$app/node-darwin-arm64" ;;
+  Darwin-x86_64) node="$app/node-darwin-x64" ;;
+  Linux-aarch64) node="$app/node-linux-arm64" ;;
+  Linux-x86_64) node="$app/node-linux-x64" ;;
+  *) node= ;;
+esac
+if [ ! -f "$node" ]; then
+  echo "This drive was made on a different kind of computer."
+  echo "Install Intelligence Armory here from intelligencearmory.com, then choose this drive in Pack."
+  printf "Press Return to close. "
+  read -r _
+  exit 1
+fi
+if [ ! -x "$node" ]; then
+  # Some drives can't mark a file as a program. Run a copy from this computer.
+  copy="\${XDG_CACHE_HOME:-$HOME/.cache}/intelligence-armory"
+  mkdir -p "$copy"
+  cmp -s "$node" "$copy/node" || { cp "$node" "$copy/node.new" && chmod +x "$copy/node.new" && mv "$copy/node.new" "$copy/node"; }
+  node="$copy/node"
+fi
+exec "$node" "$app/app/dist/main.js" app --detach --root "$here/${folder}"
+`;
+
+/** The program is named for its chip, so one drive can carry it for several kinds of computer. */
+async function placeUnixApp(appDir: string, portable: string, dest: string): Promise<void> {
+  const mine = `node-${process.platform}-${process.arch}`;
+  const extras = new Set(["node", "install.sh", "intelligence-armory", "intelligence-armory.desktop", "README.txt"]);
+  await cp(appDir, portable, { recursive: true, force: true, filter: (source) => path.dirname(source) !== path.resolve(appDir) || !extras.has(path.basename(source)) });
+  const plain = path.join(appDir, "node");
+  if (await stat(plain).catch(() => null)) await cp(plain, path.join(portable, mine), { force: true });
+  const file = path.join(path.dirname(dest), `Open Intelligence Armory.${process.platform === "darwin" ? "command" : "sh"}`);
+  await writeFile(file, UNIX_LAUNCHER(path.basename(dest).replace(/(["\\$`])/g, "\\$1")), "utf8");
+  await chmod(file, 0o755).catch(() => undefined);
+}
+
 /** Beside the armory: the program, and one file to double-click. */
 async function placeApp(appDir: string, dest: string): Promise<void> {
   const home = path.dirname(dest);
   job = { ...job, current: "The app" };
-  await cp(appDir, path.join(home, PORTABLE_APP), { recursive: true, force: true, filter: (source) => !/[\\/]uninstall\.exe$/i.test(source) });
+  const portable = path.join(home, PORTABLE_APP);
+  if (process.platform !== "win32") {
+    await placeUnixApp(appDir, portable, dest);
+    return;
+  }
+  await cp(appDir, portable, { recursive: true, force: true, filter: (source) => !/[\\/]uninstall\.exe$/i.test(source) });
   const launcher = await readFile(path.join(appDir, APP_LAUNCHER)).catch(() => null);
   if (launcher && path.basename(dest) === "IntelligenceArmory") {
     await writeFile(path.join(home, "Open Intelligence Armory.exe"), launcher);

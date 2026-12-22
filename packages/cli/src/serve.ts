@@ -1,4 +1,4 @@
-import { createReadStream, existsSync } from "node:fs";
+import { createReadStream, existsSync, readdirSync } from "node:fs";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import { readFile, stat } from "node:fs/promises";
 import path from "node:path";
@@ -23,7 +23,7 @@ const TYPES: Record<string, string> = {
 /** The folder of the installed app, which holds its own Node. Null when running from the repository. */
 export function appHome(): string | null {
   const home = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
-  return existsSync(path.join(home, "web", "index.html")) && (existsSync(path.join(home, "node.exe")) || existsSync(path.join(home, "node"))) ? home : null;
+  return existsSync(path.join(home, "web", "index.html")) && readdirSync(home).some((name) => /^node(?:\.exe|-[a-z0-9-]+)?$/.test(name)) ? home : null;
 }
 
 export function webDist(): string | null {
@@ -48,6 +48,8 @@ export async function startServer(opts: {
   onMove?: (root: string) => void | Promise<void>;
   /** Called on every request, so a windowed app can tell when nobody is looking. */
   onRequest?: () => void;
+  /** Lets a newer version take over. Returns false to stay open. */
+  onQuit?: () => boolean;
 }): Promise<{ url: string; close: () => Promise<void> }> {
   const server = createServer(async (req, res) => {
     opts.onRequest?.();
@@ -94,6 +96,12 @@ async function route(
     // Never through handleApi, which other programs can also reach.
     if (!fromThisComputer(req)) sendJson(res, 403, { error: "Your papers can only be opened on the computer they’re kept on." });
     else await papers(req, res, opts.root, url);
+    return;
+  }
+  if (req.method === "POST" && url.pathname === "/api/app/quit") {
+    if (!opts.onQuit || !fromThisComputer(req)) sendJson(res, 403, { error: "This can’t be closed from here." });
+    else if (opts.onQuit()) sendJson(res, 200, { closing: true });
+    else sendJson(res, 409, { error: "Something is still downloading." });
     return;
   }
   if (url.pathname.startsWith("/api/chats") && isLoopback(opts.host) && !fromThisComputer(req)) {

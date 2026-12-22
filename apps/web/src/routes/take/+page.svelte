@@ -10,7 +10,7 @@
 
   interface Drive { path: string; name: string; free_bytes: number; total_bytes: number; system: boolean; folder: string }
   interface Item { id: string; name: string; group: "model" | "book" | "map" | "program"; bytes: number; memory_gb: number | null; picked: boolean }
-  interface Plan { folder: string; free_bytes: number | null; items: Item[]; picked_bytes: number; fits: boolean; with_app: boolean; papers: { count: number; bytes: number; picked: boolean } }
+  interface Plan { folder: string; free_bytes: number | null; items: Item[]; picked_bytes: number; fits: boolean; with_app: boolean; runs_on: "windows" | "mac" | "linux"; papers: { count: number; bytes: number; picked: boolean } }
   interface Job {
     state: "idle" | "running" | "done" | "failed" | "cancelled";
     folder: string;
@@ -19,6 +19,7 @@
     current: string | null;
     error: string | null;
     with_app: boolean;
+    runs_on: "windows" | "mac" | "linux";
   }
 
   let drives = $state<Drive[]>([]);
@@ -140,7 +141,8 @@
     <div>
       <h2>To use it on another computer</h2>
       {#if job.with_app}
-        <ol><li>Eject the drive here, then plug it in there.</li><li>Open the drive and double-click <b>Open Intelligence Armory</b>. That works on Windows, with nothing to install.</li></ol>
+        <ol><li>Eject the drive here, then plug it in there.</li>{#if job.runs_on === "windows"}<li>Open the drive and double-click <b>Open Intelligence Armory</b>. That works on Windows, with nothing to install.</li>{:else if job.runs_on === "mac"}<li>Open the drive and double-click <b>Open Intelligence Armory</b>. That works on a Mac with the same kind of chip, Apple or Intel, with nothing to install.</li>{:else}<li>Open the drive, right-click <b>Open Intelligence Armory.sh</b> and choose <b>Run as a program</b>. That works on Linux, with nothing to install.</li>{/if}</ol>
+        <p class="other">On another kind of computer, install Intelligence Armory there first. Then choose <b>Use another drive</b> in Pack and pick this one.</p>
       {:else}
         <ol><li>Eject the drive here, then plug it in there.</li><li>Open Intelligence Armory on that computer. It needs the app too, since this copy holds only your files.</li><li>In Pack, choose <b>Use another drive</b> and pick this one.</li></ol>
       {/if}
@@ -242,6 +244,7 @@
   .ready { display: flex; flex-wrap: wrap; align-items: center; gap: 26px 44px; padding: 32px; }
   .ready > div:last-child { flex: 1 1 380px; }
   .ready ol { margin: 14px 0 22px; padding-left: 1.3em; font-size: 18px; line-height: 1.55; }
+  .ready .other { max-width: 60ch; margin: -8px 0 22px; color: var(--on-foam-soft); }
   .ready li { margin-bottom: 8px; }
   @media (max-width: 700px) { .big { width: 100%; } .ready { padding: 20px; } }
 </style>

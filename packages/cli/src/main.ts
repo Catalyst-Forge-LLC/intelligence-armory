@@ -142,7 +142,7 @@ const HELP = `Intelligence Armory (ia) — local archive for open weights.
   ia usb update [--replan]
   ia usb write --device /dev/sdX --confirm
   ia serve --host 127.0.0.1 --port 7788 [--api-only]
-  ia app [--root <dir>] [--port 7788] [--no-window]
+  ia app [--root <dir>] [--port 7788] [--no-window] [--detach]
   ia mcp
 
 Scans, plans, and verifies work offline. Only queue start downloads.

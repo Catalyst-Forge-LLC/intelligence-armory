@@ -1,16 +1,18 @@
-# Builds the Windows installer for a version tag and drafts a release with it.
-# Nothing is public until someone publishes the draft.
+# Builds and tests every download. A version tag also drafts a release with them.
+# Nothing is public until someone publishes the draft. "Run workflow" does the
+# same without a release, to try things out.
 name: Release
 
 on:
   push:
     tags: ["v*"]
+  workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
-  windows:
+  windows-linux:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -25,6 +27,7 @@ jobs:
           cache: pnpm
 
       - name: Check the tag matches package.json
+        if: github.ref_type == 'tag'
         run: test "v$(node -p "require('./package.json').version")" = "$GITHUB_REF_NAME"
 
       - run: sudo apt-get update && sudo apt-get install -y nsis
@@ -39,7 +42,85 @@ jobs:
 
       - run: pnpm package:windows
 
+      - run: pnpm package:linux
+
+      - name: Try the Linux app
+        run: |
+          sudo apt-get install -y ./release/*.deb
+          node scripts/smoke-app.mjs /usr/bin/intelligence-armory /opt/intelligence-armory
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-linux
+          path: |
+            release/Intelligence-Armory-*
+          if-no-files-found: error
+
+  mac:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { runner: macos-15, arch: arm64 }
+          - { runner: macos-15-intel, arch: x64 }
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.33.4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - run: pnpm package:mac ${{ matrix.arch }}
+
+      - name: Install it from the disk image and try it
+        run: |
+          hdiutil attach -nobrowse -mountpoint /tmp/armory release/*.dmg
+          ditto "/tmp/armory/Intelligence Armory.app" "/Applications/Intelligence Armory.app"
+          hdiutil detach /tmp/armory
+          app="/Applications/Intelligence Armory.app/Contents"
+          node scripts/smoke-app.mjs "$app/MacOS/IntelligenceArmory" "$app/Resources"
+
+      - name: Open it the way a double-click does, twice
+        run: |
+          up() { curl -fsS -m 2 http://127.0.0.1:7788/api/health; }
+          for turn in 1 2; do
+            open "/Applications/Intelligence Armory.app"
+            for n in $(seq 60); do up && break; sleep 1; done
+            sleep 5
+            up
+          done
+          curl -fsS -X POST http://127.0.0.1:7788/api/app/quit
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mac-${{ matrix.arch }}
+          path: |
+            release/Intelligence-Armory-*
+          if-no-files-found: error
+
+  draft:
+    if: github.ref_type == 'tag'
+    needs: [windows-linux, mac]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: files
+          merge-multiple: true
+
       - name: Draft the release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" release/*.exe release/*.exe.sha256 --draft --title "Intelligence Armory ${GITHUB_REF_NAME#v}" --generate-notes
+          GH_REPO: ${{ github.repository }}
+        run: gh release create "$GITHUB_REF_NAME" files/* --draft --title "Intelligence Armory ${GITHUB_REF_NAME#v}" --generate-notes

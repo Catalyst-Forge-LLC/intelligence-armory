@@ -1,8 +1,8 @@
 import { spawn } from "node:child_process";
-import { access, mkdir, readFile, writeFile } from "node:fs/promises";
+import { access, mkdir, open, readFile, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
-import { armoryFolder, isQueueRunning, openOrInit, prepareKitTools, stopRuns, thisComputer } from "@ia/core";
+import { APP_VERSION, armoryFolder, isOlder, isQueueRunning, openOrInit, prepareKitTools, stopRuns, thisComputer } from "@ia/core";
 import { flagString } from "./args.js";
 import { appHome, startServer, webDist } from "./serve.js";
 
@@ -76,14 +76,52 @@ export function idleWatch(opts: { idleMs: number; now?: () => number }): { seen:
   };
 }
 
-async function alreadyOpen(url: string): Promise<"ours" | "other" | "free"> {
+async function alreadyOpen(url: string): Promise<{ state: "ours" | "other" | "free"; version: string }> {
   try {
     const response = await fetch(`${url}/api/health`, { signal: AbortSignal.timeout(1500) });
-    const body = (await response.json().catch(() => ({}))) as { name?: string };
-    return body.name === "Intelligence Armory" ? "ours" : "other";
+    const body = (await response.json().catch(() => ({}))) as { name?: string; version?: string };
+    return { state: body.name === "Intelligence Armory" ? "ours" : "other", version: body.version ?? "" };
   } catch (error) {
-    return /timeout/i.test(String(error)) ? "other" : "free";
+    return { state: /timeout/i.test(String(error)) ? "other" : "free", version: "" };
   }
+}
+
+/** After an update the old version may still be running. Ask it to close, unless it is downloading. */
+async function takeOver(url: string): Promise<boolean> {
+  try {
+    const response = await fetch(`${url}/api/app/quit`, { method: "POST", signal: AbortSignal.timeout(3000) });
+    if (!response.ok) return false;
+  } catch {
+    return false;
+  }
+  for (let tries = 0; tries < 50; tries += 1) {
+    if ((await alreadyOpen(url)).state === "free") return true;
+    await new Promise((resolve) => setTimeout(resolve, 200));
+  }
+  return false;
+}
+
+/**
+ * Starts the app again on its own and lets this process end. A Mac thinks the
+ * app is still open for as long as the process it started lives, and would
+ * ignore the next double-click.
+ */
+async function detach(flags: Record<string, string | boolean>): Promise<void> {
+  const root = flagString(flags, "root");
+  const port = flagString(flags, "port");
+  const args = ["app", ...(root ? ["--root", path.resolve(root)] : []), ...(port ? ["--port", port] : []), ...(flags["no-window"] === true ? ["--no-window"] : [])];
+  const file = path.join(path.dirname(settingsFile()), "app.log");
+  await mkdir(path.dirname(file), { recursive: true });
+  // Only the last run, so it never grows.
+  const log = await open(file, "w");
+  // From the home folder, so a disk image or a drive can still be ejected.
+  const child = spawn(process.execPath, [process.argv[1] ?? "", ...args], { detached: true, cwd: os.homedir(), stdio: ["ignore", log.fd, log.fd] });
+  await new Promise<void>((resolve, reject) => {
+    child.once("spawn", resolve);
+    child.once("error", reject);
+  });
+  child.unref();
+  await log.close();
 }
 
 function openWindow(url: string): void {
@@ -97,6 +135,10 @@ function openWindow(url: string): void {
 }
 
 export async function runApp(flags: Record<string, string | boolean>): Promise<void> {
+  if (flags.detach === true) {
+    await detach(flags);
+    return;
+  }
   const file = settingsFile();
   const home = appHome();
   // Lets "Take it" bring the app along.
@@ -104,7 +146,8 @@ export async function runApp(flags: Record<string, string | boolean>): Promise<v
   const show = flags["no-window"] === true ? () => undefined : openWindow;
   let port = Number(flagString(flags, "port") ?? 7788);
   for (let tries = 0; ; tries += 1) {
-    const state = await alreadyOpen(`http://127.0.0.1:${port}`);
+    const { state, version } = await alreadyOpen(`http://127.0.0.1:${port}`);
+    if (state === "ours" && isOlder(version, APP_VERSION) && await takeOver(`http://127.0.0.1:${port}`)) break;
     if (state === "ours") {
       show(`http://127.0.0.1:${port}/`);
       return;
@@ -126,6 +169,12 @@ export async function runApp(flags: Record<string, string | boolean>): Promise<v
     port,
     dist,
     onRequest: watch.seen,
+    onQuit: () => {
+      if (isQueueRunning(current)) return false;
+      // After the reply has gone.
+      setTimeout(() => void close(), 100);
+      return true;
+    },
     onMove: (root: string) => {
       current = root;
       return saveSettings(file, { root });
