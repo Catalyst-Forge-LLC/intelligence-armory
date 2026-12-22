@@ -43,6 +43,7 @@
   let opening = $state("");
   let stop: AbortController | null = null;
   let box = $state<HTMLInputElement>();
+  let log = $state<HTMLElement>();
   let count = 0;
 
   let busy = $derived(turns.some((turn) => !turn.done && !turn.error && !turn.stopped));
@@ -78,7 +79,9 @@
     const turn = turns[turns.length - 1] as Turn;
     stop = new AbortController();
     await tick();
-    document.getElementById(`turn-${id}`)?.scrollIntoView({ behavior: "smooth", block: "start" });
+    // The new question goes to the top of the view, and its answer grows into the space below.
+    const row = document.getElementById(`turn-${id}`);
+    log?.scrollTo({ top: row?.offsetTop ?? 0, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
     try {
       const response = await fetch("/api/ask", {
         method: "POST",
@@ -108,6 +111,16 @@
   function submit(event: SubmitEvent): void {
     event.preventDefault();
     void send(question);
+  }
+
+  function startOver(): void {
+    stop?.abort();
+    turns = [];
+    void tick().then(() => box?.focus());
+  }
+
+  function modelName(row: Model): string {
+    return row.where === "ollama" ? `${row.name.replace(/:latest$/, "")}, in Ollama` : shortName(row.name);
   }
 
   async function openBook(id: string): Promise<void> {
@@ -153,18 +166,44 @@
   {/if}
 {/snippet}
 
-<div class="head">
-  <h1>{turns.length > 0 ? "Ask your armory" : empty ? "Your armory is empty" : "What do you need to know?"}</h1>
-  {#if status && status.models.length > 1}
-    <label class="pick">Answer with
+{#snippet picker()}
+  {#if status?.model && status.models.length > 1}
+    <label class="pick"><span>Answer with</span>
       <select bind:value={model}>
-        <option value="">{shortName(status.model?.name ?? "")}</option>
+        <option value="">{modelName(status.model)}</option>
         {#each status.models.filter((row) => row.id !== status?.model?.id) as row (row.id)}
-          <option value={row.id}>{shortName(row.name)}{row.where === "ollama" ? ", in Ollama" : row.suits ? "" : ", may be too big for this computer"}</option>
+          <option value={row.id}>{modelName(row)}{row.suits ? "" : ", may be too big for this computer"}</option>
         {/each}
       </select>
     </label>
   {/if}
+{/snippet}
+
+{#snippet asker()}
+  <section class="foam case">
+    <form class="ask" onsubmit={submit}>
+      <div class="pit"><input class="big" type="text" aria-label="Your question" placeholder={turns.length > 0 ? "Ask something else" : "Ask a question"} maxlength="2000" autocomplete="off" bind:value={question} bind:this={box} /></div>
+      {#if busy}
+        <button class="btn yellow go" type="button" onclick={() => stop?.abort()}>Stop</button>
+      {:else}
+        <button class="btn yellow go" type="submit" disabled={!question.trim()}>Ask</button>
+      {/if}
+    </form>
+    {#if turns.length === 0}
+      <p class="quiet">
+        {#if status === null}Opening your armory…
+        {:else if status.model && status.books.length > 0}Answers come from {status.books.length === 1 ? "the book" : `the ${status.books.length} books`} on this drive, with the pages to check. Nothing leaves this computer.
+        {:else if status.model}There are no books on this drive yet, so answers come from the model’s memory. Nothing leaves this computer.
+        {:else}There’s no model on this drive yet, so you’ll get the pages that match and no written answer.{/if}
+      </p>
+    {/if}
+  </section>
+{/snippet}
+
+{#if turns.length === 0}
+<div class="head">
+  <h1>{empty ? "Your armory is empty" : "What do you need to know?"}</h1>
+  {@render picker()}
 </div>
 
 {#if error}<p class="banner bad" role="alert">{error}</p>{/if}
@@ -179,33 +218,38 @@
     <div class="pit"><div class="plate"><Picture kind="library" size="190px" /></div></div>
   </section>
 {:else}
-  <div class="asker" class:docked={turns.length > 0}>
-    <section class="foam case">
-      <form class="ask" onsubmit={submit}>
-        <div class="pit"><input class="big" type="text" aria-label="Your question" placeholder={turns.length > 0 ? "Ask something else" : "Ask a question"} maxlength="2000" autocomplete="off" bind:value={question} bind:this={box} /></div>
-        {#if busy}
-          <button class="btn yellow go" type="button" onclick={() => stop?.abort()}>Stop</button>
-        {:else}
-          <button class="btn yellow go" type="submit" disabled={!question.trim()}>Ask</button>
-        {/if}
-      </form>
-      {#if turns.length === 0}
-        <p class="quiet">
-          {#if status === null}Opening your armory…
-          {:else if status.model && status.books.length > 0}Answers come from {status.books.length === 1 ? "the book" : `the ${status.books.length} books`} on this drive, with the pages to check. Nothing leaves this computer.
-          {:else if status.model}There are no books on this drive yet, so answers come from the model’s memory. Nothing leaves this computer.
-          {:else}There’s no model on this drive yet, so you’ll get the pages that match and no written answer.{/if}
-        </p>
-      {/if}
-    </section>
-  </div>
+  {@render asker()}
 {/if}
 
-{#if turns.length === 0 && suggestions.length > 0}
+{#if suggestions.length > 0}
   <div class="chips ideas">{#each suggestions as idea}<button class="chip" type="button" onclick={() => void send(idea.text)}>{idea.text}</button>{/each}</div>
 {/if}
 
-{#each [...turns].reverse() as turn (turn.id)}
+{#if status && !empty}
+  {#if refreshDue}<p class="banner due">Your kit hasn’t been updated in a while. <a href="/pack#refresh">See what’s newer</a></p>{/if}
+  <section class="section">
+    <h2>Or open something</h2>
+    <div class="plates shelf">
+      <button class="pit" type="button" onclick={() => void goto("/maps")}>
+        <span class="plate book"><span class="art"><Picture kind="maps" size="78px" /></span><b class="plate-name">Maps</b><span class="plate-note">{hasMap ? "Find your way with the network off." : "None packed yet."}</span></span>
+      </button>
+      {#each status.books as book (book.id)}
+        <button class="pit" type="button" disabled={opening !== ""} onclick={() => void openBook(book.id)}>
+          <span class="plate book"><span class="art"><Picture kind="library" size="78px" /></span><b class="plate-name">{shortName(book.name)}</b><span class="plate-note">{opening === book.id ? "Opening…" : packPurpose(book)}</span></span>
+        </button>
+      {/each}
+    </div>
+  </section>
+  <Details href="/search" label="Search the books word by word" />
+{/if}
+{:else}
+<div class="chat">
+  <h1 class="sr-only">Ask your armory</h1>
+  <div class="bar"><button class="btn small" type="button" onclick={startOver}>Start over</button>{@render picker()}</div>
+  {#if error}<p class="banner bad" role="alert">{error}</p>{/if}
+  <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+  <div class="log" bind:this={log} role="region" aria-label="Conversation" tabindex="0">
+{#each turns as turn (turn.id)}
   <section class="turn" id="turn-{turn.id}" aria-label={turn.question}>
     <h2>{turn.question}</h2>
     {#if turn.medical}
@@ -250,33 +294,27 @@
     </div>
   </section>
 {/each}
-
-{#if turns.length === 0 && status && !empty}
-  {#if refreshDue}<p class="banner due">Your kit hasn’t been updated in a while. <a href="/pack#refresh">See what’s newer</a></p>{/if}
-  <section class="section">
-    <h2>Or open something</h2>
-    <div class="plates shelf">
-      <button class="pit" type="button" onclick={() => void goto("/maps")}>
-        <span class="plate book"><span class="art"><Picture kind="maps" size="78px" /></span><b class="plate-name">Maps</b><span class="plate-note">{hasMap ? "Find your way with the network off." : "None packed yet."}</span></span>
-      </button>
-      {#each status.books as book (book.id)}
-        <button class="pit" type="button" disabled={opening !== ""} onclick={() => void openBook(book.id)}>
-          <span class="plate book"><span class="art"><Picture kind="library" size="78px" /></span><b class="plate-name">{shortName(book.name)}</b><span class="plate-note">{opening === book.id ? "Opening…" : packPurpose(book)}</span></span>
-        </button>
-      {/each}
-    </div>
-  </section>
-  <Details href="/search" label="Search the books word by word" />
+  </div>
+  <div class="docked">{@render asker()}</div>
+</div>
 {/if}
 
 <style>
   .pick { display: flex; align-items: center; gap: 10px; }
-  .pick select { max-width: 280px; }
+  .pick select { max-width: min(400px, 60vw); text-overflow: ellipsis; }
+  .chat { display: flex; flex-direction: column; height: 100%; }
+  .bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 20px; padding: 12px 0; }
+  .bar select { min-height: 40px; }
+  /* Reaches the window's edge, so the scroll bar sits where people expect it. */
+  .log { position: relative; flex: 1; min-height: 0; margin: 0 -40px; padding: 0 40px; overflow-y: auto; overscroll-behavior: contain; border-top: 1px solid var(--line); }
+  .docked { padding: 18px 7px 24px; }
+  .docked .go { font-size: 20px; }
   .ask { display: flex; flex-wrap: wrap; gap: 14px; }
   .ask .pit { flex: 999 1 300px; min-width: 0; }
   input.big { width: 100%; height: 76px; padding: 0 24px; border: 0; border-radius: 8px; background: var(--steel); box-shadow: var(--steel-edge); font-size: 30px; font-weight: 600; font-stretch: 88%; }
   input.big::placeholder { color: #3d5061; font-weight: 500; }
   .go { flex: 1 1 140px; border-radius: 10px; font-size: 22px; }
+  .go:disabled { opacity: 1; background: #3b434a; color: var(--on-foam-soft); box-shadow: none; }
   .case .quiet { margin: 16px 0 0 5px; }
   .docked input.big { height: 58px; font-size: 22px; }
   .docked .case { padding: 14px; }
@@ -291,8 +329,10 @@
   .blank .btn { min-height: 56px; padding: 0 28px; font-size: 20px; }
   .blank .plate { padding: 18px 40px; }
 
-  .turn { margin-top: 38px; padding-top: 4px; scroll-margin-top: 12px; }
-  .turn + .turn { padding-top: 32px; border-top: 1px solid var(--line); }
+  .turn { padding: 26px 0 34px; }
+  .turn + .turn { border-top: 1px solid var(--line); }
+  /* Leaves room for the newest question to reach the top while its answer is still short. */
+  .turn:last-child { min-height: 100%; }
   .turn h2 { font-size: 30px; margin-bottom: 18px; overflow-wrap: anywhere; }
   .turn h3 { margin-bottom: 12px; }
   .answer { max-width: 760px; font-size: 19px; line-height: 1.6; }
@@ -331,5 +371,16 @@
     .turn h2 { font-size: 25px; }
     .answer { font-size: 18px; }
     .blank { padding: 24px 20px; }
+    .log { margin: 0 -18px; padding: 0 18px; }
+    .bar { flex-wrap: nowrap; }
+    .bar .btn { flex: none; }
+    .bar .pick { min-width: 0; }
+    .bar .pick span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); }
+    .bar .pick select { width: 100%; }
+    .docked { padding: 12px 5px 16px; }
+    .docked .ask { flex-wrap: nowrap; gap: 8px; }
+    .docked .ask .pit { flex: 1 1 0; }
+    .docked .go { flex: none; min-width: 74px; font-size: 18px; }
+    .docked input.big { height: 52px; font-size: 18px; }
   }
 </style>

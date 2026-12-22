@@ -40,6 +40,7 @@
 
 * { box-sizing: border-box; }
 html, body { margin: 0; min-height: 100vh; }
+html { scroll-padding-top: 90px; }
 a { color: var(--blue); text-underline-offset: 0.18em; }
 button, input, select { font: inherit; color: inherit; }
 button { cursor: pointer; }
@@ -52,6 +53,8 @@ code, .mono { font-family: var(--mono); font-size: 0.88em; }
 /* Header */
 .app { max-width: 1520px; margin: 0 auto; padding: 0 40px 56px; }
 .top { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 24px; padding: 16px 0; }
+/* Stays put while the page moves under it, edge to edge even when the app is narrower than the window. */
+.top { position: sticky; top: 0; z-index: 20; margin: 0 -40px; padding-inline: 40px; background: #edf2f5; box-shadow: 0 0 0 100vmax #edf2f5, 0 1px 0 100vmax var(--line); clip-path: inset(0 -100vmax -1px); }
 .brand { color: var(--ink); text-decoration: none; }
 .btn.menu-btn { display: none; }
 .menu { display: flex; flex: 1 1 600px; align-items: center; justify-content: space-between; gap: 8px 16px; }
@@ -61,6 +64,10 @@ code, .mono { font-family: var(--mono); font-size: 0.88em; }
 .menu nav a.active { background: var(--blue); color: #fff; font-weight: 600; }
 .find { flex: 0 1 230px; }
 .find input { width: 100%; }
+
+/* A conversation fills the window. Only the part between the header and the question box scrolls. */
+.app:has(.chat) { display: flex; flex-direction: column; height: 100dvh; padding-bottom: 0; }
+.app:has(.chat) > main { flex: 1; min-height: 0; }
 
 /* Page head */
 .head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px 40px; margin: 14px 0 24px; }
@@ -256,6 +263,7 @@ pre.log, pre.script {
 
 @media (max-width: 700px) {
   .app { padding: 0 18px 40px; }
+  .top { margin: 0 -18px; padding: 10px 18px; }
   .case { padding: 14px; border-radius: 14px; box-shadow: 0 0 0 4px #a9b5be, 0 0 0 5px #f3f7f9, 0 10px 24px 3px rgba(16, 32, 46, 0.35), inset 0 2px 8px #000; }
   .head .actions, .head .actions .btn { width: 100%; }
   .choices { flex-wrap: wrap; }

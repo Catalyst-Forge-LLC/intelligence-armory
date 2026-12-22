@@ -106,7 +106,7 @@
 <style>
   .right { display: flex; flex: 0 1 auto; align-items: center; gap: 10px 14px; margin-left: auto; }
   .mode { flex: none; }
-  .mode button { min-height: 38px; padding: 4px 12px; }
+  .mode button { flex: 1 0 auto; min-height: 38px; padding: 4px 14px; }
   .find { flex: 0 1 180px; min-width: 110px; }
   @media (max-width: 1000px) { .right { flex-wrap: wrap; margin-top: 10px; } .find { flex: 1 1 200px; margin: 0; } }
 </style>
