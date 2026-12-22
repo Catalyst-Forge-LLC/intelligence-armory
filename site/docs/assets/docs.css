@@ -69,6 +69,10 @@ a:hover { color: #0d2640; }
 .docs-article :is(h2, h3) { color: var(--ink); font-weight: 640; font-stretch: 86%; line-height: 1.15; }
 .docs-article h2 { margin: 2.1em 0 0.4em; font-size: 1.9rem; }
 .docs-article h3 { margin: 1.7em 0 0.35em; font-size: 1.4rem; }
+.docs-article :is(p, li, td) a:not(.btn) { font-weight: 650; text-decoration-thickness: 2px; }
+.docs-article .get { margin: 1.2em 0; }
+.docs-article .btn { display: inline-flex; align-items: center; min-height: 60px; padding: 0 32px; border-radius: 6px; background: var(--yellow); box-shadow: 0 2px 0 #b58d0f; color: var(--ink); font-size: 1.3125rem; font-weight: 700; text-decoration: none; }
+.docs-article .btn:hover { background: #ffd34a; }
 .docs-article strong { color: var(--ink); font-weight: 650; }
 .docs-article li { margin: 0.3em 0; }
 

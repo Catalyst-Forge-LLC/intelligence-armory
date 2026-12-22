@@ -8,11 +8,13 @@ Install the app, then pack models, books and maps onto a drive you own. It’s f
 
 ### On Windows
 
-Download the newest Setup file from the [releases page](https://github.com/Catalyst-Forge-LLC/intelligence-armory/releases) and open it. There’s nothing else to install, and it doesn’t need an administrator.
+<p class="get"><a class="btn yellow" href="https://github.com/Catalyst-Forge-LLC/intelligence-armory/releases/download/v1.0.0/Intelligence-Armory-Setup-1.0.0.exe">Download for Windows</a></p>
 
-Windows may say it doesn’t recognize the app, because the file isn’t signed yet. Choose **More info**, then **Run anyway**. The checksum beside the file lets you confirm it’s the one we published.
+It’s 29 MB. Open the file when it’s done. There’s nothing else to install, and it doesn’t need an administrator.
 
-Then open **Pack**, say what you’re preparing for, and press **Download**.
+Windows may say it doesn’t recognize the app, because the file isn’t signed yet. Choose **More info**, then **Run anyway**. To confirm it’s the file we published, compare it with its [checksum](https://github.com/Catalyst-Forge-LLC/intelligence-armory/releases/download/v1.0.0/Intelligence-Armory-Setup-1.0.0.exe.sha256). Older versions are on the [releases page](https://github.com/Catalyst-Forge-LLC/intelligence-armory/releases).
+
+Then open **Pack** in the app, say what you’re preparing for, and press **Download**.
 
 ### On macOS and Linux, or from the code
 

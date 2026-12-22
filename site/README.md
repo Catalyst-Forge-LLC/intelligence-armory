@@ -27,6 +27,8 @@ pnpm ship
 # = pnpm build && wrangler pages deploy build --project-name=intelligence-armory --branch main
 ```
 
+The download buttons point to the installer for the version in the root `package.json`; the build fills that in. Publish the GitHub release before `pnpm ship`, or the buttons lead nowhere.
+
 From the app repository, `pnpm ship` and `pnpm site:deploy` run that same command.
 
 ### What the sibling sites do

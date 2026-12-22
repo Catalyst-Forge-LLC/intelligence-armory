@@ -9,7 +9,8 @@ order: 1
 <div class="hero-words">
 <h1>Be ready for the day the internet isn’t</h1>
 <p>Intelligence Armory keeps AI models, the apps that run them, a library and maps on a drive you own. All of it works with the network off.</p>
-<div class="go"><a class="btn yellow" href="/docs/getting-started">Start your armory</a><a class="btn" href="#inside">See what goes in it</a></div>
+<div class="go"><a class="btn yellow" href="https://github.com/Catalyst-Forge-LLC/intelligence-armory/releases/download/v1.0.0/Intelligence-Armory-Setup-1.0.0.exe">Download for Windows</a><a class="btn" href="#inside">See what goes in it</a></div>
+<p class="other">It’s free. On a Mac or Linux, <a href="/install">install it from the code</a>.</p>
 </div>
 <div class="hero-case"><div class="slot big"><div class="plate"><b>Models</b><span>ask, write, code, see, listen</span><img src="/art/models.svg" alt="" loading="eager"></div></div><div class="slot "><div class="plate"><b>Library</b><span>Wikipedia, medicine, repair</span><img src="/art/library.svg" alt="" loading="eager"></div></div><div class="slot "><div class="plate"><b>Maps</b><span>the world, and your streets</span><img src="/art/maps.svg" alt="" loading="eager"></div></div><div class="slot short"><div class="plate"><b>Apps</b><span>to run it all</span><img src="/art/apps.svg" alt="" loading="eager"></div></div><div class="slot short gap"><div class="plate"><b>Room for more</b><span>from a 32 GB stick to an 8 TB drive</span></div></div></div>
 </section>
@@ -34,7 +35,7 @@ order: 1
 <div>
 <h2>Start before you need it</h2>
 <p>Free and open source for Windows, macOS and Linux. You choose what to keep, and nothing downloads until you say so.</p>
-<a class="btn yellow" href="/install">Install it</a>
+<div class="go"><a class="btn yellow" href="https://github.com/Catalyst-Forge-LLC/intelligence-armory/releases/download/v1.0.0/Intelligence-Armory-Setup-1.0.0.exe">Download for Windows</a><a class="btn" href="/install">Mac and Linux</a></div>
 </div>
 <pre><code>git clone https://github.com/Catalyst-Forge-LLC/intelligence-armory.git
 cd intelligence-armory

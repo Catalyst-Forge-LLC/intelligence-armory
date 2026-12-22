@@ -185,6 +185,16 @@ function renderMarkdown(md) {
 			continue;
 		}
 
+		// A link to the installer, alone on its line, is the download button.
+		const get = /^\[([^\]]+)\]\((\S+\.exe)\)$/.exec(line.trim());
+		if (get) {
+			flushPara();
+			flushList();
+			html.push(`<p class="get"><a class="btn" href="${escapeHtml(get[2])}">${escapeHtml(get[1])}</a></p>`);
+			i += 1;
+			continue;
+		}
+
 		if (/^\s*$/.test(line)) {
 			flushPara();
 			flushList();
