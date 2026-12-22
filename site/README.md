@@ -16,7 +16,7 @@ If [LocalSlip](https://www.npmjs.com/package/localslip) is installed, `pnpm site
 
 Optional: edit `theme.css` next to `filepress.config.ts`.
 
-`site/static/logo.png` is the 3D mark. It is not in the tree until it is added. `pnpm site:build` reads it when present and writes `favicon.png`, `favicon.svg`, `apple-touch-icon.png`, and `og.png` beside it. A missing file does not fail the build; the header stays text and the home page shows where the file goes. `design/logo/mark.png` is the rounded app-icon tile, not this file.
+`site/static/logo.png` is the engraved mark. `pnpm site:build` reads it and writes `favicon.png`, `favicon.svg`, and `apple-touch-icon.png` beside it. `site/static/og.png` is a designed share card, checked in, and the build leaves it alone. `design/logo/armory-mark.svg` is the vector source.
 
 ## Deploy (Cloudflare Pages)
 
@@ -52,4 +52,4 @@ Pin `getfilepress` to a published `^0.1.3` or newer (a `link:` dependency will n
 
 The public site is [intelligencearmory.com](https://intelligencearmory.com). `url` in `filepress.config.ts` is that origin, which FilePress uses for the canonical link, Open Graph URL, and sitemap. Redeploy with `pnpm site:deploy` after a build when the Pages project should pick up a new `site/build`.
 
-The 3D mark belongs at `site/static/logo.png` (this site) and `apps/web/static/logo.png` (the app sidebar and favicon source). Dropping the file in and rebuilding is enough. Do not point `logo` at it by hand.
+The mark belongs at `site/static/logo.png` (this site) and `apps/web/static/logo.png` (the app favicon source). The headers draw it as inline SVG. Dropping the file in and rebuilding is enough. Do not point `logo` at it by hand.

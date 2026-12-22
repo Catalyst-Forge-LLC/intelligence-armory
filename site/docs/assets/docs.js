@@ -2,7 +2,8 @@
 	const btn = document.querySelector('[data-docs-menu]');
 	if (btn) {
 		btn.addEventListener('click', () => {
-			document.body.classList.toggle('docs-nav-open');
+			const open = document.body.classList.toggle('docs-nav-open');
+			btn.setAttribute('aria-expanded', String(open));
 		});
 	}
 

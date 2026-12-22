@@ -4,7 +4,7 @@ description: Install Intelligence Armory on your computer. Node.js 22.13 or newe
 order: 1
 ---
 
-Install puts Intelligence Armory on this computer and opens the app. It is a free, open-source local app for a self-contained archive you can run: start a stored model, search the books, and point Unsloth, Ollama, Open WebUI, LM Studio, llama.cpp, or another OpenAI-compatible or MCP client at the address. It runs on Windows, macOS, and Linux. Nothing downloads until you confirm it.
+Install the app, and you can start packing models, books and maps onto a drive you own. It’s free and open source, and runs on Windows, macOS and Linux. Nothing downloads until you say so.
 
 You need **Node.js 22.13 or newer**, **pnpm 10**, and **Git**. There is no published package yet. You run the app from a copy of this repository.
 

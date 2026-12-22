@@ -1,116 +1,44 @@
 ---
-title: "Models, books, and maps."
-description: "A free, open-source local app for an archive you can run: models, the programs that launch them, Wikipedia, books, and maps. Windows, macOS, and Linux."
+title: "Be ready for the day the internet isn’t"
+description: "Keep AI models, the apps that run them, a library and maps on a drive you own. All of it works with the network off. Free and open source for Windows, macOS and Linux."
 order: 1
 ---
 
-<section class="value-hero" aria-label="Intelligence Armory overview"><div class="value-intro"><p class="value-kind">On this computer</p><h1 class="hero-phrased"><span class="hero-phrase">Models, books, and maps.</span> <span class="hero-phrase">Yours when the network is not.</span></h1><p class="value-lede">Intelligence Armory is a free, open-source local app for a self-contained archive you can run. It keeps models, the programs that launch them, Wikipedia, books, and maps on a drive you choose, from a 32 GB bootable USB stick to an 8 TB disk. Start a stored model, search the books, and use the files live on this computer or on your local network. Windows, macOS, and Linux.</p><div class="cta-row"><a class="cta cta-primary" href="/docs/getting-started">Start here</a><a class="cta cta-secondary" href="/docs/models">Choose the models</a></div><p class="value-limit">The archive keeps the models and the runners ready to launch. Chat stays in Unsloth, Ollama, Open WebUI, LM Studio, llama.cpp, or another OpenAI-compatible or MCP client you point at a stored model. A download starts only after you confirm it.</p></div><!-- hero-logo:start -->
-<figure class="value-proof hero-mark"><img src="/logo.png?v=428bbdb2" alt="" width="320" height="320" /></figure>
-<!-- hero-logo:end --></section>
-
-<section class="who-block" aria-labelledby="who-heading">
-<h2 id="who-heading">Who it is for</h2>
-<p>You get a local archive you can size to the machine, download only after you approve the list, check with checksums, and run with the network off. Search returns a passage and the source to quote. A stored model runs in Unsloth, Ollama, Open WebUI, LM Studio, llama.cpp, or another OpenAI-compatible or MCP client you already use.</p>
-<p>It is for developers, homelabbers, travelers, and anyone who wants working AI and human reference knowledge that still runs when the internet, a cloud service, or a download site is gone.</p>
+<div class="ia-home">
+<section class="hero foam">
+<div class="hero-words">
+<h1>Be ready for the day the internet isn’t</h1>
+<p>Intelligence Armory keeps AI models, the apps that run them, a library and maps on a drive you own. All of it works with the network off.</p>
+<div class="go"><a class="btn yellow" href="/docs/getting-started">Start your armory</a><a class="btn" href="#inside">See what goes in it</a></div>
+</div>
+<div class="hero-case"><div class="slot big"><div class="plate"><b>Models</b><span>ask, write, code, see, listen</span><img src="/art/models.svg" alt="" loading="eager"></div></div><div class="slot "><div class="plate"><b>Library</b><span>Wikipedia, medicine, repair</span><img src="/art/library.svg" alt="" loading="eager"></div></div><div class="slot "><div class="plate"><b>Maps</b><span>the world, and your streets</span><img src="/art/maps.svg" alt="" loading="eager"></div></div><div class="slot short"><div class="plate"><b>Apps</b><span>to run it all</span><img src="/art/apps.svg" alt="" loading="eager"></div></div><div class="slot short gap"><div class="plate"><b>Room for more</b><span>from a 32 GB stick to an 8 TB drive</span></div></div></div>
 </section>
-
-## How it works
-
-<ol class="loop-path">
-  <li>
-    <div class="loop-body">
-      <strong>Size to your hardware and drive.</strong>
-      <p>Pick your computer and disk, from a 32 GB bootable stick to an 8 TB archive. Intelligence Armory builds a storage plan so books never crowd out your AI models.</p>
-    </div>
-  </li>
-  <li>
-    <div class="loop-body">
-      <strong>Download and verify only what you approve.</strong>
-      <p>Pull local AI models, the programs that run them, Wikipedia, manuals, and offline maps. The programs stay in the archive, so a vanished download site does not strand the files. Checksum verification catches corruption.</p>
-    </div>
-  </li>
-  <li>
-    <div class="loop-body">
-      <strong>Run it live.</strong>
-      <p>Start a stored model from the archive. Search the books on the drive. Point Unsloth, Ollama, Open WebUI, LM Studio, llama.cpp, or another OpenAI-compatible or MCP client at the address the archive records. Or build a bootable USB stick.</p>
-    </div>
-  </li>
-</ol>
-
-## Start here
-
-<ol class="start-path">
-  <li>
-    <div class="start-body">
-      <strong>Install the tools.</strong>
-      <p>Node.js 22.13 or newer, and pnpm 10. Git is required to copy the repository.</p>
-    </div>
-  </li>
-  <li>
-    <div class="start-body">
-      <strong>Copy the repository, then open the app.</strong>
-      <pre class="start-cmd"><code>pnpm install
+<section class="days" aria-labelledby="days-title">
+<h2 id="days-title">What are you preparing for?</h2>
+<div class="days-in">
+<div class="tabs" role="radiogroup" aria-labelledby="days-title"><label for="day-0"><input type="radio" name="day" id="day-0" checked><span>The internet goes down</span></label><label for="day-1"><input type="radio" name="day" id="day-1"><span>You’re off the grid</span></label><label for="day-2"><input type="radio" name="day" id="day-2"><span>Someone needs care</span></label><label for="day-3"><input type="radio" name="day" id="day-3"><span>A model or app disappears</span></label><label for="day-4"><input type="radio" name="day" id="day-4"><span>All you have is a borrowed computer</span></label></div>
+<div class="case foam"><div class="day day-0"><p>Keep asking, writing, coding and looking things up, all from the computer in front of you.</p><div class="kit"><div class="slot "><div class="plate"><b>Qwen4 35B</b><span>Ask, write and code</span><img src="/art/models.svg" alt="" loading="eager"></div></div><div class="slot "><div class="plate"><b>Wikipedia</b><span>Every English article</span><img src="/art/library.svg" alt="" loading="eager"></div></div><div class="slot "><div class="plate"><b>Stack Overflow</b><span>Answers to old, odd problems</span><img src="/art/library.svg" alt="" loading="eager"></div></div><div class="slot "><div class="plate"><b>Street maps</b><span>For the places you save</span><img src="/art/maps.svg" alt="" loading="eager"></div></div></div></div><div class="day day-1"><p>Find your way, fix what breaks, and learn from people who have done it with less.</p><div class="kit"><div class="slot "><div class="plate"><b>World map</b><span>With place search</span><img src="/art/maps.svg" alt="" loading="eager"></div></div><div class="slot "><div class="plate"><b>iFixit</b><span>Step-by-step repair guides</span><img src="/art/library.svg" alt="" loading="eager"></div></div><div class="slot "><div class="plate"><b>Wikivoyage</b><span>Travel guides with pictures</span><img src="/art/library.svg" alt="" loading="eager"></div></div><div class="slot "><div class="plate"><b>Low-tech Magazine</b><span>Solar and simple technology</span><img src="/art/library.svg" alt="" loading="eager"></div></div></div></div><div class="day day-2"><p>Look it up when you can’t get online. It’s a reference, and not a replacement for a doctor.</p><div class="kit"><div class="slot "><div class="plate"><b>MedlinePlus</b><span>Health topics in plain words</span><img src="/art/library.svg" alt="" loading="eager"></div></div><div class="slot "><div class="plate"><b>MDWiki</b><span>Clinical reference with pictures</span><img src="/art/library.svg" alt="" loading="eager"></div></div><div class="slot "><div class="plate"><b>Ready.gov</b><span>Plans for emergencies</span><img src="/art/library.svg" alt="" loading="eager"></div></div><div class="slot "><div class="plate"><b>Water and sanitation</b><span>Keeping water safe</span><img src="/art/library.svg" alt="" loading="eager"></div></div></div></div><div class="day day-3"><p>Sites close and downloads get pulled. Your copies stay where you put them, along with what runs them.</p><div class="kit"><div class="slot "><div class="plate"><b>Original models</b><span>Full weights, not just small copies</span><img src="/art/models.svg" alt="" loading="eager"></div></div><div class="slot "><div class="plate"><b>Ollama</b><span>Installers for Windows and macOS</span><img src="/art/apps.svg" alt="" loading="eager"></div></div><div class="slot "><div class="plate"><b>llama.cpp</b><span>Ready to run, plus the source</span><img src="/art/apps.svg" alt="" loading="eager"></div></div><div class="slot "><div class="plate"><b>Python packages</b><span>Install with no connection</span><img src="/art/apps.svg" alt="" loading="eager"></div></div></div></div><div class="day day-4"><p>Start it from your own USB stick and work from your files instead of theirs.</p><div class="kit"><div class="slot "><div class="plate"><b>Bootable stick</b><span>Linux, from 16 GB up</span><img src="/art/stick.svg" alt="" loading="eager"></div></div><div class="slot "><div class="plate"><b>Small chat models</b><span>Sized to fit the stick</span><img src="/art/models.svg" alt="" loading="eager"></div></div><div class="slot "><div class="plate"><b>Pocket Wikipedia</b><span>On a 64 GB stick</span><img src="/art/library.svg" alt="" loading="eager"></div></div><div class="slot "><div class="plate"><b>Your region</b><span>A street map, if it fits</span><img src="/art/maps.svg" alt="" loading="eager"></div></div></div></div></div>
+</div>
+</section>
+<section class="inside" id="inside">
+<h2>What goes in it</h2>
+<ul><li><span class="tile"><img src="/art/models.svg" alt=""></span><h3>Models</h3><p>Chat, code, vision, speech, pictures, video and music. Keep gpt-oss, Qwen4, Gemma 4, Devstral, FLUX and many more, sized to the computer you have.</p></li><li><span class="tile"><img src="/art/library.svg" alt=""></span><h3>Library</h3><p>All of Wikipedia, Stack Overflow, Project Gutenberg, college textbooks, medical reference, repair guides, programming docs and source code.</p></li><li><span class="tile"><img src="/art/maps.svg" alt=""></span><h3>Maps</h3><p>A map of the world, street maps for the places you choose, and place search, all without a connection.</p></li><li><span class="tile"><img src="/art/apps.svg" alt=""></span><h3>Apps</h3><p>Ollama, llama.cpp, ComfyUI, vLLM, Unsloth and the Python packages they need, saved right beside the models they run.</p></li><li><span class="tile"><img src="/art/tools.svg" alt=""></span><h3>Your own tools</h3><p>Open WebUI, LM Studio and any other OpenAI-compatible or MCP app can use everything in the armory.</p></li></ul>
+</section>
+<section class="sizes foam">
+<h2>Pack a pocket, or a whole library</h2>
+<p>Four sizes of library, drawn to scale. Models are planned separately, so the books never push them out.</p>
+<ul><li class="s1"><i></i><h3>Pocket, 36 GB</h3><p>Short Wikipedia, emergency and medical pages, repair, travel, a world map</p></li><li class="s2"><i></i><h3>Practical, 454 GB</h3><p>All of Wikipedia’s text, Stack Exchange, textbooks, classics, street search</p></li><li class="s3"><i></i><h3>Deep, 1.6 TB</h3><p>Wikipedia with pictures, all of Gutenberg, the full world map</p></li><li class="s4"><i></i><h3>Archive, 4.4 TB</h3><p>Everything above, plus research text and TED talks</p></li></ul>
+<p class="more"><a href="/docs/packs">Everything in each library</a> <a href="/docs/usb">Make a stick you can start from</a></p>
+</section>
+<section class="begin">
+<div>
+<h2>Start before you need it</h2>
+<p>Free and open source for Windows, macOS and Linux. You choose what to keep, and nothing downloads until you say so.</p>
+<a class="btn yellow" href="/install">Install it</a>
+</div>
+<pre><code>git clone https://github.com/Catalyst-Forge-LLC/intelligence-armory.git
+cd intelligence-armory
+pnpm install
 pnpm dev</code></pre>
-    </div>
-  </li>
-  <li>
-    <div class="start-body">
-      <strong>Choose where the archive lives.</strong>
-      <p>The first run can use a default location. Name a drive when you are ready to keep the files.</p>
-    </div>
-  </li>
-  <li>
-    <div class="start-body">
-      <strong>Plan, then download.</strong>
-      <p>Planner writes the list. Queue starts the download after you confirm.</p>
-    </div>
-  </li>
-</ol>
-
-<div class="cta-row">
-  <a class="cta cta-primary" href="/install">Install</a>
-  <a class="cta cta-secondary" href="/docs/getting-started">Getting started</a>
-</div>
-
-## What you carry
-
-The library is four rungs. Each one is a list of books and maps, separate from the model plan, so a large encyclopedia does not push a model off the disk.
-
-- **Pocket, about 36 GB.** Short Wikipedia, travel and emergency pages, medical reference, repair and low-tech manuals, programming docs, and a zoomed-out world map. This is the smallest full library.
-- **Practical, about 454 GB.** Full English Wikipedia as text, the other Wikimedia sets, Stack Exchange, a Gutenberg selection, language and Linux source, a closer world map, and a place index with streets and house numbers. Street maps for home and for places you travel are added on top. They are not in the 454 GB.
-- **Deep, about 1.6 TB.** Wikipedia with images, Gutenberg in full, Survivor Library, the full world map, and larger text and code collections.
-- **Archive, about 4.4 TB.** The largest educational text sample, the main Gutenberg collection, further research text, the OpenStreetMap planet file, and TED talks. Archive plus the large-computer model plan (about 1.8 TB, original weights kept, 5 TB model budget) fits an 8 TB drive.
-
-<section class="carry-note" aria-labelledby="carry-sizes-heading">
-<h3 id="carry-sizes-heading">Stick, Bag, and Pocket are different sizes</h3>
-<p><strong>Pocket</strong> is a library size: about 36 GB of books, manuals, and a zoomed-out world map. <strong>Stick</strong> is a bootable USB. A 32 GB Stick holds the operating system, a compact emergency subset of models and Pocket packs, and space left free. The full Pocket library is larger than the space left after that reserve, so the 32 GB Stick carries the emergency subset. A 64 GB Stick has room for the Pocket library, the program that runs a model, and one small model. <strong>Bag</strong> copies a compact selection onto a drive or directory you name. A Bag is the file copy. Build a Stick from a Bag when you need a bootable disk.</p>
 </section>
-
-<div class="cta-row">
-  <a class="cta cta-secondary" href="/docs/packs">The library</a>
-  <a class="cta cta-secondary" href="/docs/usb">Boot from a drive</a>
 </div>
-
-## How you use it
-
-This is a working archive. Start a model you stored. Search the books. Connect Unsloth, Ollama, Open WebUI, LM Studio, llama.cpp, or another OpenAI-compatible or MCP client to the servers this archive keeps ready, and chat with the model from that client. Search returns a passage, the pack, and the license, so you can quote the source. A download starts after you confirm. Files stay where they are until you ask for them.
-
-## The screens
-
-<div class="shot-grid">
-<figure class="shot shot-lead"><img src="/screenshots/home.webp" alt="Inventory screen listing models and books already on this computer" /><figcaption>Inventory. See which models and books are already on this computer before you download anything.</figcaption></figure>
-<figure class="shot"><img src="/screenshots/planner.webp" alt="Planner screen sizing models and the library to this computer and disk" /><figcaption>Planner. Size the model plan and the library to this computer and this disk, so books never crowd out the models.</figcaption></figure>
-<figure class="shot"><img src="/screenshots/maps.webp" alt="Maps screen for saving a home region and downloading an offline street map" /><figcaption>Maps. Save a home region and download its offline street map, so you can find a place when no tile service answers.</figcaption></figure>
-<figure class="shot"><img src="/screenshots/search.webp" alt="Search screen for looking up a passage in the local reference archive" /><figcaption>Search. Look up a passage in the books on this drive. Each result names the pack, the license, and the source you can quote.</figcaption></figure>
-<figure class="shot"><img src="/screenshots/usb-plan.webp" alt="Stick plan for a bootable 32 GB drive" /><figcaption>Stick. Plan a bootable 32 GB drive: the operating system, compact models, a subset of Pocket packs, and space left free.</figcaption></figure>
-<figure class="shot"><img src="/screenshots/bag.webp" alt="Bag screen for copying a compact selection onto a named drive" /><figcaption>Bag. Copy that same compact selection onto a drive you name. A Bag is the file copy of that selection.</figcaption></figure>
-<figure class="shot"><img src="/screenshots/updates.webp" alt="License and freshness checks for files in the archive" /><figcaption>Licenses. Read the catalog licenses for a planned selection, and check whether a newer snapshot exists.</figcaption></figure>
-<figure class="shot"><img src="/screenshots/connect.webp" alt="Connect screen with local endpoints and MCP settings" /><figcaption>Connect. Point Unsloth, Ollama, Open WebUI, LM Studio, llama.cpp, or another OpenAI-compatible or MCP client at this archive.</figcaption></figure>
-</div>
-
-<div class="cta-row">
-  <a class="cta cta-primary" href="/install">Install</a>
-  <a class="cta cta-secondary" href="/docs">Read the docs</a>
-</div>
-
-Built by [Catalyst Forge LLC](https://www.catalystforge.com).

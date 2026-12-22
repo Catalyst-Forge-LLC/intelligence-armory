@@ -21,15 +21,15 @@ const hasLogo = existsSync(join(repoRoot(process.cwd()), 'site', 'static', 'logo
 export default defineFilepressConfig({
 	title: 'Intelligence Armory',
 	description:
-		'A free, open-source local app for an archive you can run: models, the programs that launch them, Wikipedia, books, and maps. Start a model, search the books, and use Unsloth, Ollama, Open WebUI, LM Studio, llama.cpp, or another OpenAI-compatible or MCP client. Windows, macOS, and Linux.',
-	tagline: 'Models, books, and maps. Yours when the network is not.',
-	lede: 'A local archive of AI models, books, and maps. Run the models and search the books on this computer. Size it to the drive you have, from a 32 GB stick to an 8 TB disk.',
+		'Keep AI models, the apps that run them, a library and maps on a drive you own. All of it works with the network off. Free and open source for Windows, macOS and Linux.',
+	tagline: 'Be ready for the day the internet is not there.',
+	lede: 'AI models, the apps that run them, a library and maps, on a drive you own.',
 	url: 'https://intelligencearmory.com',
 	author: 'Catalyst Forge LLC',
 	// Omitted logo defaults to /logo.png and the build expects the file.
 	// Null keeps a text masthead until site/static/logo.png is added.
-	logo: hasLogo ? '/logo.png?v=428bbdb2' : null,
-	ogImage: hasLogo ? '/og.png?v=428bbdb2' : undefined,
+	logo: hasLogo ? '/logo.png?v=case1' : null,
+	ogImage: hasLogo ? '/og.png?v=case1' : undefined,
 	homePage: 'about',
 	topics: [
 		{ label: 'Guides', tag: 'guides' },

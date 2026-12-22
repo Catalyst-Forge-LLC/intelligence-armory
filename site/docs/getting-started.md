@@ -2,60 +2,24 @@
 title: Getting started
 ---
 
-## What
+In four steps you’ll have an armory on a drive you choose, with a model you can talk to and books you can search offline.
 
-Getting started puts Intelligence Armory on this computer, creates a local archive, and opens the app.
+## 1. Get the app
 
-A local archive is the copy you keep: models, the programs that run them, and the books and maps beside them. You choose where that archive lives. After the files are on disk, you start a model, search the books, and use both live on this computer.
-
-## What for
-
-You need the archive in place before you choose models or books. This procedure does not download a model. You can look at the plan, then decide.
-
-## How
-
-Work from the app. The same steps from a terminal are under [From the command line](#from-the-command-line). Ports, flags, and file names are in [Reference](#reference).
-
-### Before you start
-
-You need four things:
-
-1. **Node.js 22.13 or newer.** This is the program that runs the app. In a terminal, run `node -v`.
-2. **pnpm 10.** This installs the project's packages. In a terminal, run `pnpm -v`. If the command is missing, run `corepack enable`, then check again.
-3. **Git**, so you can copy this repository. In a terminal, run `git --version`.
-4. **A place for the archive.** A disk with room for the library you plan to keep. For a first look, the default location inside the repository is enough.
-
-There is no published installer yet. You run the app from a copy of this repository.
-
-### Copy the repository
+You need Node.js 22.13 or newer, pnpm 10 and Git. If `pnpm` is missing, run `corepack enable`. There’s no installer yet, so you run the app from a copy of the repository.
 
 ```bash
 git clone https://github.com/Catalyst-Forge-LLC/intelligence-armory.git
 cd intelligence-armory
-```
-
-Stay in that directory for every command below.
-
-### Install, then open the app
-
-```bash
 pnpm install
 pnpm dev
 ```
 
-`pnpm install` fetches what the app needs. `pnpm dev` builds the app and starts it on this computer. Leave that terminal open.
+Leave that terminal open, and open `http://127.0.0.1:5173` in a browser. That address works only on this computer.
 
-When the terminal prints a web address, open it in a browser:
+## 2. Choose where it lives
 
-`http://127.0.0.1:5173`
-
-That address stays on this computer. It is not a public website.
-
-### Where the archive lives
-
-If you have not named a location, the first run creates a local archive at `.ia-dev` inside the repository. That is enough to look around. The files stay on this computer.
-
-To keep the archive on a drive you choose, stop the app with Ctrl+C, then start it again with that location.
+The first run uses a folder called `.ia-dev` inside the repository, which is fine for a look around. To keep the armory on your own drive, stop the app with Ctrl+C and start it again with the place you want.
 
 On macOS or Linux:
 
@@ -70,23 +34,25 @@ $env:IA_ROOT = "$HOME\IntelligenceArmory"
 pnpm dev
 ```
 
-`IA_ROOT` is the archive location. Use a path on the disk that has the room you need. The next time you start the app, set the same location, or the app will open the default archive again.
+Use the same place each time, or the app opens the first folder again.
 
-### First look
+## 3. Pick what to pack
 
-The app opens on **Inventory**. That page is what is already on this computer. A scan reports what it finds. It does not rename, move, or delete.
+Open **Planner**. Choose the memory in your computer, then a library size. Pocket is about 36 GB and Practical is about 454 GB. Yellow shows what you still need to download.
 
-Then:
+![Planner showing what fits on the drive](/screenshots/planner.webp)
 
-1. Open **Planner**. Pick the computer size and the library. The list is a plan. Nothing downloads yet.
-2. Open **Queue**. Read the list. Confirm, then start the download.
-3. Come back to Inventory when you want to see what arrived.
-4. Open **Programs**. Start a model you stored. Point Unsloth, Ollama, Open WebUI, LM Studio, llama.cpp, or another OpenAI-compatible or MCP client at the address. Follow [Run](/docs/run).
-5. Open **Search**. Look up a passage in the books on the drive. Follow [Search](/docs/search).
+Add the plan to the queue, then open **Queue**, tick the box and start. Nothing downloads before that.
 
-Maps, Stick, Bag, and Connect can wait. Each has its own guide.
+Already have models on this computer? **Inventory** can scan for them. A scan doesn’t move or delete anything.
 
-A download starts only after you confirm it. Opening the app does not start a model. After the files are here, the archive is ready to launch them.
+## 4. Try it with the network off
+
+Open **Programs**, start a model you packed, and copy its address into the chat app you use. Unsloth, Ollama, Open WebUI, LM Studio and any other OpenAI-compatible or MCP app will work. [Run](/docs/run) has the details.
+
+Then open **Search** and look something up. [Search](/docs/search) explains what it can find.
+
+> **Next: build a stick you can start from.** Take small models and a pocket library to any computer. [Live USB](/docs/usb)
 
 ## From the command line
 

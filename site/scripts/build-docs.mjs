@@ -101,7 +101,12 @@ function renderMarkdown(md) {
 			const level = heading[1].length;
 			const text = heading[2].trim();
 			const id = slugify(text);
-			html.push(`<h${level} id="${id}">${inlineFormat(text)}</h${level}>`);
+			const step = level === 2 ? /^(\d+)\. (.+)$/.exec(text) : null;
+			html.push(
+				step
+					? `<h2 class="step" id="${id}"><span class="n">${step[1]}</span>${inlineFormat(step[2])}</h2>`
+					: `<h${level} id="${id}">${inlineFormat(text)}</h${level}>`,
+			);
 			if (level >= 2) toc.push({ level, id, text });
 			i += 1;
 			continue;
@@ -125,7 +130,7 @@ function renderMarkdown(md) {
 			}
 			if (rows.length > 0) {
 				const [head, ...body] = rows;
-				html.push('<table><thead><tr>');
+				html.push('<div class="table-scroll"><table><thead><tr>');
 				for (const c of head) html.push(`<th>${inlineFormat(c)}</th>`);
 				html.push('</tr></thead><tbody>');
 				for (const row of body) {
@@ -133,20 +138,22 @@ function renderMarkdown(md) {
 					for (const c of row) html.push(`<td>${inlineFormat(c)}</td>`);
 					html.push('</tr>');
 				}
-				html.push('</tbody></table>');
+				html.push('</tbody></table></div>');
 			}
 			continue;
 		}
 
 		const ul = /^[-*]\s+(.+)$/.exec(line);
 		const ol = /^\d+\.\s+(.+)$/.exec(line);
+		// A list interrupted by a picture keeps its count.
+		const first = ol ? Number.parseInt(line, 10) : 1;
 		if (ul || ol) {
 			flushPara();
 			const type = ul ? 'ul' : 'ol';
 			if (listType !== type) {
 				flushList();
 				listType = type;
-				html.push(`<${type}>`);
+				html.push(first > 1 ? `<ol start="${first}">` : `<${type}>`);
 			}
 			html.push(`<li>${inlineFormat((ul || ol)[1])}</li>`);
 			i += 1;
@@ -261,27 +268,26 @@ function renderPage(item, bodyHtml, toc, prev, next) {
 <head>
 	<meta charset="utf-8" />
 	<meta name="viewport" content="width=device-width, initial-scale=1" />
-	<title>${escapeHtml(title)} · Intelligence Armory docs</title>
-	<meta name="description" content="Intelligence Armory documentation — ${escapeHtml(title)}" />
+	<title>${escapeHtml(title)}, Intelligence Armory</title>
+	<meta name="description" content="${escapeHtml(title)}. How to use Intelligence Armory." />
+	<link rel="icon" type="image/png" href="/favicon.png" />
 	<link rel="stylesheet" href="/docs/assets/docs.css" />
 </head>
 <body>
 	<header class="docs-top">
-		<button type="button" class="docs-menu-btn" data-docs-menu aria-label="Toggle docs menu">Menu</button>
-		<a class="docs-brand" href="/" aria-label="intelligence ARMORY">
-			<ia-lockup layout="row" logo="/logo.png?v=428bbdb2"></ia-lockup>
-			<span class="docs-brand-label">Docs</span>
-		</a>
+		<button type="button" class="docs-menu-btn" data-docs-menu aria-expanded="false" aria-controls="docs-nav">Menu</button>
+		<a class="docs-brand" href="/" aria-label="Intelligence Armory"><ia-lockup></ia-lockup></a>
 		<nav class="docs-top-links">
-			<a href="/">Home</a>
+			<a href="/docs/" aria-current="page">Docs</a>
+			<a href="/writing">Posts</a>
 			<a href="/install">Install</a>
 			<a href="https://github.com/Catalyst-Forge-LLC/intelligence-armory">GitHub</a>
 		</nav>
 	</header>
 	<div class="docs-shell">
-		<aside class="docs-sidebar" aria-label="Docs">
+		<nav class="docs-sidebar" id="docs-nav" aria-label="Docs">
 			${sidebar}
-		</aside>
+		</nav>
 		<main class="docs-main">
 			<article class="docs-article">
 				<h1>${escapeHtml(title)}</h1>
