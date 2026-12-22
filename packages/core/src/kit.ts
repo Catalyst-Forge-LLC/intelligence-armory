@@ -36,12 +36,12 @@ const NEED_PACKS: Record<NeedId, Need> = {
     full: ["zim:wikipedia_en_all_nopic", "zim:wikivoyage_en_all_maxi", "zim:wiktionary_en_all_nopic", "zim:libretexts"],
   },
   offgrid: {
-    small: ["zim:ready_gov", "zim:zimgit_water", "zim:appropedia", "zim:lowtech_solar", "zim:energypedia", "zim:ifixit_en_all", "pmtiles:protomaps-world-z8", "dataset:osmnames-100k"],
-    full: ["zim:ready_gov", "zim:zimgit_water", "zim:appropedia", "zim:lowtech_solar", "zim:energypedia", "zim:ifixit_en_all", "pmtiles:protomaps-world-z10", "dataset:osmnames-planet"],
+    small: ["zim:ready_gov", "zim:zimgit_water", "zim:zimgit_food", "zim:usda_canning", "zim:zimgit_disaster", "zim:appropedia", "zim:lowtech_solar", "zim:energypedia", "zim:ifixit_en_all", "pmtiles:protomaps-world-z8", "dataset:osmnames-100k"],
+    full: ["zim:ready_gov", "zim:zimgit_water", "zim:zimgit_food", "zim:usda_canning", "zim:zimgit_disaster", "zim:appropedia", "zim:lowtech_solar", "zim:energypedia", "zim:ifixit_en_all", "pmtiles:protomaps-world-z10", "dataset:osmnames-planet"],
   },
   care: {
-    small: ["zim:medlineplus", "zim:mdwiki_en_all_maxi", "zim:wikipedia_en_medicine_nopic", "zim:wikivet", "zim:stackexchange_pets"],
-    full: ["zim:medlineplus", "zim:mdwiki_en_all_maxi", "zim:wikipedia_en_medicine_nopic", "zim:wikivet", "zim:stackexchange_pets"],
+    small: ["zim:medlineplus", "zim:nhs_medicines", "zim:mdwiki_en_all_maxi", "zim:wikipedia_en_medicine_nopic", "zim:wikivet", "zim:stackexchange_pets"],
+    full: ["zim:medlineplus", "zim:nhs_medicines", "zim:mdwiki_en_all_maxi", "zim:wikipedia_en_medicine_nopic", "zim:wikivet", "zim:stackexchange_pets"],
   },
   work: {
     small: ["zim:devdocs_en", "zim:mdn", "zim:python_docs"],

@@ -214,6 +214,41 @@
       "notes": "Reference text. The snapshot date is the date of the file, and it is not current clinical guidance. Text-only medicine subset, separate from the full Wikipedia packs."
     },
     {
+      "id": "zim:nhs_medicines",
+      "kind": "zim",
+      "name": "NHS medicines A to Z",
+      "tier": "K0",
+      "use": [
+        "reference"
+      ],
+      "source": {
+        "type": "http",
+        "url": "https://download.kiwix.org/zim/zimit/nhs.uk_en_medicines_2026-09b.zim",
+        "directory": "https://download.kiwix.org/zim/zimit/",
+        "match": "nhs.uk_en_medicines_",
+        "sha256_url": "https://download.kiwix.org/zim/zimit/nhs.uk_en_medicines_2026-09b.zim.sha256"
+      },
+      "bytes": 15728640,
+      "bytes_estimated": true,
+      "snapshot": "2026-09b",
+      "supersedes": null,
+      "license": {
+        "id": "ogl-uk-3.0",
+        "review": false,
+        "attribution": "NHS website, licensed under the Open Government Licence"
+      },
+      "provenance": {
+        "publisher": "Kiwix",
+        "source_url": "https://download.kiwix.org/zim/zimit/",
+        "resolution": "directory"
+      },
+      "serves": [
+        "kiwix-serve"
+      ],
+      "checked": "2026-12-22",
+      "notes": "British names: paracetamol is acetaminophen. The snapshot date is the date of the file, and it is not current clinical guidance. Size is the rounded directory index."
+    },
+    {
       "id": "zim:wikivet",
       "kind": "zim",
       "name": "WikiVet, veterinary reference",
@@ -422,6 +457,111 @@
       ],
       "checked": "2026-12-14",
       "notes": "Small water-and-sanitation bundle. Snapshot 2024-08. License is per article; review is set."
+    },
+    {
+      "id": "zim:zimgit_food",
+      "kind": "zim",
+      "name": "Food preparation (zimgit)",
+      "tier": "K0",
+      "use": [
+        "reference"
+      ],
+      "source": {
+        "type": "http",
+        "url": "https://download.kiwix.org/zim/other/zimgit-food-preparation_en_2025-04.zim",
+        "directory": "https://download.kiwix.org/zim/other/",
+        "match": "zimgit-food-preparation_en_",
+        "sha256_url": "https://download.kiwix.org/zim/other/zimgit-food-preparation_en_2025-04.zim.sha256"
+      },
+      "bytes": 97517568,
+      "bytes_estimated": true,
+      "snapshot": "2025-04",
+      "supersedes": null,
+      "license": {
+        "id": "other",
+        "review": true,
+        "attribution": "See the ZIM credits"
+      },
+      "provenance": {
+        "publisher": "Kiwix",
+        "source_url": "https://download.kiwix.org/zim/other/",
+        "resolution": "directory"
+      },
+      "serves": [
+        "kiwix-serve"
+      ],
+      "checked": "2026-12-22",
+      "notes": "A collection of guides from several sources. Check each one's license before sharing it. Size is the rounded directory index."
+    },
+    {
+      "id": "zim:usda_canning",
+      "kind": "zim",
+      "name": "USDA guide, 2015",
+      "tier": "K0",
+      "use": [
+        "reference"
+      ],
+      "source": {
+        "type": "http",
+        "url": "https://download.kiwix.org/zim/other/usda-2015_en_2025-04.zim",
+        "directory": "https://download.kiwix.org/zim/other/",
+        "match": "usda-2015_en_",
+        "sha256_url": "https://download.kiwix.org/zim/other/usda-2015_en_2025-04.zim.sha256"
+      },
+      "bytes": 19922944,
+      "bytes_estimated": true,
+      "snapshot": "2025-04",
+      "supersedes": null,
+      "license": {
+        "id": "public-domain",
+        "review": true,
+        "attribution": "U.S. Department of Agriculture"
+      },
+      "provenance": {
+        "publisher": "Kiwix",
+        "source_url": "https://download.kiwix.org/zim/other/",
+        "resolution": "directory"
+      },
+      "serves": [
+        "kiwix-serve"
+      ],
+      "checked": "2026-12-22",
+      "notes": "Named usda-2015 in the Kiwix index, which matches the 2015 Complete Guide to Home Canning. Size is the rounded directory index."
+    },
+    {
+      "id": "zim:zimgit_disaster",
+      "kind": "zim",
+      "name": "After a disaster (zimgit)",
+      "tier": "K0",
+      "use": [
+        "reference"
+      ],
+      "source": {
+        "type": "http",
+        "url": "https://download.kiwix.org/zim/other/zimgit-post-disaster_en_2024-05.zim",
+        "directory": "https://download.kiwix.org/zim/other/",
+        "match": "zimgit-post-disaster_en_",
+        "sha256_url": "https://download.kiwix.org/zim/other/zimgit-post-disaster_en_2024-05.zim.sha256"
+      },
+      "bytes": 644874240,
+      "bytes_estimated": true,
+      "snapshot": "2024-05",
+      "supersedes": null,
+      "license": {
+        "id": "other",
+        "review": true,
+        "attribution": "See the ZIM credits"
+      },
+      "provenance": {
+        "publisher": "Kiwix",
+        "source_url": "https://download.kiwix.org/zim/other/",
+        "resolution": "directory"
+      },
+      "serves": [
+        "kiwix-serve"
+      ],
+      "checked": "2026-12-22",
+      "notes": "A collection of guides from several sources. Check each one's license before sharing it. Size is the rounded directory index."
     },
     {
       "id": "zim:lowtech_solar",

@@ -69,7 +69,7 @@ ia bag --tier K0 --to E:/
 
 `ia bag plan` writes `bag.json` in the archive. The recipe inside it is the same document `ia usb plan` writes (`ia.usb.recipe/1` inside `ia.bag/1`).
 
-Pocket is about 36 GB. A 16 GB stick does not hold that library. It holds the three chat models. Use 64 GB when you want the pocket books as well.
+Pocket is about 37 GB. A 16 GB stick does not hold that library. It holds the three chat models. Use 64 GB when you want the pocket books as well.
 
 The small stick models are a separate list from the large-computer plan (about 1.8 TB).
 

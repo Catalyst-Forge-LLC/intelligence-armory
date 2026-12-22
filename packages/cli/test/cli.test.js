@@ -113,7 +113,7 @@ describe("ia cli", () => {
       const body = JSON.parse(plan.out);
       assert.equal(body.schema, "ia.packs.plan/1");
       assert.equal(body.tier, "K0");
-      assert.equal(body.totals.selected_bytes, 36340471063);
+      assert.equal(body.totals.selected_bytes, 37118514455);
       assert.equal(body.selected.some((row) => row.id === "zim:ifixit_en_all"), true);
       assert.equal(body.selected.some((row) => row.id === "zim:ready_gov"), true);
       assert.equal(body.totals.combined_bytes, body.model_selected_bytes + body.totals.selected_bytes);

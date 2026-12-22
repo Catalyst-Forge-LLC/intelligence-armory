@@ -28,7 +28,7 @@ order: 1
 <section class="sizes foam">
 <h2>Pack a pocket, or a whole library</h2>
 <p>Four sizes of library, drawn to scale. Models are planned separately, so the books never push them out.</p>
-<ul><li class="s1"><i></i><h3>Pocket, 36 GB</h3><p>Short Wikipedia, emergency and medical pages, repair, travel, a world map</p></li><li class="s2"><i></i><h3>Practical, 454 GB</h3><p>All of Wikipedia’s text, Stack Exchange, textbooks, classics, street search</p></li><li class="s3"><i></i><h3>Deep, 1.6 TB</h3><p>Wikipedia with pictures, all of Gutenberg, the full world map</p></li><li class="s4"><i></i><h3>Archive, 4.4 TB</h3><p>Everything above, plus research text and TED talks</p></li></ul>
+<ul><li class="s1"><i></i><h3>Pocket, 37 GB</h3><p>Short Wikipedia, emergency and medical pages, repair, travel, a world map</p></li><li class="s2"><i></i><h3>Practical, 455 GB</h3><p>All of Wikipedia’s text, Stack Exchange, textbooks, classics, street search</p></li><li class="s3"><i></i><h3>Deep, 1.6 TB</h3><p>Wikipedia with pictures, all of Gutenberg, the full world map</p></li><li class="s4"><i></i><h3>Archive, 4.4 TB</h3><p>Everything above, plus research text and TED talks</p></li></ul>
 <p class="more"><a href="/docs/packs">Everything in each library</a> <a href="/docs/usb">Make a stick you can start from</a></p>
 </section>
 <section class="begin">

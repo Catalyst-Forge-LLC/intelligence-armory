@@ -28,10 +28,10 @@ import type { PackItem, PacksFile, PackTier } from "../src/types.js";
 
 /** Seed totals from before the map packs, including the pinned doc bundles. */
 const PRIOR_TIER = {
-  K0: 35_765_496_710,
-  K1: 447_160_507_644,
-  K2: 1_619_248_361_603,
-  K3: 4_411_578_093_781,
+  K0: 36_543_540_102,
+  K1: 447_938_551_036,
+  K2: 1_620_026_404_995,
+  K3: 4_412_356_137_173,
 } as const;
 
 function packBytes(packs: PacksFile, id: string): number {

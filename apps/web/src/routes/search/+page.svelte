@@ -132,7 +132,7 @@
 {#if report?.kiwix_error}<p class="banner after">Most books couldn’t be searched, because the library reader didn’t start. {report.kiwix_error}</p>{/if}
 
 {#if books === 0}
-  <div class="blank"><h2>Pack a library first</h2><p class="lede">Pocket is about 36 GB and holds a short Wikipedia, medical and repair guides, and travel pages.</p><a class="btn primary" href="/planner">Open Planner</a></div>
+  <div class="blank"><h2>Pack a library first</h2><p class="lede">Pocket is about 37 GB and holds a short Wikipedia, medical and repair guides, and travel pages.</p><a class="btn primary" href="/planner">Open Planner</a></div>
 {:else if report && report.results.length === 0}
   <div class="blank"><h2>Nothing found for “{report.query}”</h2><p class="lede">Try fewer words, or a more common name for it.</p></div>
 {:else if report && hit}

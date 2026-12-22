@@ -42,7 +42,7 @@
 
   const needs: Array<{ id: Need; label: string; note: string; art: Engraving }> = [
     { id: "internet", label: "The internet goes down", note: "Wikipedia and travel guides", art: "library" },
-    { id: "offgrid", label: "You’re off the grid", note: "Water, power, repairs and a world map", art: "maps" },
+    { id: "offgrid", label: "You’re off the grid", note: "Water, food, power, repairs and a world map", art: "maps" },
     { id: "care", label: "Someone needs care", note: "Medical books, and vet books for pets", art: "library" },
     { id: "work", label: "You have to keep working", note: "Programming docs and answers", art: "apps" },
   ];

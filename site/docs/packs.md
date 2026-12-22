@@ -8,8 +8,8 @@ Knowledge packs are the books, manuals, maps, and source code in the archive. Th
 
 The library is a ladder. Each rung includes the ones below it. Where a larger pack continues a smaller one, the plan keeps the larger pack.
 
-1. **Pocket.** Short reference, emergency pages, repair manuals, and a zoomed-out world map. About 36 GB.
-2. **Practical.** Full English Wikipedia as text, programming answers, and a closer map. About 454 GB. Street maps for regions you add are extra.
+1. **Pocket.** Short reference, emergency pages, repair manuals, and a zoomed-out world map. About 37 GB.
+2. **Practical.** Full English Wikipedia as text, programming answers, and a closer map. About 455 GB. Street maps for regions you add are extra.
 3. **Deep.** Wikipedia with images, the full book scan, and the full world map. About 1.6 TB.
 4. **Archive.** The bulk sources those smaller packs are drawn from, including the OpenStreetMap planet file. About 4.4 TB.
 
@@ -41,9 +41,9 @@ If you already have a matching file, Inventory can adopt it. The name and size m
 - Wikipedia, introductions only
 - Wikivoyage, for travel
 - ready.gov, for emergency preparedness
-- Medical reference: MedlinePlus, a clinical wiki, and Wikipedia's medicine pages
+- Medical reference: MedlinePlus, a clinical wiki, the NHS guide to medicines, and Wikipedia's medicine pages
 - For animals: WikiVet, a reference written for vets, and Pets Stack Exchange
-- Repair (iFixit), low-tech how-to (Appropedia), energy (energypedia), water and sanitation, and Low-tech Magazine's solar site
+- Repair (iFixit), low-tech how-to (Appropedia), energy (energypedia), water and sanitation, food, what to do after a disaster, and Low-tech Magazine's solar site
 - Programming and system manuals: DevDocs, MDN, Python, SQLite, Rust, PostgreSQL, man pages, the Arch Wiki, OpenWrt, OWASP, tldr pages, and the source for Zeal (an offline documentation browser)
 - A world map, zoomed out, and a short list of place names
 
@@ -75,6 +75,8 @@ If you already have a matching file, Inventory can adopt it. The name and size m
 - TED talks
 
 Kiwix is the reader for those packaged books. Search is in [Search](/docs/search). After the books are on disk, Search can start the reader on this computer.
+
+Some collections, such as the ones on food and disasters, may be made of PDFs. You can open and read those, but Ask may not find what’s inside them.
 
 WikiVet is a reference written for vets, and Pets Stack Exchange is questions answered by other owners. Neither replaces a vet. WikiVet is CC BY-NC-ND 3.0 except where noted: share it unchanged, and not for commercial use.
 
@@ -123,8 +125,8 @@ Bundled totals from the December 2026 seed, with an open budget. Regions you add
 
 | Rung | Code | About |
 | --- | --- | --- |
-| Pocket | K0 | 36 GB |
-| Practical | K1 | 454 GB |
+| Pocket | K0 | 37 GB |
+| Practical | K1 | 455 GB |
 | Deep | K2 | 1.6 TB |
 | Archive | K3 | 4.4 TB |
 
