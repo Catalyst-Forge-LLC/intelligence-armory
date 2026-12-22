@@ -33,7 +33,7 @@ export async function clientApiCalls(dir: string): Promise<ClientCall[]> {
     for (const match of text.matchAll(call)) {
       const index = match.index ?? 0;
       const after = text.slice(index + match[0].length);
-      const nextCall = after.search(/\bapi(?:<[^>\n]*>)?\(/);
+      const nextCall = after.search(/\b(?:api(?:<[^>\n]*>)?|fetch)\(/);
       const slice = nextCall === -1 ? after.slice(0, 400) : after.slice(0, nextCall);
       const method = /method:\s*["']POST["']/.test(slice) ? "POST" : "GET";
       const pathname = match[2] ?? "";

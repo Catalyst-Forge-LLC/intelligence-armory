@@ -1,5 +1,6 @@
 <script lang="ts">
   import { onMount } from "svelte";
+  import Tabs from "$lib/Tabs.svelte";
   import { api } from "$lib/api";
   import CopyText from "$lib/CopyText.svelte";
   import { formatBytes, formatShort } from "$lib/format";
@@ -223,6 +224,8 @@
     return row.files > 1 ? `${size}, ${row.filesDone} of ${row.files} files` : size;
   }
 </script>
+
+<Tabs label="Planner" tabs={[{ href: "/planner", label: "Plan" }, { href: "/queue", label: "Downloads" }]} />
 
 <div class="head">
   <h1>{headline}</h1>

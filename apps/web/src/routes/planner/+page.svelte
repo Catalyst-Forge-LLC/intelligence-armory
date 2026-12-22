@@ -1,5 +1,6 @@
 <script lang="ts">
   import { onMount } from "svelte";
+  import Tabs from "$lib/Tabs.svelte";
   import { api } from "$lib/api";
   import CopyText from "$lib/CopyText.svelte";
   import KnowledgePlan from "$lib/KnowledgePlan.svelte";
@@ -156,6 +157,8 @@
     }
   }
 </script>
+
+<Tabs label="Planner" tabs={[{ href: "/planner", label: "Plan" }, { href: "/queue", label: "Downloads" }]} />
 
 {#if error}<p class="banner bad" role="alert">{error}</p>{/if}
 

@@ -1,5 +1,6 @@
 <script lang="ts">
   import { onMount } from "svelte";
+  import TakeTabs from "$lib/TakeTabs.svelte";
   import { api } from "$lib/api";
   import CopyText from "$lib/CopyText.svelte";
   import CarryCase from "$lib/CarryCase.svelte";
@@ -68,6 +69,7 @@
   let error = $state("");
   let wrote = $state("");
   let other = $state(false);
+  let canBuild = $state(true);
   let regionQuery = $state("");
   let regionHits = $state<Region[]>([]);
   let saved = $state<Region[]>([]);
@@ -121,6 +123,7 @@
   onMount(() => {
     const requested = Number(new URLSearchParams(location.search).get("step") ?? "1");
     if (requested >= 1 && requested <= 6) step = requested;
+    void api<{ can_build_stick: boolean }>("/api/drives").then((body) => { canBuild = body.can_build_stick; }).catch(() => undefined);
     void loadRegions().then(() => plan()).catch((err) => {
       error = err instanceof Error ? err.message : String(err);
     });
@@ -205,6 +208,10 @@
     }
   }
 </script>
+
+<TakeTabs />
+
+{#if !canBuild}<p class="banner">The installed app can’t build this kind of stick yet. You can plan one here, but building it takes the version you <a href="https://intelligencearmory.com/install" target="_blank" rel="noreferrer">run from the code</a>. <a href="/take">Copying to a drive</a> works from here.</p>{/if}
 
 <div class="head"><h1>{headlines[step - 1]}</h1></div>
 

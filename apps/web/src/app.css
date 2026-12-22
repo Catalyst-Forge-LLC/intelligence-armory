@@ -54,9 +54,9 @@ code, .mono { font-family: var(--mono); font-size: 0.88em; }
 .top { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 24px; padding: 16px 0; }
 .brand { color: var(--ink); text-decoration: none; }
 .btn.menu-btn { display: none; }
-.menu { display: flex; flex: 1 1 600px; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 20px; }
+.menu { display: flex; flex: 1 1 600px; align-items: center; justify-content: space-between; gap: 8px 16px; }
 .menu nav { display: flex; flex-wrap: wrap; gap: 4px; }
-.menu nav a { padding: 10px 12px; border-radius: 6px; color: var(--soft); text-decoration: none; }
+.menu nav a { padding: 10px 11px; border-radius: 6px; color: var(--soft); text-decoration: none; }
 .menu nav a:hover { color: var(--ink); background: rgba(16, 32, 46, 0.08); }
 .menu nav a.active { background: var(--blue); color: #fff; font-weight: 600; }
 .find { flex: 0 1 230px; }

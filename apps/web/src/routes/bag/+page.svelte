@@ -1,5 +1,6 @@
 <script lang="ts">
   import { onMount } from "svelte";
+  import TakeTabs from "$lib/TakeTabs.svelte";
   import { api } from "$lib/api";
   import CarryCase from "$lib/CarryCase.svelte";
   import { formatShort } from "$lib/format";
@@ -54,6 +55,8 @@
     }
   }
 </script>
+
+<TakeTabs />
 
 <div class="head">
   <h1>{bag ? `A bag with ${bag.recipe.models.length} ${bag.recipe.models.length === 1 ? "model" : "models"} and ${bag.recipe.packs.length} ${bag.recipe.packs.length === 1 ? "book" : "books and maps"}` : "Pack a bag"}</h1>

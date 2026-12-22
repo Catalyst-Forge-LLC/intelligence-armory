@@ -3,27 +3,57 @@
   import "../../../../design/brand/ia-lockup.js";
   import { afterNavigate, goto } from "$app/navigation";
   import { page } from "$app/stores";
+  import { onMount } from "svelte";
+  import { setMode, view, type Mode } from "$lib/mode.svelte";
 
   let { children } = $props();
   let open = $state(false);
   let query = $state("");
 
-  const links = [
-    { href: "/", label: "Inventory" },
-    { href: "/planner", label: "Planner" },
-    { href: "/queue", label: "Queue" },
+  interface Link {
+    href: string;
+    label: string;
+    /** Other screens that sit under this one. */
+    also?: string[];
+  }
+
+  const simple: Link[] = [
+    { href: "/ask", label: "Ask" },
+    { href: "/pack", label: "Pack" },
+    { href: "/take", label: "Take it" },
+  ];
+  const advanced: Link[] = [
+    { href: "/ask", label: "Ask" },
+    { href: "/inventory", label: "Inventory" },
+    { href: "/planner", label: "Planner", also: ["/queue", "/pack"] },
     { href: "/runtimes", label: "Programs" },
     { href: "/search", label: "Search" },
     { href: "/maps", label: "Maps" },
-    { href: "/usb", label: "Stick" },
-    { href: "/bag", label: "Bag" },
+    { href: "/take", label: "Take it", also: ["/usb", "/bag"] },
     { href: "/connect", label: "Connect" },
   ];
+  let links = $derived(view.mode === "advanced" ? advanced : simple);
 
-  function active(href: string, pathname: string): boolean {
-    if (href === "/") return pathname === "/";
-    return pathname === href || pathname.startsWith(`${href}/`);
+  /** Where each Simple place leads when Advanced is switched on, and back. */
+  const deeper: Record<string, string> = { "/pack": "/planner" };
+  const simpler: Record<string, string> = { "/planner": "/pack", "/queue": "/pack", "/inventory": "/pack", "/runtimes": "/pack", "/search": "/ask", "/connect": "/ask", "/bag": "/take" };
+
+  function active(link: Link, pathname: string): boolean {
+    return [link.href, ...(link.also ?? [])].some((href) => pathname === href || pathname.startsWith(`${href}/`));
   }
+
+  function choose(mode: Mode): void {
+    if (mode === view.mode) return;
+    setMode(mode);
+    const next = (mode === "advanced" ? deeper : simpler)[$page.url.pathname];
+    if (next) void goto(next);
+  }
+
+  // The installed app closes itself once no window has been open for a while. This says one still is.
+  onMount(() => {
+    const timer = setInterval(() => void fetch("/api/health").catch(() => undefined), 60_000);
+    return () => clearInterval(timer);
+  });
 
   function find(event: SubmitEvent): void {
     event.preventDefault();
@@ -36,7 +66,7 @@
     open = false;
   });
 
-  let here = $derived(links.find((link) => active(link.href, $page.url.pathname))?.label);
+  let here = $derived(links.find((link) => active(link, $page.url.pathname))?.label);
 </script>
 
 <svelte:head><title>{here ? `${here}, Intelligence Armory` : "Intelligence Armory"}</title></svelte:head>
@@ -48,17 +78,35 @@
     <div class="menu" id="menu" class:open>
       <nav aria-label="Primary">
         {#each links as link}
-          <a href={link.href} class:active={active(link.href, $page.url.pathname)} aria-current={active(link.href, $page.url.pathname) ? "page" : undefined}>{link.label}</a>
+          <a href={link.href} class:active={active(link, $page.url.pathname)} aria-current={active(link, $page.url.pathname) ? "page" : undefined}>{link.label}</a>
         {/each}
       </nav>
-      {#if !active("/search", $page.url.pathname)}
+      <div class="right">
+      {#if view.mode === "advanced" && $page.url.pathname !== "/search"}
         <form class="find" role="search" onsubmit={find}>
           <input type="search" aria-label="Search the books" placeholder="Search the books" bind:value={query} />
         </form>
       {/if}
+        <div class="choices slim mode" role="group" aria-label="How much to show">
+          {#each [["simple", "Simple"], ["advanced", "Advanced"]] as const as [id, label]}
+            <button type="button" class:on={view.mode === id} aria-pressed={view.mode === id} onclick={() => choose(id)}>{label}</button>
+          {/each}
+        </div>
+      </div>
     </div>
   </header>
+  {#if $page.url.searchParams.get("unplugged")}
+    <p class="banner">Your armory at {$page.url.searchParams.get("unplugged")} isn’t plugged in, so this is the one on this computer. Plug the drive in and open the app again to use it.</p>
+  {/if}
   <main>
     {@render children()}
   </main>
 </div>
+
+<style>
+  .right { display: flex; flex: 0 1 auto; align-items: center; gap: 10px 14px; margin-left: auto; }
+  .mode { flex: none; }
+  .mode button { min-height: 38px; padding: 4px 12px; }
+  .find { flex: 0 1 180px; min-width: 110px; }
+  @media (max-width: 1000px) { .right { flex-wrap: wrap; margin-top: 10px; } .find { flex: 1 1 200px; margin: 0; } }
+</style>
