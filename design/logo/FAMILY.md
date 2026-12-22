@@ -1,5 +1,7 @@
 # Catalyst Forge logo family, and the Armory rack
 
+The mark in use is `armory-mark.svg`, an engraved hexagon rosette, with `armory-icon.png` as its app icon. The rendered rack described below is the earlier mark, kept for reference.
+
 The flat favicon glyphs (BugSweeper’s chevron, UXcalibur’s `blade.svg`, the first Armory rack) are a separate, smaller system. The logos on [catalystforge.com/tools](https://catalystforge.com/tools) and each tool’s `logo.png` are rendered objects.
 
 ## What the rendered logos share

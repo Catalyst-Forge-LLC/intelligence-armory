@@ -23,7 +23,7 @@ await square(16, join(staticDir, 'favicon-16.png'));
 await square(32, join(staticDir, 'favicon-32.png'));
 await square(180, join(staticDir, 'apple-touch-icon.png'));
 await square(512, join(staticDir, 'icon-512.png'));
-await sharp(logoPath).webp({ lossless: true }).toFile(join(staticDir, 'logo.webp'));
+await sharp(logoPath).webp({ quality: 92 }).toFile(join(staticDir, 'logo.webp'));
 
 const favicon32 = await sharp(logoPath).resize(32, 32, { fit: 'cover', position: 'centre' }).png().toBuffer();
 const href = `data:image/png;base64,${favicon32.toString('base64')}`;
