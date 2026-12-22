@@ -1,5 +1,5 @@
 #!/bin/sh
-# Opens Intelligence Armory in your browser. The app keeps running in the
-# background, and closes itself about ten minutes after you close the page.
+# Opens Intelligence Armory in its own window, or in your browser. It keeps
+# running in the background, and closes itself about ten minutes after you do.
 here=$(dirname "$(readlink -f "$0")")
 exec "$here/node" "$here/app/dist/main.js" app --detach "$@"

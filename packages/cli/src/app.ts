@@ -1,4 +1,5 @@
 import { spawn } from "node:child_process";
+import { existsSync } from "node:fs";
 import { access, mkdir, open, readFile, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
@@ -124,14 +125,48 @@ async function detach(flags: Record<string, string | boolean>): Promise<void> {
   await log.close();
 }
 
-function openWindow(url: string): void {
-  // Edge is part of Windows, and --app gives a plain window with no address bar.
-  const [command, args] = process.platform === "win32"
-    ? ["cmd", ["/d", "/s", "/c", `start "" msedge --app=${url} --window-size=1440,960 || start "" ${url}`]] as const
-    : process.platform === "darwin" ? ["open", [url]] as const : ["xdg-open", [url]] as const;
-  const child = spawn(command, [...args], { stdio: "ignore", detached: true, windowsHide: true, windowsVerbatimArguments: true });
-  child.once("error", () => process.stderr.write(`Open ${url} in a browser.\n`));
-  child.unref();
+const LINUX_BROWSERS = ["google-chrome", "google-chrome-stable", "chromium", "chromium-browser", "microsoft-edge", "microsoft-edge-stable", "brave-browser", "brave", "vivaldi", "vivaldi-stable"];
+const FLATPAK_BROWSERS = ["com.google.Chrome", "org.chromium.Chromium", "com.microsoft.Edge", "com.brave.Browser", "com.vivaldi.Vivaldi"];
+const MAC_BROWSERS = ["Google Chrome", "Chromium", "Microsoft Edge", "Brave Browser", "Vivaldi"];
+
+/**
+ * Ways to show the app, best first. These browsers can show one page in a plain
+ * window with no address bar. The last way is whatever browser the person uses.
+ */
+export function windowCommands(url: string, platform: string = process.platform, env: NodeJS.ProcessEnv = process.env, home = os.homedir(), found: (file: string) => boolean = existsSync): Array<[string, string[]]> {
+  const look = [`--app=${url}`, "--window-size=1440,960"];
+  if (platform === "win32") return [["cmd", ["/d", "/s", "/c", `start "" msedge ${look.join(" ")} || start "" ${url}`]]];
+  if (platform === "darwin") {
+    const app = MAC_BROWSERS.flatMap((name) => ["/Applications", path.posix.join(home, "Applications")].map((dir) => path.posix.join(dir, `${name}.app`))).find(found);
+    // Without -n, a browser that is already open ignores the address.
+    return [...(app ? [["open", ["-na", app, "--args", ...look]] as [string, string[]]] : []), ["open", [url]]];
+  }
+  const dirs = (env.PATH ?? "").split(":").filter((dir) => dir.startsWith("/"));
+  const flatpaks = ["/var/lib/flatpak/exports/bin", path.posix.join(home, ".local/share/flatpak/exports/bin")];
+  const app = [
+    ...LINUX_BROWSERS.flatMap((name) => dirs.map((dir) => path.posix.join(dir, name))),
+    ...FLATPAK_BROWSERS.flatMap((name) => flatpaks.map((dir) => path.posix.join(dir, name))),
+  ].find(found);
+  return [...(app ? [[app, look] as [string, string[]]] : []), ["xdg-open", [url]]];
+}
+
+/** Tries each way in turn. A browser that fails to start says so within a few seconds. */
+async function openWindow(url: string): Promise<void> {
+  for (const [command, args] of windowCommands(url)) {
+    const worked = await new Promise<boolean>((resolve) => {
+      const child = spawn(command, args, { stdio: "ignore", detached: true, windowsHide: true, windowsVerbatimArguments: true });
+      const timer = setTimeout(() => resolve(true), 5000);
+      const done = (ok: boolean) => {
+        clearTimeout(timer);
+        resolve(ok);
+      };
+      child.once("error", () => done(false));
+      child.once("exit", (code) => done(code === 0));
+      child.unref();
+    });
+    if (worked) return;
+  }
+  process.stderr.write(`Open ${url} in a browser.\n`);
 }
 
 export async function runApp(flags: Record<string, string | boolean>): Promise<void> {
@@ -143,13 +178,13 @@ export async function runApp(flags: Record<string, string | boolean>): Promise<v
   const home = appHome();
   // Lets "Take it" bring the app along.
   if (home) process.env.IA_APP_DIR ??= home;
-  const show = flags["no-window"] === true ? () => undefined : openWindow;
+  const show = flags["no-window"] === true ? async () => undefined : openWindow;
   let port = Number(flagString(flags, "port") ?? 7788);
   for (let tries = 0; ; tries += 1) {
     const { state, version } = await alreadyOpen(`http://127.0.0.1:${port}`);
     if (state === "ours" && isOlder(version, APP_VERSION) && await takeOver(`http://127.0.0.1:${port}`)) break;
     if (state === "ours") {
-      show(`http://127.0.0.1:${port}/`);
+      await show(`http://127.0.0.1:${port}/`);
       return;
     }
     if (state === "free") break;
@@ -197,5 +232,5 @@ export async function runApp(flags: Record<string, string | boolean>): Promise<v
     if (watch.tick() && !isQueueRunning(current)) void close();
   }, TICK_MS);
   process.stderr.write(`Intelligence Armory is open at ${server.url}\n`);
-  show(`${server.url}/${picked.unplugged ? `?unplugged=${encodeURIComponent(picked.unplugged)}` : ""}`);
+  void show(`${server.url}/${picked.unplugged ? `?unplugged=${encodeURIComponent(picked.unplugged)}` : ""}`);
 }

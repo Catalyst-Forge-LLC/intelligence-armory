@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import http from "node:http";
 import { it } from "node:test";
-import { chooseRoot, idleWatch, settingsFile } from "../dist/app.js";
+import { chooseRoot, idleWatch, settingsFile, windowCommands } from "../dist/app.js";
 import { fromThisComputer, startServer } from "../dist/serve.js";
 import { APP_VERSION, initArmory, isOlder } from "@ia/core";
 
@@ -118,4 +118,16 @@ it("knows which version it is, and closes for a newer one", async () => {
     await Promise.all([server.close(), shared.close()]);
     await rm(home, { recursive: true, force: true });
   }
+});
+
+it("opens a plain window when a browser can show one, and a tab when none can", () => {
+  const url = "http://127.0.0.1:7788/";
+  const ways = (platform, ...files) => windowCommands(url, platform, { PATH: "/usr/bin:relative:/snap/bin" }, "/home/me", (file) => files.includes(file)).map(([command, args]) => [command, ...args].join(" "));
+  const look = `--app=${url} --window-size=1440,960`;
+  assert.deepEqual(ways("linux"), [`xdg-open ${url}`]);
+  assert.deepEqual(ways("linux", "/snap/bin/chromium", "relative/google-chrome"), [`/snap/bin/chromium ${look}`, `xdg-open ${url}`]);
+  assert.deepEqual(ways("linux", "/home/me/.local/share/flatpak/exports/bin/com.brave.Browser")[0], `/home/me/.local/share/flatpak/exports/bin/com.brave.Browser ${look}`);
+  assert.deepEqual(ways("darwin"), [`open ${url}`]);
+  assert.deepEqual(ways("darwin", "/Applications/Microsoft Edge.app", "/home/me/Applications/Google Chrome.app"), [`open -na /home/me/Applications/Google Chrome.app --args ${look}`, `open ${url}`]);
+  assert.match(ways("win32")[0], /start "" msedge --app=/);
 });

@@ -28,7 +28,9 @@ Not sure which you have? Open the Apple menu and choose **About This Mac**. Most
 2. Open it from Applications. Your Mac says it can’t check the app. Press **Done**.
 3. Open **System Settings**, then **Privacy & Security**. Scroll down to the line about Intelligence Armory, press **Open Anyway**, and enter your password.
 
-You’ll do that once for each version. If you’d rather not, that’s a sensible choice, and you can wait until it’s registered. It opens in your browser.
+You’ll do that once for each version. If you’d rather not, that’s a sensible choice, and you can wait until it’s registered.
+
+It opens in its own window if you have Chrome, Edge or Brave, and in your usual browser if you don’t.
 
 ### On Linux
 
@@ -36,7 +38,9 @@ You’ll do that once for each version. If you’d rather not, that’s a sensib
 
 Open the first one with your software installer, or run `sudo apt install ./Intelligence-Armory-*.deb` in the folder you saved it to. For the other one, unpack it and run `./install.sh` inside. That one installs for you only and needs no administrator.
 
-Then open **Intelligence Armory** from your apps menu. It opens in your browser. It needs an ordinary 64-bit computer, so not a Raspberry Pi. The built-in model runner doesn’t use a graphics card on Linux yet. If you have one, run [Ollama](https://ollama.com) as well and pick one of its models in Ask.
+Then open **Intelligence Armory** from your apps menu. It opens in its own window if you have Chrome, Chromium, Edge or Brave, and in your usual browser if you don’t.
+
+It needs an ordinary 64-bit computer, so not a Raspberry Pi. The built-in model runner doesn’t use a graphics card on Linux yet. If you have one, run [Ollama](https://ollama.com) as well and pick one of its models in Ask.
 
 ### From the code
 
