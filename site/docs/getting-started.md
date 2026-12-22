@@ -2,11 +2,41 @@
 title: Getting started
 ---
 
-In four steps you’ll have an armory on a drive you choose, with a model you can talk to and books you can search offline.
+In four steps you’ll have an armory on a drive you choose, with a model that answers from your own books.
 
 ## 1. Get the app
 
-You need Node.js 22.13 or newer, pnpm 10 and Git. If `pnpm` is missing, run `corepack enable`. There’s no installer yet, so you run the app from a copy of the repository.
+**On Windows**, download the newest Setup file from the [releases page](https://github.com/Catalyst-Forge-LLC/intelligence-armory/releases) and open it. There’s nothing else to install, and it doesn’t need an administrator. Windows may warn that it doesn’t recognize the app, because the file isn’t signed yet. Choose **More info**, then **Run anyway**.
+
+**On macOS and Linux**, or to work on the code, [run it from the repository](#run-it-from-the-code).
+
+## 2. Say what you’re preparing for
+
+Open **Pack** and pick from the four plates. The app looks at your computer and adds a model that suits it. **The essentials** is about 30 to 70 GB, depending on the model. **The full shelf** adds all of Wikipedia’s text, textbooks and a closer map.
+
+![Pack, with three of the four plates chosen](/screenshots/pack.webp)
+
+Under **Where it lives**, choose **Use another drive** to keep it all on an external drive.
+
+## 3. Download it once
+
+Press **Download**. You can pause at any time, and it carries on where it stopped. The programs that run the model and open the books come along and unpack themselves.
+
+## 4. Turn off the network and ask
+
+Open **Ask** and type a question. The answer comes from a model on your computer, using pages from the books on your drive. Each number in the answer points to the page it came from. [Ask](/docs/ask) explains how to read the answers.
+
+![An answer, with the pages it came from](/screenshots/ask.webp)
+
+> **Next: put a copy on another drive.** Open **Take it** and choose the drive. [Take it with you](/docs/take)
+
+## Want every option?
+
+Switch from **Simple** to **Advanced** at the top of the app. Every model, book and program is there to choose one by one, and both views share the same drive and downloads. [Models](/docs/models) and [Knowledge packs](/docs/packs) are the places to start.
+
+## Run it from the code
+
+You need Node.js 22.13 or newer, pnpm 10 and Git. If `pnpm` is missing, run `corepack enable`.
 
 ```bash
 git clone https://github.com/Catalyst-Forge-LLC/intelligence-armory.git
@@ -17,9 +47,7 @@ pnpm dev
 
 Leave that terminal open, and open `http://127.0.0.1:5173` in a browser. That address works only on this computer.
 
-## 2. Choose where it lives
-
-The first run uses a folder called `.ia-dev` inside the repository, which is fine for a look around. To keep the armory on your own drive, stop the app with Ctrl+C and start it again with the place you want.
+The first run uses a folder called `.ia-dev` inside the repository, which is fine for a look around. To keep the armory on your own drive, stop the app with Ctrl+C and start it with the place you want.
 
 On macOS or Linux:
 
@@ -35,24 +63,6 @@ pnpm dev
 ```
 
 Use the same place each time, or the app opens the first folder again.
-
-## 3. Pick what to pack
-
-Open **Planner**. Choose the memory in your computer, then a library size. Pocket is about 36 GB and Practical is about 454 GB. Yellow shows what you still need to download.
-
-![Planner showing what fits on the drive](/screenshots/planner.webp)
-
-Add the plan to the queue, then open **Queue**, tick the box and start. Nothing downloads before that.
-
-Already have models on this computer? **Inventory** can scan for them. A scan doesn’t move or delete anything.
-
-## 4. Try it with the network off
-
-Open **Programs**, start a model you packed, and copy its address into the chat app you use. Unsloth, Ollama, Open WebUI, LM Studio and any other OpenAI-compatible or MCP app will work. [Run](/docs/run) has the details.
-
-Then open **Search** and look something up. [Search](/docs/search) explains what it can find.
-
-> **Next: build a stick you can start from.** Take small models and a pocket library to any computer. [Live USB](/docs/usb)
 
 ## From the command line
 

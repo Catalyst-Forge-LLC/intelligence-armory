@@ -14,11 +14,11 @@ The model is on disk. The network is optional. You want the program from the arc
 
 You need the model file in the archive, and the matching program. The catalog says whether that model runs under llama.cpp or under Ollama. Those are the two programs that start a stored model. After the server is up, Unsloth, Ollama, Open WebUI, LM Studio, llama.cpp, and other OpenAI-compatible or MCP clients can talk to it.
 
-Open **Programs**.
+To ask a stored model something, open [Ask](/docs/ask). It starts the model for you. To run a model for another app, switch to **Advanced** and open **Programs**.
 
 1. Enter the catalog id of a model you already stored.
 2. Start it. The page records the address.
-3. Point Unsloth, Ollama, Open WebUI, LM Studio, llama.cpp, or another OpenAI-compatible or MCP client at that address. There is no chat box in this app. Chat happens in the client you already run.
+3. Point Unsloth, Ollama, Open WebUI, LM Studio, llama.cpp, or another OpenAI-compatible or MCP client at that address.
 4. Stop a run from the same page. Stop does not delete files.
 
 The Programs page also shows the check that the files still match, and any server you recorded on another machine. Registered servers stay remote. The page does not start them.

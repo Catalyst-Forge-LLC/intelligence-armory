@@ -23,19 +23,21 @@ The archive answers four questions from the files on the drive:
 
 ## How
 
+The quickest way is the app’s Simple view: **Pack** it, **Ask** it, and **Take it** with you. [Getting started](/docs/getting-started) covers all three. The steps below are the Advanced view, where you choose everything yourself.
+
 **1. Create the archive.** Follow [Getting started](/docs/getting-started).
 
 **2. Choose the models.** Follow [Models](/docs/models).
 
 **3. Choose the library.** Follow [Knowledge packs](/docs/packs).
 
-**4. Download.** A plan is a list. Open Queue, confirm, then start. Nothing is fetched before that.
+**4. Download.** A plan is a list. Open Downloads under Planner, confirm, then start. Nothing is fetched before that.
 
 **5. Check the files.** Follow [Verify and licenses](/docs/verify).
 
 **6. Run and search.** Start a stored model. Follow [Run](/docs/run). Look up a passage in the books. Follow [Search](/docs/search).
 
-**7. Carry a smaller copy, when you need one.** Follow [Go-bag](/docs/bag), then [Live USB](/docs/usb).
+**7. Carry a copy, when you need one.** Follow [Take it with you](/docs/take), or [Live USB](/docs/usb) for a stick that starts a computer.
 
 ## Reference
 

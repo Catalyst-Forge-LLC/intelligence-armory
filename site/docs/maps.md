@@ -16,7 +16,7 @@ The Maps page does the same search-and-add as the commands below. The credit lin
 
 ## How
 
-Open Maps. Add home and the places you travel. Their street maps join your plan, and download when you start the queue.
+In the **Advanced** view, open Maps. Add home and the places you travel. Their street maps join your plan, and download when you start the queue.
 
 ![Maps before a map is packed, with Monaco saved](/screenshots/maps.webp)
 

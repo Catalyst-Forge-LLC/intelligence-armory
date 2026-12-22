@@ -10,7 +10,14 @@ Use it when the internet is down, when you are off the grid, or when a download 
 
 Downloads go only into that archive, and only when you ask. A scan reports what it finds and leaves every file where it is. `ia run` starts a model you already stored, on this computer, and records the address. Talk to that address from Unsloth, Ollama, Open WebUI, LM Studio, llama.cpp, or another OpenAI-compatible or MCP client.
 
-Open the app with `pnpm dev`. The screens are Inventory, Planner, Queue, Programs, Search, Maps, Stick, Bag, and Connect. The field manual is [`site/docs`](site/docs), published at [intelligencearmory.com/docs](https://intelligencearmory.com/docs/). The commands later in this file are the same work from a terminal.
+Open the app with `pnpm dev`. It has two views over the same drive and the same files:
+
+- **Simple** has three places. *Pack* asks what you are preparing for and downloads a model, books, and maps that suit the computer. *Ask* answers questions with a local model and shows the pages it used. *Take it* puts a working copy on another drive.
+- **Advanced** adds Inventory, Planner (with its downloads), Programs, Search, Maps, and Connect, and the bootable stick and go-bag under Take it.
+
+On Windows, `pnpm package:windows` builds an installer that needs no Node or pnpm. See [`packaging/windows`](packaging/windows).
+
+ The field manual is [`site/docs`](site/docs), published at [intelligencearmory.com/docs](https://intelligencearmory.com/docs/). The commands later in this file are the same work from a terminal.
 
 ## Layout
 

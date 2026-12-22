@@ -20,7 +20,7 @@ Original weights are the full files. Keep them when you may need to rebuild a sm
 
 ## How
 
-Open Planner. Pick the computer, then the list. Nothing downloads until you start the queue.
+In the **Advanced** view, open Planner. Pick the computer, then the list. Nothing downloads until you start the queue.
 
 ![Planner, with the drive drawn as a case](/screenshots/planner.webp)
 
@@ -30,7 +30,7 @@ The case is your drive. Steel is already on it, yellow is still to download, and
 2. Pick the room on the drive you will give the archive.
 3. Choose whether to keep the full originals.
 4. Read the list. Anything left out says why.
-5. Add the plan to the queue. Open Queue, tick the box, then start the download.
+5. Add the plan to the queue. Open **Downloads**, tick the box, then start the download.
 
 | Plan | Use it when |
 | --- | --- |

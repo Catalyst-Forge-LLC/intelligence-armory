@@ -8,11 +8,11 @@ Search looks up a passage in the books and files you already stored. Each hit na
 
 ## What for
 
-The network is down and you need a page you can point at: which pack, which license, which words. Search is a lookup. It is not a conversation, and it does not download.
+The network is down and you need a page you can point at: which pack, which license, which words. Search is a lookup, and it does not download. For an answer in plain words, use [Ask](/docs/ask).
 
 ## How
 
-Open Search. Type the words. The page names the pack and the place to quote when a pack is on disk.
+Switch the app to **Advanced** and open Search. Type the words. The page names the pack and the place to quote when a pack is on disk.
 
 ![A search with its results and a passage](/screenshots/search.webp)
 

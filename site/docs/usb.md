@@ -25,7 +25,7 @@ The default system is Debian. It can hold large files.
 
 ## How
 
-Open the app with `pnpm dev` and choose Stick.
+Building a stick needs the version you [run from the code](/docs/getting-started#run-it-from-the-code). Open the app with `pnpm dev`, choose **Take it**, then **Stick that starts a computer**.
 
 1. **Size.** Pick the size printed on the stick, and the memory of the computer you will start.
 

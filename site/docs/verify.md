@@ -14,7 +14,7 @@ A checksum is a fingerprint of a file. If the file changes, the fingerprint chan
 
 ## How
 
-Open Programs, then **Check that files are intact**. Record your files once. After that, **Check now** tells you if any were damaged or went missing.
+In the **Advanced** view, open Programs, then **Check that files are intact**. Record your files once. After that, **Check now** tells you if any were damaged or went missing.
 
 For licenses and newer copies, open Inventory, then **Newer copies and licenses**. Reading the licenses works offline. Checking for newer copies goes online.
 

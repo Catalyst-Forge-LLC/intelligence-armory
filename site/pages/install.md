@@ -1,12 +1,22 @@
 ---
 title: Install
-description: Install Intelligence Armory on your computer. Node.js 22.13 or newer, and pnpm 10.
+description: Install Intelligence Armory on Windows, macOS or Linux.
 order: 1
 ---
 
-Install the app, and you can start packing models, books and maps onto a drive you own. It’s free and open source, and runs on Windows, macOS and Linux. Nothing downloads until you say so.
+Install the app, then pack models, books and maps onto a drive you own. It’s free and open source. Nothing downloads until you say so.
 
-You need **Node.js 22.13 or newer**, **pnpm 10**, and **Git**. There is no published package yet. You run the app from a copy of this repository.
+### On Windows
+
+Download the newest Setup file from the [releases page](https://github.com/Catalyst-Forge-LLC/intelligence-armory/releases) and open it. There’s nothing else to install, and it doesn’t need an administrator.
+
+Windows may say it doesn’t recognize the app, because the file isn’t signed yet. Choose **More info**, then **Run anyway**. The checksum beside the file lets you confirm it’s the one we published.
+
+Then open **Pack**, say what you’re preparing for, and press **Download**.
+
+### On macOS and Linux, or from the code
+
+You need **Node.js 22.13 or newer**, **pnpm 10**, and **Git**.
 
 The full walkthrough, including how to choose where the archive lives, is [Getting started](/docs/getting-started).
 

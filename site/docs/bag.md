@@ -6,6 +6,8 @@ title: Go-bag
 
 A go-bag is one selection copied out of the archive: the models, the program, and the knowledge packs that fit a target. The copy is checked as it is written. The copy is not a bootable stick. To write one, follow [Live USB](/docs/usb). The layout matches the archive, so a later USB build can pack that copy onto the stick.
 
+To copy whatever you already have to another drive from the app, use [Take it with you](/docs/take). A go-bag is a fixed selection of small models, for scripts and for building a stick.
+
 ## What for
 
 The full shelf does not fit in a bag. You are taking a laptop on a plane, or leaving a copy on a machine you will not administer. You want the small models, the program that runs them, and as much of Pocket as fits.
@@ -19,7 +21,7 @@ Inside the copy: the selected files, a checksum list, a short readme and start s
 
 ## How
 
-Open Bag. Pick 16, 32, or 64 GB. The case shows the models and books that fit. **Check it** says whether they’re all on this computer. Copying is the command below.
+In **Advanced**, open **Take it**, then **Small bag**. Pick 16, 32, or 64 GB. The case shows the models and books that fit. **Check it** says whether they’re all on this computer. Copying is the command below.
 
 ![A 16 GB bag, laid out](/screenshots/bag.webp)
 

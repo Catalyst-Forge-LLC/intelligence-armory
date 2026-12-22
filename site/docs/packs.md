@@ -21,7 +21,7 @@ Medical packs are reference texts. They record the date of the snapshot. They ar
 
 ## How
 
-Open Inventory. Steel plates are files you have, and yellow is what’s still in the queue. Press one to see what it’s good for.
+In the **Advanced** view, open Inventory. Steel plates are files you have, and yellow is what’s still in the queue. Press one to see what it’s good for.
 
 ![Inventory, with models on the left and the library on the right](/screenshots/home.webp)
 
@@ -32,7 +32,7 @@ You need an archive, disk space for the rung you choose, and, for a few large te
 1. Open Planner. The library and the models share the same drive.
 2. Pick Pocket, Practical, Deep, or Archive.
 3. Add the plan to the queue. That does not download.
-4. Open Queue. Confirm, then start.
+4. Open **Downloads**. Confirm, then start.
 
 If you already have a matching file, Inventory can adopt it. The name and size must match a pack. A mismatch leaves the file where it is.
 

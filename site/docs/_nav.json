@@ -10,6 +10,7 @@
 		{
 			"title": "The armory",
 			"items": [
+				{ "id": "ask", "title": "Ask" },
 				{ "id": "models", "title": "Models" },
 				{ "id": "packs", "title": "Knowledge packs" },
 				{ "id": "run", "title": "Run" },
@@ -21,6 +22,7 @@
 			"title": "Keep and carry",
 			"items": [
 				{ "id": "verify", "title": "Verify and licenses" },
+				{ "id": "take", "title": "Take it with you" },
 				{ "id": "bag", "title": "Go-bag" },
 				{ "id": "usb", "title": "Live USB" }
 			]

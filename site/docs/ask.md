@@ -1,0 +1,40 @@
+---
+title: Ask
+---
+
+Type a question and get an answer from a model on your own computer, with the pages it used beside it. Nothing you type leaves the computer.
+
+![An answer, with the pages it came from](/screenshots/ask.webp)
+
+A sample question, with sample pages.
+
+## Reading an answer
+
+The numbers in an answer are pages. Press one to jump to it, read the passage, or open the full page.
+
+- **“Your books don’t cover this”** means the model is answering from memory. Treat it as a lead to check.
+- **A yellow note about numbers** means a figure in the answer isn’t on any of the pages it was given.
+- **“The model didn’t say which page it used”** means you should check the pages before relying on it.
+
+Small models get things wrong more often than large ones. The pages are the part to trust.
+
+## Questions about health
+
+These work differently, because a confident wrong answer can hurt someone. The passages from your medical books come first, and the model’s summary comes second. The summary is shown only if it points to a page and every number in it is on those pages. If your books don’t cover the question, there’s no answer at all.
+
+Medical books are reference. They don’t replace a doctor, and if someone may be in danger, call emergency services if you can reach them.
+
+## Better answers
+
+- Use the plain name of the thing: “burn”, “solar still”, “frozen pipe”.
+- Ask one thing at a time.
+- Pack books on the subject. **Someone needs care** adds the medical ones, and **You have to keep working** adds programming.
+- If you have more than one model, pick one under **Answer with**. Models from an Ollama already running on this computer are listed too.
+
+## How it works
+
+The app takes the main words from your question and searches every book on the drive. It drops pages that share too few of those words, takes the best passage from up to four of the rest, and gives them to the model with your question.
+
+The first question takes longest, because the model has to load. When you close the app, the model and the library reader stop too. In the installed version that happens about ten minutes after the window closes, unless something is downloading.
+
+To look up exact words yourself, use [Search](/docs/search).

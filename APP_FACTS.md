@@ -6,14 +6,34 @@ Facts for the local web UI served by `ia serve`.
 bind_default: 127.0.0.1:7788
 auth: none on loopback; Bearer token required for any other host
 files_shared_with_cli: true
-views: [Inventory, Planner, Queue, Programs, Search, Maps, Stick, Bag, Connect]
+modes: [simple, advanced]  # saved per browser as localStorage "ia-mode"; simple is the default
+simple_views: [Ask, Pack, Take it]
+advanced_views: [Ask, Inventory, Planner, Programs, Search, Maps, Take it, Connect]
 ```
 
 The UI and the CLI read and write the same JSON files. A plan a bot writes shows up in the planner. A scan the UI starts shows up in `ia inventory --json`.
 
 ## Views
 
-### Inventory (`/`)
+### Ask (`/ask`)
+
+`POST /api/ask` with `{ "question", "model"?, "history"? }` answers with one JSON object per line: `status`, `sources`, `token`, `done`, `error`. Search terms come from the question. Pages that share fewer than about 60% of them are dropped, unless the page title itself is one of the terms. Up to four passages go to the model. `done.cited` holds the page numbers the answer used, `done.stray` the figures in it that are on none of the pages, and `done.grounded` is false when the answer came from the model's memory.
+
+A question that looks medical is handled apart. With no page there is no answer. With pages, the model's text is held until it is finished and sent only when it cites a page and has no stray figure. Otherwise `done.withheld` is true.
+
+`GET /api/ask` lists the models Ask can use: ones already running, GGUF models in the armory, and models in an Ollama running on `127.0.0.1:11434`. Cloud tags are left out. Ask starts `llama-server` from port 8092 with an 8192-token context, and `kiwix-serve` from port 8080. All addresses are loopback.
+
+### Pack (`/pack`)
+
+`POST /api/kit/plan` takes `needs` (`internet`, `offgrid`, `care`, `work`) and `size` (`small`, `full`) and returns the model, packs, and programs with sizes. The model is the first on a fixed list that suits this computer's memory. `POST /api/kit/start` with `confirm: true` writes the same `queue.json` and starts it. Programs are unpacked and recorded in `manifests/SHA256SUMS` when the queue finishes. `POST /api/armory/open` with a `folder` moves the running app to an armory there, creating one if needed. It is refused while something is downloading.
+
+`GET /api/kit/refresh` works offline: it reports the age of the kit and is `due` after 180 days without a download or a check. `/api/kit/refresh/check` goes online. `/api/kit/refresh/apply` queues newer copies beside the old ones.
+
+### Take it (`/take`)
+
+`POST /api/carry/plan` and `/api/carry/start` copy chosen models, packs, and programs to an armory in another folder. Each file is hashed as it is read, compared with the manifest, and hashed again from the destination. Nothing is deleted. The installed Windows app copies itself too. In Advanced, `/usb` and `/bag` are tabs here.
+
+### Inventory (`/inventory`)
 
 Reads `inventory.json` via `GET /api/inventory`. Shows unique bytes, the logical sum (shared Ollama blobs counted per tag), which Ollama store is actually served, and the mismatch banner when `OLLAMA_MODELS` and the running server disagree.
 
@@ -39,13 +59,13 @@ The combined bar is the model plan plus the knowledge selection, drawn against t
 
 The queue button calls `POST /api/packs/queue` with the tier or the explicit ids. The server refuses when the bytes still to download, plus `budget.reserve_bytes`, are larger than the free space it can see. The button does not download. Start stays on the Queue page and still requires confirm. Jobs land in `queue.json` with `pack_id` set, and the queue shows that id.
 
-### Queue (`/queue`)
+### Queue (`/queue`, the Downloads tab of Planner)
 
 Lists `queue.json`. Add by catalog id or from the current plan. `ia init` writes `plan.json` with an empty selection, and `GET /api/plan` only computes the active preset in memory, so Add from plan fills that file in before queueing when the saved selection is missing or empty. The page reports how many jobs were added, that they were already queued, or that the plan has no selection. Dry run shows the exact commands and preflight lines. Start is disabled until the confirm box is ticked; the request sends `confirm: true`. With `confirm: true` the server launches the run in the background and returns immediately: `202` and `{ "running": true, "queue": ... }` when a run starts, or `200` with `already_running: true` when that armory is already downloading. The page polls `GET /api/queue` about every 1.5 seconds while a job is `running`. Running and paused jobs show bytes, a percent, a progress bar, and the latest log line. Done jobs show the final size without the bar or the log line. Failed jobs show the error and any partial size. Targets and log lines truncate, with the full text on hover and a copy control. Pause stops queued work and terminates the active child process. Partial files are kept. Every button surfaces a failure instead of failing silently.
 
 ### Programs (`/runtimes`)
 
-Catalog items whose kind is `runtime` or `repo`: llama.cpp, Ollama, vLLM, ComfyUI, whisper.cpp, kiwix-tools, the wheelhouse, and the mirrored apps. Above that list, the page shows running processes from `runs.json` and registered remotes from `endpoints.json`. Start takes a catalog id and calls `POST /api/runs/start`. Stop calls `POST /api/runs/stop` with the run id. A stopped or failed model run can be started again. A Kiwix row is listed there too; `ia kiwix` starts it, and Stop calls the same runs endpoint. Registered servers are remote: the page does not start them. There is no chat box.
+Catalog items whose kind is `runtime` or `repo`: llama.cpp, Ollama, vLLM, ComfyUI, whisper.cpp, kiwix-tools, the wheelhouse, and the mirrored apps. Above that list, the page shows running processes from `runs.json` and registered remotes from `endpoints.json`. Start takes a catalog id and calls `POST /api/runs/start`. Stop calls `POST /api/runs/stop` with the run id. A stopped or failed model run can be started again. A Kiwix row is listed there too; `ia kiwix` starts it, and Stop calls the same runs endpoint. Registered servers are remote: the page does not start them. Chat is on Ask.
 
 The page polls `GET /api/endpoints` about every 1.5 seconds while a run is `starting`.
 
