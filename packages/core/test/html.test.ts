@@ -47,7 +47,7 @@ describe("reading html", () => {
       parseUpstream(`<feed opds><entry>${page}`);
     }
     parseHtmlListing(`<a href="a.zim">a</a>${"9".repeat(n)}x`);
-    parseUpstream(`[pkg.rust-docs]${" ".repeat(n)}`.replace("[", "\u0020["));
+    parseUpstream(`# x\n[pkg.rust-docs]${" ".repeat(n)}`);
     for (const char of [" ", ".", "/", "_"]) {
       cleanName(`a${char.repeat(n)}b`);
       normalizePath(`a${char.repeat(n)}b`);

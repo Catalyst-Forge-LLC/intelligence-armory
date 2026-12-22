@@ -208,8 +208,17 @@ export async function resolvePayload(root: string, recipe: UsbRecipe): Promise<R
 
 export async function commandExists(name: string): Promise<boolean> {
   if (!/^[a-z0-9.+_-]+$/.test(name)) return false;
-  const result = await runQuiet(["sh", "-c", `command -v ${name}`]);
-  return result.code === 0;
+  for (const dir of (process.env.PATH ?? "").split(path.delimiter)) {
+    if (!path.isAbsolute(dir)) continue;
+    const file = path.join(dir, name);
+    try {
+      await access(file, constants.X_OK);
+      if ((await stat(file)).isFile()) return true;
+    } catch {
+      // Not in this folder.
+    }
+  }
+  return false;
 }
 
 export async function missingTools(base: UsbRecipe["base"]["id"]): Promise<string[]> {
