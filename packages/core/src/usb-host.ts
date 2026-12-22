@@ -1,5 +1,6 @@
 import { spawn, type ChildProcess } from "node:child_process";
 import { readdir, readFile } from "node:fs/promises";
+import { existsSync } from "node:fs";
 import path from "node:path";
 import { usbRepoDir, type UsbBaseId } from "./usb.js";
 import { missingTools, writeImage } from "./usb-build.js";
@@ -50,6 +51,11 @@ async function capture(argv: string[], timeoutMs = 8000): Promise<{ code: number
       resolve({ code: code ?? 1, out });
     });
   });
+}
+
+/** The image builder is part of the source code, not the installed app. */
+export function canBuildStick(): boolean {
+  return existsSync(path.join(usbRepoDir(), "scripts", "usb-builder.Dockerfile"));
 }
 
 export async function usbReadiness(base: UsbBaseId = "debian-live"): Promise<UsbReady> {

@@ -1,9 +1,9 @@
-import { createReadStream } from "node:fs";
+import { createReadStream, existsSync } from "node:fs";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import { readFile, stat } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { authorize, handleApi, isLoopback, mapTilePlan, resolveMapTile, type ArmoryConfig } from "@ia/core";
+import { ask, authorize, handleApi, isLoopback, isQueueRunning, listRuns, openOrInit, stopRuns, thisComputer, mapTilePlan, resolveMapTile, type ArmoryConfig } from "@ia/core";
 
 const TYPES: Record<string, string> = {
   ".html": "text/html; charset=utf-8",
@@ -20,10 +20,18 @@ const TYPES: Record<string, string> = {
   ".ico": "image/x-icon",
 };
 
+/** The folder of the installed app, which holds its own Node. Null when running from the repository. */
+export function appHome(): string | null {
+  const home = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
+  return existsSync(path.join(home, "web", "index.html")) && (existsSync(path.join(home, "node.exe")) || existsSync(path.join(home, "node"))) ? home : null;
+}
+
 export function webDist(): string | null {
   const here = path.dirname(fileURLToPath(import.meta.url));
+  const packaged = appHome();
   const candidates = [
     process.env.IA_WEB_DIST,
+    packaged ? path.join(packaged, "web") : null,
     path.resolve(here, "../../../apps/web/build"),
     path.resolve(here, "../../web/build"),
   ].filter((item): item is string => Boolean(item));
@@ -36,8 +44,13 @@ export async function startServer(opts: {
   host: string;
   port: number;
   dist: string | null;
+  /** Called after the person moves to an armory on another drive. */
+  onMove?: (root: string) => void | Promise<void>;
+  /** Called on every request, so a windowed app can tell when nobody is looking. */
+  onRequest?: () => void;
 }): Promise<{ url: string; close: () => Promise<void> }> {
   const server = createServer(async (req, res) => {
+    opts.onRequest?.();
     try {
       await route(req, res, opts);
     } catch (error) {
@@ -60,7 +73,7 @@ export async function startServer(opts: {
 async function route(
   req: IncomingMessage,
   res: ServerResponse,
-  opts: { root: string; config: ArmoryConfig; host: string; dist: string | null },
+  opts: Parameters<typeof startServer>[0],
 ): Promise<void> {
   const url = new URL(req.url ?? "/", "http://127.0.0.1");
   const denied = authorize(opts.config, opts.host, req.headers.authorization);
@@ -70,6 +83,19 @@ async function route(
   }
   if ((req.method === "GET" || req.method === "HEAD") && url.pathname === "/api/maps/tiles") {
     await sendMapTile(req, res, opts.root, url.searchParams.get("id") ?? "");
+    return;
+  }
+  // A page on another site must not be able to start downloads or move the armory through this browser.
+  if (req.method === "POST" && !sameOrigin(req)) {
+    sendJson(res, 403, { error: "This request came from another site." });
+    return;
+  }
+  if (req.method === "POST" && url.pathname === "/api/ask") {
+    await sendAnswer(req, res, opts.root);
+    return;
+  }
+  if (req.method === "POST" && url.pathname === "/api/armory/open") {
+    await moveArmory(req, res, opts);
     return;
   }
   if (url.pathname.startsWith("/api/")) {
@@ -88,7 +114,91 @@ async function route(
     sendJson(res, 404, { error: "not found" });
     return;
   }
-  await sendStatic(res, opts.dist, url.pathname);
+  let pathname: string;
+  try {
+    // The map's lettering lives in folders with spaces in their names.
+    pathname = decodeURIComponent(url.pathname);
+  } catch {
+    sendJson(res, 400, { error: "bad address" });
+    return;
+  }
+  await sendStatic(res, opts.dist, pathname);
+}
+
+function sameOrigin(req: IncomingMessage): boolean {
+  const origin = req.headers.origin;
+  if (!origin) return req.headers["sec-fetch-site"] !== "cross-site";
+  if (origin === "null") return false;
+  try {
+    const { host, hostname } = new URL(origin);
+    // `pnpm dev` serves the page on another loopback port and forwards the call here.
+    return host === req.headers.host || isLoopback(hostname);
+  } catch {
+    return false;
+  }
+}
+
+/** One JSON object per line, so the page can show the answer as it is written. */
+async function sendAnswer(req: IncomingMessage, res: ServerResponse, root: string): Promise<void> {
+  let body: { question?: unknown; model?: unknown; history?: unknown };
+  try {
+    body = (await readBody(req)) as typeof body;
+  } catch {
+    sendJson(res, 400, { error: "Request body is not valid JSON" });
+    return;
+  }
+  if (typeof body.question !== "string" || !body.question.trim()) {
+    sendJson(res, 400, { error: "Type a question first." });
+    return;
+  }
+  const history = (Array.isArray(body.history) ? body.history : [])
+    .filter((turn): turn is { question: string; answer: string } => typeof turn?.question === "string" && typeof turn?.answer === "string")
+    .slice(-3);
+  const stop = new AbortController();
+  res.on("close", () => stop.abort());
+  res.writeHead(200, { "content-type": "application/x-ndjson; charset=utf-8", "cache-control": "no-store" });
+  const send = (event: unknown) => {
+    if (!res.writableEnded && !res.destroyed) res.write(`${JSON.stringify(event)}\n`);
+  };
+  try {
+    await ask(root, {
+      question: body.question,
+      model: typeof body.model === "string" && body.model ? body.model : undefined,
+      history,
+      signal: stop.signal,
+    }, send);
+  } catch (error) {
+    if (!stop.signal.aborted) send({ type: "error", error: error instanceof Error ? error.message : String(error) });
+  }
+  res.end();
+}
+
+/** Switch to the armory in `folder`, creating it when the folder is new. Files in the old one stay where they are. */
+async function moveArmory(req: IncomingMessage, res: ServerResponse, opts: Parameters<typeof startServer>[0]): Promise<void> {
+  const body = (await readBody(req).catch(() => ({}))) as { folder?: unknown };
+  const folder = typeof body.folder === "string" ? body.folder.trim() : "";
+  if (!folder || !path.isAbsolute(folder) || /[\r\n\0]/.test(folder)) {
+    sendJson(res, 400, { error: "Choose a folder with its full address, such as D:\\IntelligenceArmory." });
+    return;
+  }
+  const next = path.resolve(folder);
+  if (next !== path.resolve(opts.root)) {
+    if (isQueueRunning(opts.root)) {
+      sendJson(res, 409, { error: "Something is still downloading. Pause it before you change drives." });
+      return;
+    }
+    try {
+      const opened = await openOrInit(next, { hardware: await thisComputer() });
+      await stopRuns(opts.root).catch(() => undefined);
+      opts.root = next;
+      opts.config = opened.config;
+      await opts.onMove?.(next);
+    } catch (error) {
+      sendJson(res, 400, { error: `That folder can’t be used. ${error instanceof Error ? error.message : String(error)}` });
+      return;
+    }
+  }
+  sendJson(res, 200, { armory: next, running: (await listRuns(next)).runs.filter((run) => run.state === "running").length });
 }
 
 async function readBody(req: IncomingMessage): Promise<unknown> {
@@ -157,6 +267,7 @@ async function sendStatic(res: ServerResponse, dist: string, pathname: string): 
 }
 
 async function resolveInside(dist: string, requestPath: string): Promise<string | null> {
+  if (requestPath.includes("\0")) return null;
   const abs = path.resolve(dist, `.${requestPath}`);
   const rel = path.relative(dist, abs);
   if (rel.startsWith("..") || path.isAbsolute(rel)) return null;

@@ -31,6 +31,8 @@ export interface RunOptions {
   port?: number | string;
   host?: string;
   file?: string;
+  /** Added after the model flags. llama.cpp only. */
+  extraArgs?: string[];
   dryRun?: boolean;
   /** When false, return once the process is spawned. The record stays `starting` until the port opens. */
   wait?: boolean;
@@ -335,7 +337,7 @@ async function planOne(
     }
     const port = parsePort(opts.port, LLAMA_PORT);
     const alias = (opts.alias?.trim() || item.family || item.id).trim();
-    const argv = llamaServerArgv(located.absolute, modelFile.absolute, port, alias);
+    const argv = [...llamaServerArgv(located.absolute, modelFile.absolute, port, alias), ...(opts.extraArgs ?? [])];
     return finishPlan({
       item,
       runtime,

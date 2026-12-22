@@ -27,15 +27,20 @@ import type { ArmoryConfig, InventoryFile, MastersMode, PackItem, PackPlanFile, 
 import { listMaps, mapExtractPlan, searchMaps } from "./maps.js";
 import { addMapRegion, listMapRegions, openPacksWithRegions, removeMapRegion, searchGeofabrikRegions } from "./regions.js";
 import { parseUsbRecipe, planUsb } from "./usb.js";
-import { cancelUsbJob, confirmUsbWrite, listRemovableDrives, startUsbJob, usbJob, usbReadiness } from "./usb-host.js";
+import { cancelUsbJob, canBuildStick, confirmUsbWrite, listRemovableDrives, startUsbJob, usbJob, usbReadiness } from "./usb-host.js";
 import { planBag, writeBag } from "./bag.js";
 import { checkCatalog, checkPacks } from "./freshness.js";
 import { buildLicenseReport, subjectFromCatalog, subjectsForRecipe } from "./licenses.js";
-import { listKiwix, planKiwix, startKiwix, stopKiwix } from "./kiwix.js";
+import { KIWIX_CATALOG_ID, listKiwix, planKiwix, startKiwix, stopKiwix } from "./kiwix.js";
 import { buildSemanticIndex, semanticIndexStatus } from "./semantic-index.js";
 import { searchPacks } from "./search.js";
 import { checkFile, importPackFiles } from "./adopt.js";
 import { formatBytes, parseBytes } from "./units.js";
+import { askStatus, openBook } from "./ask.js";
+import { armoryFolder, listDrives } from "./drives.js";
+import { kitProgress, parseNeeds, planKit, startKit, startKitQueue, thisComputer, type KitOptions } from "./kit.js";
+import { cancelCarry, carryJob, planCarry, startCarry } from "./carry.js";
+import { applyRefresh, checkRefresh, refreshStatus } from "./refresh.js";
 import { parseVerifyOptions, recordBaseline, verifyArmory, verifyVerdict } from "./verify.js";
 
 export interface ApiResult {
@@ -435,6 +440,63 @@ async function dispatch(root: string, method: string, pathname: string, search: 
     if (action === "start") return { status: 200, body: await startKiwix(root) };
     return { status: 200, body: await planKiwix(root) };
   }
+  if (method === "GET" && pathname === "/api/ask") {
+    return { status: 200, body: await askStatus(root) };
+  }
+  if (method === "POST" && pathname === "/api/library/open") {
+    const id = asRecord(payload).id;
+    if (typeof id !== "string" || !id.trim()) return { status: 400, body: { error: "pass id" } };
+    return { status: 200, body: await openBook(root, id) };
+  }
+  if (method === "GET" && pathname === "/api/kit") {
+    return { status: 200, body: await kitView(root) };
+  }
+  if (method === "POST" && pathname === "/api/kit/plan") {
+    return { status: 200, body: await planKit(root, kitOptions(payload)) };
+  }
+  if (method === "POST" && pathname === "/api/kit/start") {
+    if (asRecord(payload).confirm !== true) return { status: 400, body: { error: "This downloads files. Pass confirm: true." } };
+    return { status: 202, body: await startKit(root, kitOptions(payload)) };
+  }
+  if (method === "POST" && pathname === "/api/kit/resume") {
+    if (asRecord(payload).confirm !== true) return { status: 400, body: { error: "This downloads files. Pass confirm: true." } };
+    await editQueue(root, (live) => resumeQueue(live));
+    await startKitQueue(root);
+    return { status: 202, body: { running: true } };
+  }
+  if (method === "GET" && pathname === "/api/kit/refresh") {
+    return { status: 200, body: await refreshStatus(root) };
+  }
+  if (method === "POST" && pathname === "/api/kit/refresh/check") {
+    if (asRecord(payload).confirm !== true) return { status: 400, body: { error: "This goes online. Pass confirm: true." } };
+    return { status: 200, body: await checkRefresh(root) };
+  }
+  if (method === "POST" && pathname === "/api/kit/refresh/apply") {
+    if (asRecord(payload).confirm !== true) return { status: 400, body: { error: "This downloads files. Pass confirm: true." } };
+    return { status: 202, body: await applyRefresh(root) };
+  }
+  if (method === "GET" && pathname === "/api/carry") {
+    return { status: 200, body: carryJob() };
+  }
+  if (method === "POST" && pathname.startsWith("/api/carry/")) {
+    const body = asRecord(payload);
+    if (pathname === "/api/carry/cancel") return { status: 200, body: cancelCarry() };
+    const folder = typeof body.folder === "string" ? body.folder : "";
+    const ids = Array.isArray(body.ids) ? body.ids.filter((id): id is string => typeof id === "string") : undefined;
+    if (pathname === "/api/carry/plan") return { status: 200, body: await planCarry(root, folder, ids) };
+    if (pathname === "/api/carry/start") {
+      if (body.confirm !== true) return { status: 400, body: { error: "This writes files. Pass confirm: true." } };
+      return { status: 202, body: await startCarry(root, folder, ids ?? []) };
+    }
+  }
+  if (method === "POST" && pathname === "/api/armory/open") {
+    // `ia serve` answers this itself, because it owns which armory is open.
+    return { status: 400, body: { error: "Only the running app can switch armories." } };
+  }
+  if (method === "GET" && pathname === "/api/drives") {
+    const drives = await listDrives();
+    return { status: 200, body: { armory: path.resolve(root), can_build_stick: canBuildStick(), drives: drives.map((drive) => ({ ...drive, folder: armoryFolder(drive) })) } };
+  }
   if (method === "GET" && pathname === "/api/connect") {
     const endpoints = await listEndpoints(root);
     return {
@@ -453,6 +515,31 @@ async function dispatch(root: string, method: string, pathname: string, search: 
     };
   }
   return { status: 404, body: { error: `No route ${method} ${pathname}` } };
+}
+
+function kitOptions(payload: unknown): KitOptions {
+  const body = asRecord(payload);
+  return { needs: parseNeeds(body.needs), size: body.size === "full" ? "full" : "small" };
+}
+
+async function kitView(root: string) {
+  const catalog = await merged(root);
+  const packs = await openPacksWithRegions(root);
+  const names = new Map<string, string>([
+    ...catalog.items.map((item): [string, string] => [item.id, item.name]),
+    ...packs.items.map((item): [string, string] => [item.id, item.name]),
+    ["tool:pmtiles", "Map tool"],
+    [KIWIX_CATALOG_ID, "Library reader"],
+    ["git:ggml-org/llama.cpp:bin", "Model runner"],
+  ]);
+  const live = liveQueue(root);
+  const hardware = await thisComputer();
+  return {
+    root: path.resolve(root),
+    free_bytes: await freeBytes(root),
+    memory_bytes: hardware.ram_bytes,
+    progress: kitProgress(live ?? await readQueue(root), live !== null, (id) => names.get(id) ?? id),
+  };
 }
 
 async function packPlanResult(root: string, search: URLSearchParams, body: Record<string, unknown>): Promise<ApiResult> {
