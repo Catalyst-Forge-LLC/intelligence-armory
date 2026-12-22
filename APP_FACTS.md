@@ -6,7 +6,7 @@ Facts for the local web UI served by `ia serve`.
 bind_default: 127.0.0.1:7788
 auth: none on loopback; Bearer token required for any other host
 files_shared_with_cli: true
-views: [Inventory, Planner, Queue, Runtimes, Maps]
+views: [Inventory, Planner, Queue, Programs, Search, Maps, Stick, Bag, Connect]
 ```
 
 The UI and the CLI read and write the same JSON files. A plan a bot writes shows up in the planner. A scan the UI starts shows up in `ia inventory --json`.
@@ -25,7 +25,7 @@ A Knowledge section lists packs already under `knowledge/`, from `GET /api/packs
 
 ### Planner (`/planner`)
 
-Hardware presets, with the selection size on each toggle: 12 GB, 24 GB, 64 GB, 128 GB Practical, Unlimited. Masters keep/drop. Sort default, largest, smallest. A disk budget bar compares selected bytes with the budget and, when the platform can say, free space on the armory volume.
+Hardware presets, with the selection size on each toggle: 12 GB, 24 GB, 64 GB, 128 GB, No limit. Masters keep/drop. Sort default, largest, smallest. A disk budget bar compares selected bytes with the budget and, when the platform can say, free space on the armory volume.
 
 Deferred rows stay in the table with their reason. Badges: gated, license review, estimate, Ollama cloud proxy, master, quant.
 
@@ -37,13 +37,13 @@ Tier buttons K0 Pocket, K1 Practical, K2 Deep, and K3 Archive. Each tier include
 
 The combined bar is the model plan plus the knowledge selection, drawn against the same disk budget. It also shows free space on the armory volume and the reserve. K3 plus the 128 GB Practical model plan fits an 8 TB budget. License ids are badged on every pack. `license.review` is flagged. iFixit is `cc-by-nc-sa-3.0` and is badged non-commercial and share-alike.
 
-Queue knowledge calls `POST /api/packs/queue` with the tier or the explicit ids. The server refuses when the bytes still to download, plus `budget.reserve_bytes`, are larger than the free space it can see. The button does not download. Start stays on the Queue page and still requires confirm. Jobs land in `queue.json` with `pack_id` set, and the queue shows that id.
+The queue button calls `POST /api/packs/queue` with the tier or the explicit ids. The server refuses when the bytes still to download, plus `budget.reserve_bytes`, are larger than the free space it can see. The button does not download. Start stays on the Queue page and still requires confirm. Jobs land in `queue.json` with `pack_id` set, and the queue shows that id.
 
 ### Queue (`/queue`)
 
 Lists `queue.json`. Add by catalog id or from the current plan. `ia init` writes `plan.json` with an empty selection, and `GET /api/plan` only computes the active preset in memory, so Add from plan fills that file in before queueing when the saved selection is missing or empty. The page reports how many jobs were added, that they were already queued, or that the plan has no selection. Dry run shows the exact commands and preflight lines. Start is disabled until the confirm box is ticked; the request sends `confirm: true`. With `confirm: true` the server launches the run in the background and returns immediately: `202` and `{ "running": true, "queue": ... }` when a run starts, or `200` with `already_running: true` when that armory is already downloading. The page polls `GET /api/queue` about every 1.5 seconds while a job is `running`. Running and paused jobs show bytes, a percent, a progress bar, and the latest log line. Done jobs show the final size without the bar or the log line. Failed jobs show the error and any partial size. Targets and log lines truncate, with the full text on hover and a copy control. Pause stops queued work and terminates the active child process. Partial files are kept. Every button surfaces a failure instead of failing silently.
 
-### Runtimes (`/runtimes`)
+### Programs (`/runtimes`)
 
 Catalog items whose kind is `runtime` or `repo`: llama.cpp, Ollama, vLLM, ComfyUI, whisper.cpp, kiwix-tools, the wheelhouse, and the mirrored apps. Above that list, the page shows running processes from `runs.json` and registered remotes from `endpoints.json`. Start takes a catalog id and calls `POST /api/runs/start`. Stop calls `POST /api/runs/stop` with the run id. A stopped or failed model run can be started again. A Kiwix row is listed there too; `ia kiwix` starts it, and Stop calls the same runs endpoint. Registered servers are remote: the page does not start them. There is no chat box.
 

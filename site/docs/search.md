@@ -14,13 +14,11 @@ The network is down and you need a page you can point at: which pack, which lice
 
 Open Search. Type the words. The page names the pack and the place to quote when a pack is on disk.
 
-![Search with no packs on disk](/screenshots/search.webp)
+![A search with its results and a passage](/screenshots/search.webp)
 
-A search before any pack is downloaded.
+Pick a result to read the passage. Open the full page, or copy the words with their source.
 
-The same page previews a search index and says whether the book reader can start. Preview does not build the index and does not start a server.
-
-![Search index and reader](/screenshots/search.webp)
+**How search works here**, at the bottom of the page, says whether search by meaning is set up and lists any books it couldn’t search.
 
 You need packs already on disk. For packaged books, search starts a reader on this computer if none is running.
 

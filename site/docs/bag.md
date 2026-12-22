@@ -19,9 +19,9 @@ Inside the copy: the selected files, a checksum list, a short readme and start s
 
 ## How
 
-Open Bag. Pick 16, 32, or 64 GB. The page lists the models and packs. Preview names a destination and does not copy until you run the command below.
+Open Bag. Pick 16, 32, or 64 GB. The case shows the models and books that fit. **Check it** says whether they’re all on this computer. Copying is the command below.
 
-![Bag plan](/screenshots/bag.webp)
+![A 16 GB bag, laid out](/screenshots/bag.webp)
 
 A 16 GB bag: the same small models a stick would carry.
 

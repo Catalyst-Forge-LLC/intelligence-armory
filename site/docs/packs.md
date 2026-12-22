@@ -21,17 +21,17 @@ Medical packs are reference texts. They record the date of the snapshot. They ar
 
 ## How
 
-Open Inventory. The knowledge list is the packs already in the archive. Choose a rung in the Planner, then start the download on Queue.
+Open Inventory. Steel plates are files you have, and yellow is what’s still in the queue. Press one to see what it’s good for.
 
-![Inventory, no books yet](/screenshots/home.webp)
+![Inventory, with models on the left and the library on the right](/screenshots/home.webp)
 
-An archive with no books on disk yet.
+An armory with a few files still to download.
 
 You need an archive, disk space for the rung you choose, and, for a few large text collections, a Hugging Face token in the environment. Hugging Face is the site those collections come from. The token is `HF_TOKEN`.
 
-1. Open Planner. The library sits under the model plan, on the same disk.
+1. Open Planner. The library and the models share the same drive.
 2. Pick Pocket, Practical, Deep, or Archive.
-3. Queue the selection. Queueing does not download.
+3. Add the plan to the queue. That does not download.
 4. Open Queue. Confirm, then start.
 
 If you already have a matching file, Inventory can adopt it. The name and size must match a pack. A mismatch leaves the file where it is.

@@ -14,9 +14,11 @@ A checksum is a fingerprint of a file. If the file changes, the fingerprint chan
 
 ## How
 
-Open Inventory. Updates and licenses is on that page. Check licenses reads the catalog and does not call a publisher. Check for newer snapshots does.
+Open Programs, then **Check that files are intact**. Record your files once. After that, **Check now** tells you if any were damaged or went missing.
 
-![Updates and licenses](/screenshots/updates.webp)
+For licenses and newer copies, open Inventory, then **Newer copies and licenses**. Reading the licenses works offline. Checking for newer copies goes online.
+
+![Newer copies and licenses](/screenshots/updates.webp)
 
 The license line is for the stick recipe when one is saved, otherwise the first models in the catalog.
 
@@ -51,7 +53,7 @@ Extra files, partial downloads, and packs accepted on first download are reporte
 ia verify --baseline
 ```
 
-An empty checksum list is not a failure, and it is not a clean baseline. The verdict is "not baselined."
+An empty checksum list is not a failure, and it is not a clean baseline. The verdict is `not_baselined`, and the app says "Not recorded yet."
 
 `--baseline` writes checksums for the files currently under models, programs, and knowledge, then verifies. It does not delete files. The web screen requires you to confirm before that rewrite.
 

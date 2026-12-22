@@ -27,44 +27,33 @@ The default system is Debian. It can hold large files.
 
 Open the app with `pnpm dev` and choose Stick.
 
-1. Pick the stick size and the RAM of the computer you will boot.
-2. Pick a home region if you want that place's map on the stick. A region adds the street map and its source file when they fit.
-3. Read the bar. It shows reserve, models, packs, and maps. Remove a row if you do not want it. The bar leaves space free on purpose.
-4. Readiness names one path. On Windows and macOS that path is Docker. On Linux, with the tools installed, the build runs on this machine.
-5. Press Build. The log stays on the page. Cancel stops it. A failure says what to fix.
-6. Write with balenaEtcher, or Rufus in DD Image mode. The image path is on the page. A built-in writer lists removable drives only, and it asks you to type the device name.
-
-When the image already exists and only the packed files changed, press Update an existing image. That rewrites the payload when the base system is unchanged.
-
-![Update an existing image](/screenshots/usb-update.webp)
-
-Update sits beside Build. It does not write a disk.
-
-The model server on the stick answers on that machine, port 8080. The book reader uses port 8081 when a book is packed.
+1. **Size.** Pick the size printed on the stick, and the memory of the computer you will start.
 
 ![Stick size](/screenshots/usb-stick.webp)
 
-The stick size and the RAM of the computer you will boot.
+2. **Place.** Add home or somewhere you are going. Its street map and source file come along when they fit. You can skip this.
 
-![Home region](/screenshots/usb-region.webp)
+![Adding a place](/screenshots/usb-region.webp)
 
-A region adds that place's map when it fits.
+3. **Contents.** Look over what fits. Take out anything you do not want. Some space stays free on purpose.
 
-![Stick plan](/screenshots/usb-plan.webp)
+![What is on a 32 GB stick](/screenshots/usb-plan.webp)
 
-The plan for a 32 GB stick, with the capacity bar and the lists.
+4. **This computer.** The page says whether this machine can build the image. On Windows and macOS that takes Docker. On Linux, with the tools installed, the build runs on this machine.
 
-![Readiness](/screenshots/usb-ready.webp)
+![Checking this computer](/screenshots/usb-ready.webp)
 
-Docker is the path on a machine that does not have the Linux build tools.
+5. **Build.** This makes one large file and shows its log. Cancel stops it. A failure says what is missing.
 
-![Build](/screenshots/usb-build.webp)
+![Building the image](/screenshots/usb-build.webp)
 
-The build log while the image is written.
+When the image already exists and only the packed files changed, choose **Update an existing image**. That rewrites the files when the base system is unchanged.
 
-![Write](/screenshots/usb-write.webp)
+6. **Write.** Use balenaEtcher, or Rufus in DD Image mode. The image path is on the page. The built-in writer lists removable drives only, and asks you to type the device name.
 
-Etcher or Rufus is the step that touches a disk. The image path is ready to copy.
+![Writing the stick](/screenshots/usb-write.webp)
+
+The model server on the stick answers on that machine, port 8080. The book reader uses port 8081 when a book is packed.
 
 Two Debian builds are not promised to match byte for byte. The publisher's archive moves. Booting the image changes it, because the guest writes its own journal. The checksum beside the image is the fingerprint of the file you have.
 

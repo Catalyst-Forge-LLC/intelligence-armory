@@ -16,13 +16,13 @@ The Maps page does the same search-and-add as the commands below. The credit lin
 
 ## How
 
-Open Maps. Search for a place, save it, and the page names the files still to download.
+Open Maps. Add home and the places you travel. Their street maps join your plan, and download when you start the queue.
 
-![Maps with Monaco saved](/screenshots/maps.webp)
+![Maps before a map is packed, with Monaco saved](/screenshots/maps.webp)
 
 Monaco is saved. The street tiles are not on disk yet.
 
-Extract shows the command that cuts one map from the saved planet build. It does not download the planet.
+**Cut one map out of the planet file** shows a command that fetches only the zoom levels you need. It does not download the planet.
 
 ![Extract command](/screenshots/maps-extract.webp)
 

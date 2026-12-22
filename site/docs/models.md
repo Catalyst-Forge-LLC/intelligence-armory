@@ -22,15 +22,15 @@ Original weights are the full files. Keep them when you may need to rebuild a sm
 
 Open Planner. Pick the computer, then the list. Nothing downloads until you start the queue.
 
-![Planner](/screenshots/planner.webp)
+![Planner, with the drive drawn as a case](/screenshots/planner.webp)
 
-The planner for the archive on this computer.
+The case is your drive. Steel is already on it, yellow is still to download, and bare foam is free space.
 
-1. Pick the computer size: 12 GB, 24 GB, 64 GB, 128 GB, or Unlimited.
-2. Set the disk budget to the space you will give the archive.
-3. Keep or drop the original weights.
-4. Read the list. The bar shows how much of the budget the selection uses.
-5. Open Queue when the list looks right. Confirm, then start the download.
+1. Pick the computer size: 12 GB, 24 GB, 64 GB, 128 GB, or No limit.
+2. Pick the room on the drive you will give the archive.
+3. Choose whether to keep the full originals.
+4. Read the list. Anything left out says why.
+5. Add the plan to the queue. Open Queue, tick the box, then start the download.
 
 | Plan | Use it when |
 | --- | --- |
@@ -38,11 +38,11 @@ The planner for the archive on this computer.
 | 24 GB | About 24 GB of memory. |
 | 64 GB | About 64 GB of memory. |
 | 128 GB | A large computer. The practical shelf. Also keeps some larger video and high-precision models that need part of the work to spill out of memory. |
-| Unlimited | You want every downloadable catalog item that fits the disk budget. |
+| No limit | You want every downloadable catalog item that fits the disk budget. |
 
 On the smaller plans, keep the original weights when you also want those full files.
 
-Planner can show a PowerShell or bash script. It does not run the script.
+**Download with a script instead** writes a PowerShell or bash script. It does not run it.
 
 A scan of disks you already have lists what is there. It does not rename, move, or delete.
 

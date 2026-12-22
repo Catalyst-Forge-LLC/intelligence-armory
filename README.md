@@ -1,6 +1,6 @@
 # Intelligence Armory
 
-<img src="design/logo/mark.png" width="200" alt="" />
+<img src="design/logo/armory-icon.png" width="200" alt="" />
 
 Intelligence Armory (`ia`) is a local archive of models, the programs that run them, and the books and maps beside them. You choose where it lives. You run it on the machine in front of you.
 
@@ -10,7 +10,7 @@ Use it when the internet is down, when you are off the grid, or when a download 
 
 Downloads go only into that archive, and only when you ask. A scan reports what it finds and leaves every file where it is. `ia run` starts a model you already stored, on this computer, and records the address. Talk to that address from Unsloth, Ollama, Open WebUI, LM Studio, llama.cpp, or another OpenAI-compatible or MCP client.
 
-Open the app with `pnpm dev`. The screens are Inventory, Planner, Queue, Programs, Maps, Search, and Stick. The field manual is [`site/docs`](site/docs), published at [intelligencearmory.com/docs](https://intelligencearmory.com/docs/). The commands later in this file are the same work from a terminal.
+Open the app with `pnpm dev`. The screens are Inventory, Planner, Queue, Programs, Search, Maps, Stick, Bag, and Connect. The field manual is [`site/docs`](site/docs), published at [intelligencearmory.com/docs](https://intelligencearmory.com/docs/). The commands later in this file are the same work from a terminal.
 
 ## Layout
 
@@ -121,7 +121,7 @@ ia serve --host 127.0.0.1 --port 7788
 ia mcp
 ```
 
-`ia kiwix` serves ZIM packs from `knowledge/` on `127.0.0.1:8080`. It runs `kiwix-serve` from `runtimes/bin` only after that binary matches `manifests/SHA256SUMS`. Queue `http:kiwix.org/kiwix-tools` and extract the archive for this machine. `ia verify --baseline` records `weights/`, `runtimes/`, and `knowledge/`. `--dry-run` prints the command. `--pack` chooses a subset. A running server is a `runs.json` row with `kind` `kiwix`: `ia endpoints` lists it and leaves it out of `ollanet.hosts`, and the Runtimes page shows it with the other runs.
+`ia kiwix` serves ZIM packs from `knowledge/` on `127.0.0.1:8080`. It runs `kiwix-serve` from `runtimes/bin` only after that binary matches `manifests/SHA256SUMS`. Queue `http:kiwix.org/kiwix-tools` and extract the archive for this machine. `ia verify --baseline` records `weights/`, `runtimes/`, and `knowledge/`. `--dry-run` prints the command. `--pack` chooses a subset. A running server is a `runs.json` row with `kind` `kiwix`: `ia endpoints` lists it and leaves it out of `ollanet.hosts`, and the Programs page shows it with the other runs.
 
 ```bash
 ia queue add http:kiwix.org/kiwix-tools
