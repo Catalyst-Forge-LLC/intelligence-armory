@@ -37,6 +37,7 @@ export default defineFilepressConfig({
 	],
 	nav: [
 		{ label: 'Home', href: '/' },
+		{ label: 'What’s inside', href: '/inside' },
 		{ label: 'Docs', href: '/docs' },
 		{ label: 'Posts', href: '/writing' },
 		{ label: 'Install', href: '/install' },
@@ -48,9 +49,9 @@ export default defineFilepressConfig({
 		{ label: 'Command facts', href: `${github}/blob/main/TOOL_FACTS.md` }
 	],
 	footerCredit: {
-		preface: 'Built by',
-		label: 'Catalyst Forge LLC',
-		href: 'https://www.catalystforge.com'
+		preface: 'Another fine free tool made by',
+		label: 'Catalyst Forge',
+		href: 'https://catalystforge.com/tools/'
 	},
 	paths: [{ url: '/docs', dir: 'docs/dist' }]
 });

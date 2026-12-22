@@ -6,11 +6,11 @@ In four steps you’ll have an armory on a drive you choose, with a model that a
 
 ## 1. Get the app
 
-[Download for Windows](https://github.com/Catalyst-Forge-LLC/intelligence-armory/releases/download/v1.0.0/Intelligence-Armory-Setup-1.0.0.exe)
+[Download for Windows](https://github.com/Catalyst-Forge-LLC/intelligence-armory/releases/download/v1.0.2/Intelligence-Armory-Setup-1.0.2.exe)
 
 **On Windows**, download the Setup file and open it. There’s nothing else to install, and it doesn’t need an administrator. Windows may warn that it doesn’t recognize the app, because the file isn’t signed yet. Choose **More info**, then **Run anyway**.
 
-**On macOS and Linux**, or to work on the code, [run it from the repository](#run-it-from-the-code).
+**On a Mac or Linux**, get it from [Install](/install#on-a-mac). The Mac one takes an extra step the first time, and that page walks you through it. To work on the code, [run it from the repository](#run-it-from-the-code).
 
 ## 2. Say what you’re preparing for
 

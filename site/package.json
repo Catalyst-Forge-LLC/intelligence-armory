@@ -6,8 +6,9 @@
 	"scripts": {
 		"docs:build": "node scripts/build-docs.mjs",
 		"logo:assets": "node scripts/logo-assets.mjs",
-		"dev": "pnpm logo:assets && pnpm docs:build && localslip claim intelligence-armory-site --port 5231 && filepress dev --host 127.0.0.1",
-		"build": "pnpm logo:assets && node scripts/install-lockup.mjs && pnpm docs:build && filepress build && node scripts/install-lockup.mjs --html && node scripts/stamp-download.mjs",
+		"inside:build": "node scripts/build-inside.mjs",
+		"dev": "pnpm logo:assets && pnpm inside:build && pnpm docs:build && localslip claim intelligence-armory-site --port 5231 && filepress dev --host 127.0.0.1",
+		"build": "pnpm logo:assets && node scripts/install-lockup.mjs && pnpm inside:build && pnpm docs:build && filepress build && node scripts/install-lockup.mjs --html && node scripts/stamp-download.mjs",
 		"preview": "filepress preview",
 		"check": "filepress check",
 		"ship": "pnpm build && wrangler pages deploy build --project-name=intelligence-armory --branch main",

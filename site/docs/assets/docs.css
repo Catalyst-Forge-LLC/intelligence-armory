@@ -95,6 +95,7 @@ a:hover { color: #0d2640; }
 .docs-article blockquote p { margin: 0; }
 .docs-article blockquote a { color: var(--ink); font-weight: 650; }
 
+.docs-foot { max-width: 54rem; margin-top: 44px; color: var(--faint); font-size: 1rem; }
 .docs-pager { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 16px; max-width: 54rem; margin-top: 56px; padding-top: 22px; border-top: 1px solid var(--rule); }
 .docs-pager a { color: var(--ink); font-size: 1.3125rem; font-weight: 640; font-stretch: 88%; text-decoration: none; }
 .docs-pager a:hover { text-decoration: underline; }

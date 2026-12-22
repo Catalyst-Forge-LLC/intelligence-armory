@@ -9,8 +9,8 @@ order: 1
 <div class="hero-words">
 <h1>Be ready for the day the internet isn’t</h1>
 <p>Intelligence Armory keeps AI models, the apps that run them, a library and maps on a drive you own. All of it works with the network off.</p>
-<div class="go"><a class="btn yellow" href="https://github.com/Catalyst-Forge-LLC/intelligence-armory/releases/download/v1.0.0/Intelligence-Armory-Setup-1.0.0.exe">Download for Windows</a><a class="btn" href="#inside">See what goes in it</a></div>
-<p class="other">It’s free. On a Mac or Linux, <a href="/install">install it from the code</a>.</p>
+<div class="go"><a class="btn yellow" href="https://github.com/Catalyst-Forge-LLC/intelligence-armory/releases/download/v1.0.2/Intelligence-Armory-Setup-1.0.2.exe">Download for Windows</a><a class="btn" href="#inside">See what goes in it</a></div>
+<p class="other">It’s free. There’s one for <a href="/install#on-a-mac">Mac</a> and <a href="/install#on-linux">Linux</a> too.</p>
 </div>
 <div class="hero-case"><div class="slot big"><div class="plate"><b>Models</b><span>ask, write, code, see, listen</span><img src="/art/models.svg" alt="" loading="eager"></div></div><div class="slot "><div class="plate"><b>Library</b><span>Wikipedia, medicine, repair</span><img src="/art/library.svg" alt="" loading="eager"></div></div><div class="slot "><div class="plate"><b>Maps</b><span>the world, and your streets</span><img src="/art/maps.svg" alt="" loading="eager"></div></div><div class="slot short"><div class="plate"><b>Apps</b><span>to run it all</span><img src="/art/apps.svg" alt="" loading="eager"></div></div><div class="slot short gap"><div class="plate"><b>Room for more</b><span>from a 32 GB stick to an 8 TB drive</span></div></div></div>
 </section>
@@ -23,23 +23,20 @@ order: 1
 </section>
 <section class="inside" id="inside">
 <h2>What goes in it</h2>
-<ul><li><span class="tile"><img src="/art/models.svg" alt=""></span><h3>Models</h3><p>Chat, code, vision, speech, pictures, video and music. Keep gpt-oss, Qwen4, Gemma 4, Devstral, FLUX and many more, sized to the computer you have.</p></li><li><span class="tile"><img src="/art/library.svg" alt=""></span><h3>Library</h3><p>All of Wikipedia, Stack Overflow, Project Gutenberg, college textbooks, medical reference, repair guides, programming docs and source code.</p></li><li><span class="tile"><img src="/art/maps.svg" alt=""></span><h3>Maps</h3><p>A map of the world, street maps for the places you choose, and place search, all without a connection.</p></li><li><span class="tile"><img src="/art/apps.svg" alt=""></span><h3>Apps</h3><p>Ollama, llama.cpp, ComfyUI, vLLM, Unsloth and the Python packages they need, saved right beside the models they run.</p></li><li><span class="tile"><img src="/art/tools.svg" alt=""></span><h3>Your own tools</h3><p>Open WebUI, LM Studio and any other OpenAI-compatible or MCP app can use everything in the armory.</p></li></ul>
+<ul><li><span class="tile"><img src="/art/models.svg" alt=""></span><div class="t" role="heading" aria-level="3"><a href="/inside#models">Models</a></div><p>Chat, code, vision, speech, pictures, video and music. Keep gpt-oss, Qwen4, Gemma 4, Devstral, FLUX and many more, sized to the computer you have.</p></li><li><span class="tile"><img src="/art/library.svg" alt=""></span><div class="t" role="heading" aria-level="3"><a href="/inside#library">Library</a></div><p>All of Wikipedia, Stack Overflow, Project Gutenberg, college textbooks, medical reference, repair guides, programming docs and source code.</p></li><li><span class="tile"><img src="/art/maps.svg" alt=""></span><div class="t" role="heading" aria-level="3"><a href="/inside#maps">Maps</a></div><p>A map of the world, street maps for the places you choose, and place search, all without a connection.</p></li><li><span class="tile"><img src="/art/apps.svg" alt=""></span><div class="t" role="heading" aria-level="3"><a href="/inside#apps">Apps</a></div><p>Ollama, llama.cpp, ComfyUI, vLLM, Unsloth and the Python packages they need, saved right beside the models they run.</p></li><li><span class="tile"><img src="/art/tools.svg" alt=""></span><div class="t" role="heading" aria-level="3"><a href="/inside#tools">Your own tools</a></div><p>Open WebUI, LM Studio and any other OpenAI-compatible or MCP app can use everything in the armory.</p></li><li><span class="tile"><img src="/art/papers.svg" alt=""></span><div class="t" role="heading" aria-level="3"><a href="/inside#papers">Your papers</a></div><p>Prescriptions, insurance, vet records and who to call. Copies of what you’d hate to need and not have, kept on your own drive.</p></li></ul>
 </section>
 <section class="sizes foam">
 <h2>Pack a pocket, or a whole library</h2>
 <p>Four sizes of library, drawn to scale. Models are planned separately, so the books never push them out.</p>
-<ul><li class="s1"><i></i><h3>Pocket, 37 GB</h3><p>Short Wikipedia, emergency and medical pages, repair, travel, a world map</p></li><li class="s2"><i></i><h3>Practical, 455 GB</h3><p>All of Wikipedia’s text, Stack Exchange, textbooks, classics, street search</p></li><li class="s3"><i></i><h3>Deep, 1.6 TB</h3><p>Wikipedia with pictures, all of Gutenberg, the full world map</p></li><li class="s4"><i></i><h3>Archive, 4.4 TB</h3><p>Everything above, plus research text and TED talks</p></li></ul>
-<p class="more"><a href="/docs/packs">Everything in each library</a> <a href="/docs/usb">Make a stick you can start from</a></p>
+<ul><li class="s1"><i></i><div class="t" role="heading" aria-level="3"><a href="/inside#pocket">Pocket, 37 GB</a></div><p>Short Wikipedia, emergency and medical pages, repair, travel, a world map</p></li><li class="s2"><i></i><div class="t" role="heading" aria-level="3"><a href="/inside#practical">Practical, 455 GB</a></div><p>All of Wikipedia’s text, Stack Exchange, textbooks, classics, street search</p></li><li class="s3"><i></i><div class="t" role="heading" aria-level="3"><a href="/inside#deep">Deep, 1.6 TB</a></div><p>Wikipedia with pictures, all of Gutenberg, the full world map</p></li><li class="s4"><i></i><div class="t" role="heading" aria-level="3"><a href="/inside#archive">Archive, 4.4 TB</a></div><p>Everything above, plus research text and TED talks</p></li></ul>
+<p class="more"><a href="/inside">See everything you can keep</a> <a href="/docs/usb">Make a stick you can start from</a></p>
 </section>
 <section class="begin">
 <div>
 <h2>Start before you need it</h2>
 <p>Free and open source for Windows, macOS and Linux. You choose what to keep, and nothing downloads until you say so.</p>
-<div class="go"><a class="btn yellow" href="https://github.com/Catalyst-Forge-LLC/intelligence-armory/releases/download/v1.0.0/Intelligence-Armory-Setup-1.0.0.exe">Download for Windows</a><a class="btn" href="/install">Mac and Linux</a></div>
+<div class="go"><a class="btn yellow" href="https://github.com/Catalyst-Forge-LLC/intelligence-armory/releases/download/v1.0.2/Intelligence-Armory-Setup-1.0.2.exe">Download for Windows</a><a class="btn" href="/install#on-a-mac">Mac and Linux</a></div>
 </div>
-<pre><code>git clone https://github.com/Catalyst-Forge-LLC/intelligence-armory.git
-cd intelligence-armory
-pnpm install
-pnpm dev</code></pre>
+<ol class="steps"><li><b>Pack it.</b> Say what you’re preparing for. The app picks what suits your computer.</li><li><b>Turn off the internet.</b></li><li><b>Ask it something.</b> It answers from your own books, and shows you the page.</li></ol>
 </section>
 </div>

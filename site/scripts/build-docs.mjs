@@ -288,6 +288,7 @@ function renderPage(item, bodyHtml, toc, prev, next) {
 		<button type="button" class="docs-menu-btn" data-docs-menu aria-expanded="false" aria-controls="docs-nav">Menu</button>
 		<a class="docs-brand" href="/" aria-label="Intelligence Armory"><ia-lockup></ia-lockup></a>
 		<nav class="docs-top-links">
+			<a href="/inside">What’s inside</a>
 			<a href="/docs/" aria-current="page">Docs</a>
 			<a href="/writing">Posts</a>
 			<a href="/install">Install</a>
@@ -307,6 +308,7 @@ function renderPage(item, bodyHtml, toc, prev, next) {
 				${prevHtml}
 				${nextHtml}
 			</nav>
+			<footer class="docs-foot">Another fine free tool made by <a href="https://catalystforge.com/tools/">Catalyst Forge</a>.</footer>
 		</main>
 		${tocHtml}
 	</div>

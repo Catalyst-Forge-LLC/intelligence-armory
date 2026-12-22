@@ -7,8 +7,7 @@ import { fileURLToPath } from 'node:url';
 
 const siteDir = join(dirname(fileURLToPath(import.meta.url)), '..');
 const { version } = JSON.parse(readFileSync(join(siteDir, '..', 'package.json'), 'utf8'));
-const link = /\/releases\/download\/v[\d.]+\/Intelligence-Armory-Setup-\d+\.\d+\.\d+\.exe/g;
-const current = `/releases/download/v${version}/Intelligence-Armory-Setup-${version}.exe`;
+const link = /\/releases\/download\/v\d+\.\d+\.\d+\/Intelligence-Armory-(Setup-)?\d+\.\d+\.\d+/g;
 let count = 0;
 
 function walk(dir) {
@@ -20,9 +19,9 @@ function walk(dir) {
 		}
 		if (!/\.(html|json|js|xml)$/.test(name)) continue;
 		const text = readFileSync(path, 'utf8');
-		const next = text.replace(link, () => {
+		const next = text.replace(link, (_, setup = '') => {
 			count += 1;
-			return current;
+			return `/releases/download/v${version}/Intelligence-Armory-${setup}${version}`;
 		});
 		if (next !== text) writeFileSync(path, next);
 	}
