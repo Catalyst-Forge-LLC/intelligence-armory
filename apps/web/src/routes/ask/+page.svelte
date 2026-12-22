@@ -625,7 +625,7 @@
   .docked .go { font-size: 20px; }
   .ask { display: flex; flex-wrap: wrap; gap: 14px; }
   .ask .pit { flex: 999 1 300px; min-width: 0; }
-  .big { display: block; width: 100%; min-height: 76px; max-height: 40vh; padding: 17px 24px; resize: none; field-sizing: content; line-height: 1.4; font-family: inherit; color: inherit; border: 0; border-radius: 8px; background: var(--steel); box-shadow: var(--steel-edge); font-size: 30px; font-weight: 600; font-stretch: 88%; }
+  .big { display: block; width: 100%; min-height: 76px; max-height: 40vh; padding: 17px 24px; resize: none; field-sizing: content; line-height: 1.4; font-family: inherit; color: var(--ink); caret-color: var(--ink); border: 0; border-radius: 8px; background: var(--steel); box-shadow: var(--steel-edge); font-size: 30px; font-weight: 600; font-stretch: 88%; }
   .big::placeholder { color: #3d5061; font-weight: 500; }
   .go { flex: 1 1 140px; border-radius: 10px; font-size: 22px; }
   .go:disabled { opacity: 1; background: #3b434a; color: var(--on-foam-soft); box-shadow: none; }
