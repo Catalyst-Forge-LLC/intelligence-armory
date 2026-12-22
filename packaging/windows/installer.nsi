@@ -29,13 +29,47 @@ VIAddVersionKey "FileVersion" "${VERSION}"
 !insertmacro MUI_UNPAGE_INSTFILES
 !insertmacro MUI_LANGUAGE "English"
 
-; The app keeps running for a few minutes after its window closes. Only the copy in this folder is stopped.
+; The app keeps running for a few minutes after its window closes, and holds its files open.
+; This ends only the copy in this folder. Any other Node on the computer is left alone.
+; It asks Windows directly, because this installer is 32-bit and PowerShell started from a
+; 32-bit program cannot see where a 64-bit one lives.
 ; A download picks up where it left off.
 !macro CloseApp un
+Function ${un}StopApp
+  GetFullPathName $9 "$INSTDIR\node.exe"
+  StrCmp $9 "" 0 +2
+    StrCpy $9 "$INSTDIR\node.exe"
+  System::Call 'kernel32::CreateToolhelp32Snapshot(i 2, i 0) p .r1'
+  System::Alloc 556 ; PROCESSENTRY32W
+  Pop $2
+  System::Call '*$2(i 556)'
+  System::Call 'kernel32::Process32FirstW(p r1, p r2) i .r3'
+next:
+  IntCmp $3 0 finished
+  System::Call '*$2(i, i, i .r4, i, i, i, i, i, i, &w260 .r5)'
+  StrCmp $5 "node.exe" 0 skip
+  ; May end it, ask its path, and wait for it.
+  System::Call 'kernel32::OpenProcess(i 0x101001, i 0, i r4) p .r6'
+  IntCmp $6 0 skip
+  StrCpy $7 ""
+  System::Call 'kernel32::QueryFullProcessImageNameW(p r6, i 0, w .r7, *i ${NSIS_MAX_STRLEN}) i .r8'
+  StrCmp $7 $9 0 release
+  System::Call 'kernel32::TerminateProcess(p r6, i 0) i .r8'
+  System::Call 'kernel32::WaitForSingleObject(p r6, i 5000) i .r8'
+release:
+  System::Call 'kernel32::CloseHandle(p r6)'
+skip:
+  System::Call 'kernel32::Process32NextW(p r1, p r2) i .r3'
+  Goto next
+finished:
+  System::Call 'kernel32::CloseHandle(p r1)'
+  System::Free $2
+FunctionEnd
+
 Function ${un}CloseApp
+again:
   IfFileExists "$INSTDIR\node.exe" 0 done
-  nsExec::Exec `powershell.exe -NoProfile -NonInteractive -Command "Get-Process node -ErrorAction SilentlyContinue | Where-Object { $$_.Path -eq '$INSTDIR\node.exe' } | Stop-Process -Force"`
-  Pop $0
+  Call ${un}StopApp
   StrCpy $1 0
 check:
   ClearErrors
@@ -44,11 +78,8 @@ check:
   IntOp $1 $1 + 1
   Sleep 500
   IntCmp $1 10 0 check 0
-  MessageBox MB_RETRYCANCEL|MB_ICONEXCLAMATION "Intelligence Armory is still running. Close its window, then choose Retry." /SD IDCANCEL IDRETRY again
+  MessageBox MB_RETRYCANCEL|MB_ICONEXCLAMATION "Intelligence Armory couldn’t be closed. Choose Retry to try again. If that doesn’t work, restart the computer and run setup again. Nothing has been changed yet." /SD IDCANCEL IDRETRY again
   Abort
-again:
-  StrCpy $1 0
-  Goto check
 free:
   FileClose $0
 done:
