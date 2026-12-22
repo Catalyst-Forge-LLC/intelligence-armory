@@ -8,6 +8,8 @@ import { authorize, handleApi, isLoopback, mapTilePlan, resolveMapTile, type Arm
 const TYPES: Record<string, string> = {
   ".html": "text/html; charset=utf-8",
   ".js": "text/javascript; charset=utf-8",
+  // The map draws in a module worker, which browsers refuse without a script type.
+  ".mjs": "text/javascript; charset=utf-8",
   ".css": "text/css; charset=utf-8",
   ".svg": "image/svg+xml",
   ".json": "application/json; charset=utf-8",
