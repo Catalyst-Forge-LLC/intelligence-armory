@@ -109,8 +109,29 @@ interface StreamResponse {
   stream: Readable;
 }
 
-function fetchStream(url: string, headers: Record<string, string>, signal?: AbortSignal): Promise<StreamResponse> {
-  const target = new URL(url);
+const MAX_REDIRECTS = 8;
+
+/** GitHub, Hugging Face, and the Kiwix mirrors all answer with a redirect. Credentials stay with the first host. */
+async function fetchStream(url: string, headers: Record<string, string>, signal?: AbortSignal): Promise<StreamResponse> {
+  let current = new URL(url);
+  let sent = headers;
+  for (let hop = 0; hop <= MAX_REDIRECTS; hop += 1) {
+    const response = await requestStream(current, sent, signal);
+    const location = response.headers.location;
+    if (response.status < 300 || response.status >= 400 || response.status === 304 || typeof location !== "string") return response;
+    response.stream.destroy();
+    const next = new URL(location, current);
+    if (next.protocol !== "https:" && next.protocol !== "http:") throw new Error(`Download failed for ${url}: redirected to ${next.protocol}`);
+    if (current.protocol === "https:" && next.protocol !== "https:") throw new Error(`Download failed for ${url}: redirected from https to http`);
+    if (next.host !== current.host) {
+      sent = Object.fromEntries(Object.entries(sent).filter(([key]) => !/^(authorization|cookie)$/i.test(key)));
+    }
+    current = next;
+  }
+  throw new Error(`Download failed for ${url}: too many redirects`);
+}
+
+function requestStream(target: URL, headers: Record<string, string>, signal?: AbortSignal): Promise<StreamResponse> {
   const request = target.protocol === "https:" ? httpsRequest : httpRequest;
   return new Promise((resolve, reject) => {
     const req = request(target, { method: "GET", headers }, (res) => {

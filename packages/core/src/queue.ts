@@ -11,7 +11,8 @@ import { rsyncPlatformError } from "./packs.js";
 import { insideRoot, relForward } from "./paths.js";
 import type { CatalogFile, CatalogItem, QueueFile, QueueJob } from "./types.js";
 import { QUEUE_SCHEMA } from "./types.js";
-import { appendManifest, recordPackDownload } from "./verify.js";
+import { builtInCommand } from "./builtin-downloads.js";
+import { appendManifest, appendManifestTree, recordPackDownload } from "./verify.js";
 
 export function emptyQueue(): QueueFile {
   return { schema: QUEUE_SCHEMA, concurrency: 2, jobs: [] };
@@ -485,6 +486,8 @@ export function defaultRunner(): Runner {
           },
         }).then(() => 0);
       }
+      const builtIn = builtInCommand(argv);
+      if (builtIn) return builtIn(cwd, observer);
       return new Promise((resolve, reject) => {
         const child = spawnCommand(argv, {
           cwd,
@@ -763,6 +766,7 @@ async function runJob(root: string, job: QueueJob, runner: Runner, note: () => v
       await sampleNow(true);
     }
     if (job.pack_id) await recordPackDownload(root, job.target);
+    else if (job.kind === "hf") await appendManifestTree(root, path.join(root, job.target));
   } finally {
     running.delete(job.id);
   }

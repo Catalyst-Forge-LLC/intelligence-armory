@@ -32,3 +32,5 @@ export * from "./usb-build.js";
 export * from "./licenses.js";
 export * from "./freshness.js";
 export * from "./bag.js";
+export * from "./builtin-downloads.js";
+export * from "./tools.js";
