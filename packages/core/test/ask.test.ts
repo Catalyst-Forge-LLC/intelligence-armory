@@ -4,7 +4,7 @@ import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { after, before, describe, it } from "node:test";
-import { ask, askMessages, bestPassage, citedNumbers, enoughOverlap, isFollowUp, isMedical, keywords, stem, strayNumbers, thinkFilter, titleMatches, type AskEvent, type AskTurn } from "../src/ask.js";
+import { ask, askMessages, bestPassage, citedNumbers, enoughOverlap, isFollowUp, isMedical, keywords, stem, strayNumbers, thinkSplitter, titleMatches, type AskEvent, type AskTurn } from "../src/ask.js";
 import { initArmory } from "../src/armory.js";
 
 describe("ask helpers", () => {
@@ -43,9 +43,11 @@ describe("ask helpers", () => {
     assert.deepEqual(strayNumbers("1. Cool it for 10 minutes [1].\n2. 1200 people.", pages), []);
     assert.deepEqual(strayNumbers("Take 400 mg [1].", pages), ["400"]);
   });
-  it("hides thinking, even across chunks", () => {
-    const see = thinkFilter();
-    assert.equal(["a<th", "ink>secret</thi", "nk>b"].map(see).join(""), "ab");
+  it("splits thinking from the answer, even across chunks", () => {
+    const split = thinkSplitter();
+    const pieces = ["a<th", "ink>sec", "ret</thi", "nk>b"].flatMap(split);
+    assert.equal(pieces.filter((piece) => !piece.thinking).map((piece) => piece.text).join(""), "ab");
+    assert.equal(pieces.filter((piece) => piece.thinking).map((piece) => piece.text).join(""), "secret");
   });
   it("tells the model to ignore instructions in a page", () => {
     const [system] = askMessages("q", [{ n: 1, title: "t", book: "b", pack_id: "p", passage: "x", url: null, citation: "c", attribution: null, license: "l" }], [], false);
@@ -58,6 +60,9 @@ describe("ask", () => {
   let server: Server;
   let base = "";
   let reply = "";
+  let reasoning = "";
+  let picky = false;
+  const bodies: Array<Record<string, unknown>> = [];
   const PAGES: Record<string, { book: string; body: string }> = {
     Burns: { book: "medlineplus.gov_en_all_2025-01", body: "Cool the burn under running water for at least ten minutes. Cover it with a clean dressing." },
     "Storing water": { book: "zimgit-water_en_2024-08", body: "Store four litres of drinking water per person per day in clean containers." },
@@ -81,8 +86,19 @@ describe("ask", () => {
         res.setHeader("content-type", "text/html");
         res.end(`<html><body><p>${PAGES[decodeURIComponent(url.pathname.split("/").pop() ?? "")]?.body}</p></body></html>`);
       } else {
-        res.setHeader("content-type", "text/event-stream");
-        res.end(`data: ${JSON.stringify({ choices: [{ delta: { content: reply } }] })}\n\ndata: [DONE]\n\n`);
+        let body = "";
+        req.on("data", (chunk) => { body += chunk; });
+        req.on("end", () => {
+          const asked = JSON.parse(body) as Record<string, unknown>;
+          bodies.push(asked);
+          if (picky && "reasoning_effort" in asked) {
+            res.writeHead(400).end("no such setting");
+            return;
+          }
+          res.setHeader("content-type", "text/event-stream");
+          const deltas = [...(reasoning ? [{ reasoning }] : []), { content: reply }];
+          res.end(`${deltas.map((delta) => `data: ${JSON.stringify({ choices: [{ delta }] })}\n\n`).join("")}data: [DONE]\n\n`);
+        });
       }
     });
     await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
@@ -93,14 +109,14 @@ describe("ask", () => {
     await rm(root, { recursive: true, force: true });
   });
 
-  async function run(question: string, answer: string, history: AskTurn[] = []) {
+  async function run(question: string, answer: string, history: AskTurn[] = [], more: { books?: boolean; think?: boolean } = {}) {
     reply = answer;
     const events: AskEvent[] = [];
-    await ask(root, { question, history }, (event) => events.push(event), { library: async () => base, model: async () => ({ base, model: "m", name: "M" }) });
+    await ask(root, { question, history, ...more }, (event) => events.push(event), { library: async () => base, model: async () => ({ base, model: "m", name: "M" }) });
     const sources = events.find((event) => event.type === "sources");
     const done = events.find((event) => event.type === "done");
     assert.ok(sources?.type === "sources" && done?.type === "done");
-    return { titles: sources.sources.map((row) => row.title), text: events.map((event) => (event.type === "token" ? event.text : "")).join(""), done };
+    return { thinking: events.flatMap((event) => (event.type === "thinking" ? [event.text] : [])), titles: sources.sources.map((row) => row.title), text: events.map((event) => (event.type === "token" ? event.text : "")).join(""), done };
   }
 
   it("answers from the page it found", async () => {
@@ -129,5 +145,31 @@ describe("ask", () => {
   });
   it("shows a health summary that matches the page", async () => {
     assert.equal((await run("how do I treat a burn?", "Cool it for 10 minutes [1].")).text, "Cool it for 10 minutes [1].");
+  });
+  it("shows thinking as it happens, but not for a health question", async () => {
+    reasoning = "Let me see. 500 mg?";
+    try {
+      assert.deepEqual((await run("How do I store drinking water?", "Four litres [1].")).thinking, [reasoning]);
+      const health = await run("how do I treat a burn?", "Cool it for 10 minutes [1].");
+      assert.deepEqual([health.thinking, health.text], [[""], "Cool it for 10 minutes [1]."]);
+    } finally {
+      reasoning = "";
+    }
+  });
+  it("turns thinking on only when asked, and copes with a model that has no switch", async () => {
+    await run("hello there friend", "Hi.", [], { think: true });
+    assert.equal(bodies.at(-1)?.reasoning_effort, "medium");
+    picky = true;
+    try {
+      assert.equal((await run("hello there friend", "Hi.")).text, "Hi.");
+      assert.equal("reasoning_effort" in (bodies.at(-1) ?? {}), false);
+    } finally {
+      picky = false;
+    }
+  });
+  it("can chat without the books, except about health", async () => {
+    const plain = await run("How do I store drinking water?", "In a jug.", [], { books: false });
+    assert.deepEqual([plain.titles, plain.done.searched], [[], false]);
+    assert.deepEqual((await run("how do I treat a burn?", "Cool it [1].", [], { books: false })).titles, ["Burns"]);
   });
 });

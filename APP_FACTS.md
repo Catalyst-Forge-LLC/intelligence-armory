@@ -17,9 +17,13 @@ The UI and the CLI read and write the same JSON files. A plan a bot writes shows
 
 ### Ask (`/ask`)
 
-`POST /api/ask` with `{ "question", "model"?, "history"? }` answers with one JSON object per line: `status`, `sources`, `token`, `done`, `error`. Search terms come from the question. Pages that share fewer than about 60% of them are dropped, unless the page title itself is one of the terms. Up to four passages go to the model. `done.cited` holds the page numbers the answer used, `done.stray` the figures in it that are on none of the pages, and `done.grounded` is false when the answer came from the model's memory.
+`POST /api/ask` with `{ "question", "model"?, "history"? }` answers with one JSON object per line: `status`, `sources`, `thinking`, `token`, `done`, `error`. Search terms come from the question. Pages that share fewer than about 60% of them are dropped, unless the page title itself is one of the terms. Up to four passages go to the model. `done.cited` holds the page numbers the answer used, `done.stray` the figures in it that are on none of the pages, and `done.grounded` is false when the answer came from the model's memory.
 
 A question that looks medical is handled apart. With no page there is no answer. With pages, the model's text is held until it is finished and sent only when it cites a page and has no stray figure. Otherwise `done.withheld` is true.
+
+`books: false` skips the search, except for a medical question. `think: true` lets the model reason first. Reasoning arrives as `thinking` lines, with empty text for a medical question.
+
+Chats are saved by the page to `chats/<id>.json` (`ia.chat/1`) through `POST /api/chats/save`, and listed by `GET /api/chats?q=`. `open`, `rename`, and `delete` take an `id`. Deleting all needs `all: true` and `confirm: true`. `ia` commands do not read them, and Take it does not copy them.
 
 `GET /api/ask` lists the models Ask can use: ones already running, GGUF models in the armory, and models in an Ollama running on `127.0.0.1:11434`. Cloud tags are left out. Ask starts `llama-server` from port 8092 with an 8192-token context, and `kiwix-serve` from port 8080. All addresses are loopback.
 

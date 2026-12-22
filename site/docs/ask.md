@@ -18,6 +18,21 @@ The numbers in an answer are pages. Press one to jump to it, read the passage, o
 
 Small models get things wrong more often than large ones. The pages are the part to trust.
 
+While it works, you’ll see what it’s doing and for how long. Some models think before they answer. Open **See what it’s thinking** to follow along.
+
+## Your chats
+
+Every chat is saved as you go. **Your chats** lists them, newest first, and you can search, rename or delete them. **Save as a file** gives you a copy to keep or share.
+
+They’re plain files in the `chats` folder of your armory, so they stay on that drive. **Take it** doesn’t copy them, so a drive you make for someone else won’t hold your conversations.
+
+## Settings under the question box
+
+- **Look in my books** is on by default. Turn it off for an ordinary chat with the model. Health questions look in your books either way.
+- **Think longer first** lets a model that can reason take its time. It’s slower, and better on hard questions.
+
+Shift and Enter starts a new line. **Try again** asks the last question again, with whichever model you’ve picked since.
+
 ## Questions about health
 
 These work differently, because a confident wrong answer can hurt someone. The passages from your medical books come first, and the model’s summary comes second. The summary is shown only if it points to a page and every number in it is on those pages. If your books don’t cover the question, there’s no answer at all.

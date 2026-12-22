@@ -1,8 +1,11 @@
 <script lang="ts">
-  import { onMount, tick } from "svelte";
+  import { onMount, tick, untrack } from "svelte";
   import { goto } from "$app/navigation";
+  import { page } from "$app/stores";
   import { api } from "$lib/api";
-  import { answerBlocks, jsonLines, type Inline } from "$lib/answer";
+  import { jsonLines } from "$lib/answer";
+  import AnswerText from "$lib/AnswerText.svelte";
+  import ChatList, { type ChatRow } from "$lib/ChatList.svelte";
   import Details from "$lib/Details.svelte";
   import Picture from "$lib/Picture.svelte";
   import { packPurpose, shortName } from "$lib/purpose";
@@ -14,11 +17,13 @@
     books: Array<{ id: string; name: string; kind: string }>;
   }
   interface Source { n: number; title: string; book: string; passage: string; url: string | null; attribution: string | null }
+  interface Done { grounded: boolean; answered: boolean; cited: number[]; model: string | null; withheld?: boolean; stray?: string[]; searched?: boolean }
   type Event =
     | { type: "status"; text: string }
     | { type: "sources"; sources: Source[]; medical: boolean; library_error: string | null }
     | { type: "token"; text: string }
-    | { type: "done"; grounded: boolean; answered: boolean; cited: number[]; model: string | null; withheld?: boolean; stray?: string[] }
+    | { type: "thinking"; text: string }
+    | ({ type: "done" } & Done)
     | { type: "error"; error: string };
   interface Turn {
     id: number;
@@ -28,7 +33,12 @@
     sources: Source[] | null;
     medical: boolean;
     libraryError: string | null;
-    done: { grounded: boolean; answered: boolean; cited: number[]; model: string | null; withheld?: boolean; stray?: string[] } | null;
+    done: Done | null;
+    /** What the model worked through first. Shown live, not saved. */
+    thinking: string;
+    /** Seconds spent thinking, once the answer begins. */
+    thought: number | null;
+    started: number;
     error: string;
     stopped: boolean;
   }
@@ -42,9 +52,16 @@
   let error = $state("");
   let opening = $state("");
   let stop: AbortController | null = null;
-  let box = $state<HTMLInputElement>();
+  let box = $state<HTMLTextAreaElement>();
   let log = $state<HTMLElement>();
   let count = 0;
+  let chatId = $state("");
+  let chats = $state<ChatRow[]>([]);
+  let panel = $state(false);
+  let useBooks = $state(true);
+  let think = $state(false);
+  let clock = $state(Date.now());
+  let copied = $state(0);
 
   let busy = $derived(turns.some((turn) => !turn.done && !turn.error && !turn.stopped));
   let empty = $derived(status !== null && status.models.length === 0 && status.books.length === 0);
@@ -58,11 +75,111 @@
   let suggestions = $derived(ideas.filter((idea) => status?.books.some((book) => idea.need.test(book.id))).slice(0, 3));
 
   onMount(() => {
-    void api<Status>("/api/ask").then((body) => { status = body; }).catch((err) => { error = say(err); });
+    void api<Status>("/api/ask").then((body) => {
+      status = body;
+      // The model picked last time may be gone, or on another drive.
+      if (!body.models.some((row) => row.id === model)) model = "";
+    }).catch((err) => { error = say(err); });
     void api<{ archives: Array<{ present: boolean }> }>("/api/maps").then((body) => { hasMap = body.archives.some((map) => map.present); }).catch(() => undefined);
     void api<{ due: boolean }>("/api/kit/refresh").then((body) => { refreshDue = body.due; }).catch(() => undefined);
-    return () => stop?.abort();
+    void loadChats().then(() => { panel = chats.length > 0 && innerWidth >= 1280 && remembered("ia-chats-open") !== "no"; });
+    useBooks = remembered("ia-ask-books") !== "no";
+    think = remembered("ia-ask-think") === "yes";
+    model = remembered("ia-ask-model") ?? "";
+    const timer = setInterval(() => { if (busy) clock = Date.now(); }, 500);
+    return () => {
+      clearInterval(timer);
+      stop?.abort();
+    };
   });
+
+  // The address names the chat, so Back, a reload and the Ask tab all do what they say.
+  let wanted = $derived($page.url.searchParams.get("chat") ?? "");
+  $effect(() => {
+    const id = wanted;
+    untrack(() => {
+      if (id === chatId) return;
+      if (id) void openChat(id);
+      else reset();
+    });
+  });
+
+  function remembered(key: string): string | null {
+    try {
+      return localStorage.getItem(key);
+    } catch {
+      return null;
+    }
+  }
+
+  function remember(key: string, value: string): void {
+    try {
+      localStorage.setItem(key, value);
+    } catch {
+      // Private windows may refuse.
+    }
+  }
+
+  function showPanel(open: boolean): void {
+    panel = open;
+    remember("ia-chats-open", open ? "yes" : "no");
+  }
+
+  async function loadChats(): Promise<void> {
+    chats = await api<{ chats: ChatRow[] }>("/api/chats").then((body) => body.chats, () => chats);
+  }
+
+  function reset(): void {
+    stop?.abort();
+    turns = [];
+    chatId = "";
+    error = "";
+  }
+
+  async function newChat(): Promise<void> {
+    reset();
+    if (innerWidth < 900) panel = false;
+    if (wanted) await goto("/ask", { keepFocus: true });
+    await tick();
+    box?.focus();
+  }
+
+  async function openChat(id: string): Promise<void> {
+    stop?.abort();
+    error = "";
+    try {
+      const chat = await api<{ id: string; turns: Array<Partial<Turn> & { question: string; answer: string }> }>("/api/chats/open", { method: "POST", body: JSON.stringify({ id }) });
+      chatId = chat.id;
+      turns = chat.turns.map((row) => ({ ...blank(row.question), ...row, id: ++count, stopped: row.stopped || !(row.done || row.error) }));
+      if (wanted !== id) await goto(`/ask?chat=${id}`, { keepFocus: true });
+      if (innerWidth < 900) panel = false;
+      await tick();
+      log?.scrollTo({ top: log.scrollHeight });
+    } catch (err) {
+      reset();
+      error = say(err);
+    }
+  }
+
+  function blank(asked: string): Turn {
+    return { id: ++count, question: asked, answer: "", status: "", sources: null, medical: false, libraryError: null, done: null, error: "", stopped: false, thinking: "", thought: null, started: Date.now() };
+  }
+
+  /** Saved when a question is asked and again when it ends, so a closed window loses nothing but the last words. */
+  async function save(id: string, rows: Turn[]): Promise<void> {
+    if (!id || rows.length === 0) return;
+    const kept = rows.map(({ question, answer, sources, medical, libraryError, done, error, stopped, thought }) => ({ question, answer, sources, medical, libraryError, done, error, stopped, thought }));
+    try {
+      await api("/api/chats/save", { method: "POST", body: JSON.stringify({ id, turns: kept }) });
+      await loadChats();
+    } catch (err) {
+      error = `This chat couldn’t be saved. ${say(err)}`;
+    }
+  }
+
+  function newId(): string {
+    return Array.from(crypto.getRandomValues(new Uint8Array(12)), (byte) => byte.toString(16).padStart(2, "0")).join("");
+  }
 
   function say(err: unknown): string {
     return err instanceof Error ? err.message : String(err);
@@ -73,11 +190,19 @@
     if (!asked || busy) return;
     question = "";
     error = "";
-    const history = turns.filter((turn) => turn.done?.answered).slice(-3).map((turn) => ({ question: turn.question, answer: turn.answer }));
-    const id = ++count;
-    turns.push({ id, question: asked, answer: "", status: "Looking through your books", sources: null, medical: false, libraryError: null, done: null, error: "", stopped: false });
+    const history = turns.filter((turn) => turn.done?.answered).slice(-8).map((turn) => ({ question: turn.question, answer: turn.answer }));
+    turns.push(blank(asked));
     const turn = turns[turns.length - 1] as Turn;
-    stop = new AbortController();
+    turn.status = useBooks ? "Looking through your books" : "Getting an answer";
+    const id = turn.id;
+    clock = Date.now();
+    const chat = chatId || newId();
+    const rows = turns;
+    chatId = chat;
+    if (wanted !== chat) void goto(`/ask?chat=${chat}`, { replaceState: true, keepFocus: true, noScroll: true });
+    void save(chat, rows);
+    const mine = new AbortController();
+    stop = mine;
     await tick();
     // The new question goes to the top of the view, and its answer grows into the space below.
     const row = document.getElementById(`turn-${id}`);
@@ -86,8 +211,8 @@
       const response = await fetch("/api/ask", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ question: asked, model: model || undefined, history }),
-        signal: stop.signal,
+        body: JSON.stringify({ question: asked, model: model || undefined, history, books: useBooks, think }),
+        signal: mine.signal,
       });
       if (!response.ok) throw new Error(((await response.json()) as { error?: string }).error ?? "The app didn’t answer. Try again.");
       for await (const event of jsonLines<Event>(response)) {
@@ -96,27 +221,78 @@
           turn.sources = event.sources;
           turn.medical = event.medical;
           turn.libraryError = event.library_error;
-        } else if (event.type === "token") turn.answer += event.text;
+        } else if (event.type === "thinking") {
+          turn.thinking += event.text;
+          turn.status = "Thinking it through";
+        } else if (event.type === "token") {
+          if (turn.thinking && turn.thought === null) turn.thought = Math.max(1, Math.round((Date.now() - turn.started) / 1000));
+          turn.answer += event.text;
+        }
         else if (event.type === "done") turn.done = event;
         else turn.error = event.error;
       }
       if (!turn.done && !turn.error) turn.error = "The answer was cut off. Ask again.";
     } catch (err) {
-      if (stop.signal.aborted) turn.stopped = true;
+      if (mine.signal.aborted) turn.stopped = true;
       else turn.error = say(err);
     }
-    box?.focus({ preventScroll: true });
+    await save(chat, rows);
+    if (chatId === chat) box?.focus({ preventScroll: true });
+  }
+
+  function typed(event: KeyboardEvent): void {
+    if (event.key !== "Enter" || event.shiftKey || event.isComposing) return;
+    event.preventDefault();
+    void send(question);
+  }
+
+  /** Asks the last question again, with whatever model and settings are chosen now. */
+  async function again(turn: Turn): Promise<void> {
+    turns = turns.filter((row) => row.id !== turn.id);
+    await send(turn.question);
+  }
+
+  async function edit(turn: Turn): Promise<void> {
+    question = turn.question;
+    turns = turns.filter((row) => row.id !== turn.id);
+    if (turns.length > 0) void save(chatId, turns);
+    await tick();
+    box?.focus();
+  }
+
+  function asText(turn: Turn): string {
+    const pages = (turn.sources ?? []).map((source) => `[${source.n}] ${source.title}, ${source.book}`);
+    return pages.length ? `${turn.answer.trim()}\n\nPages:\n${pages.join("\n")}` : turn.answer.trim();
+  }
+
+  async function copy(turn: Turn): Promise<void> {
+    try {
+      await navigator.clipboard.writeText(asText(turn));
+      copied = turn.id;
+      setTimeout(() => (copied = 0), 1600);
+    } catch {
+      error = "This browser blocked copying. Select the text and copy it yourself.";
+    }
+  }
+
+  function download(): void {
+    const title = chats.find((row) => row.id === chatId)?.title ?? turns[0]?.question ?? "Chat";
+    const body = `# ${title}\n\n${turns.map((turn) => `## ${turn.question}\n\n${asText(turn)}`).join("\n\n")}\n`;
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(new Blob([body], { type: "text/markdown" }));
+    link.download = `${title.replace(/[^\p{L}\p{N} _-]+/gu, "").trim().slice(0, 60) || "Chat"}.md`;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+  }
+
+  function elapsed(turn: Turn): string {
+    const seconds = Math.floor((clock - turn.started) / 1000);
+    return seconds < 3 ? "" : seconds < 60 ? `, ${seconds} seconds` : `, ${Math.floor(seconds / 60)} min ${seconds % 60} s`;
   }
 
   function submit(event: SubmitEvent): void {
     event.preventDefault();
     void send(question);
-  }
-
-  function startOver(): void {
-    stop?.abort();
-    turns = [];
-    void tick().then(() => box?.focus());
   }
 
   function modelName(row: Model): string {
@@ -140,10 +316,6 @@
     }
   }
 </script>
-
-{#snippet inline(parts: Inline[], id: number)}
-  {#each parts as part}{#if part.kind === "bold"}<b>{part.text}</b>{:else if part.kind === "cite"}<a class="cite" href="#page-{id}-{part.n}" aria-label="Page {part.n}">{part.n}</a>{:else}{part.text}{/if}{/each}
-{/snippet}
 
 {#snippet pages(turn: Turn)}
   {#if turn.sources?.length}
@@ -169,7 +341,7 @@
 {#snippet picker()}
   {#if status?.model && status.models.length > 1}
     <label class="pick"><span>Answer with</span>
-      <select bind:value={model}>
+      <select bind:value={model} onchange={() => remember("ia-ask-model", model)}>
         <option value="">{modelName(status.model)}</option>
         {#each status.models.filter((row) => row.id !== status?.model?.id) as row (row.id)}
           <option value={row.id}>{modelName(row)}{row.suits ? "" : ", may be too big for this computer"}</option>
@@ -182,16 +354,23 @@
 {#snippet asker()}
   <section class="foam case">
     <form class="ask" onsubmit={submit}>
-      <div class="pit"><input class="big" type="text" aria-label="Your question" placeholder={turns.length > 0 ? "Ask something else" : "Ask a question"} maxlength="2000" autocomplete="off" bind:value={question} bind:this={box} /></div>
+      <div class="pit"><textarea class="big" rows="1" aria-label="Your question" placeholder={turns.length > 0 ? "Ask something else" : "Ask a question"} maxlength="2000" bind:value={question} bind:this={box} onkeydown={typed}></textarea></div>
       {#if busy}
         <button class="btn yellow go" type="button" onclick={() => stop?.abort()}>Stop</button>
       {:else}
         <button class="btn yellow go" type="submit" disabled={!question.trim()}>Ask</button>
       {/if}
     </form>
+    {#if status?.model}
+      <div class="how">
+        {#if status.books.length > 0}<label class="check"><input type="checkbox" bind:checked={useBooks} onchange={() => remember("ia-ask-books", useBooks ? "yes" : "no")} />Look in my books</label>{/if}
+        <label class="check"><input type="checkbox" bind:checked={think} onchange={() => remember("ia-ask-think", think ? "yes" : "no")} />Think longer first</label>
+      </div>
+    {/if}
     {#if turns.length === 0}
       <p class="quiet">
         {#if status === null}Opening your armory…
+        {:else if status.model && !useBooks}Answers come from the model’s memory, like an ordinary chat. Health questions still use your books. Nothing leaves this computer.
         {:else if status.model && status.books.length > 0}Answers come from {status.books.length === 1 ? "the book" : `the ${status.books.length} books`} on this drive, with the pages to check. Nothing leaves this computer.
         {:else if status.model}There are no books on this drive yet, so answers come from the model’s memory. Nothing leaves this computer.
         {:else}There’s no model on this drive yet, so you’ll get the pages that match and no written answer.{/if}
@@ -200,10 +379,16 @@
   </section>
 {/snippet}
 
+<div class="desk" class:chatting={turns.length > 0} class:open={panel}>
+{#if panel}
+  <button class="veil" type="button" aria-label="Hide your chats" onclick={() => (panel = false)}></button>
+  <div class="side"><ChatList {chats} current={chatId} onopen={(id) => void openChat(id)} onnew={() => void newChat()} onclose={() => showPanel(false)} onchange={loadChats} ondeleted={(id) => { if (id === null || id === chatId) void newChat(); }} /></div>
+{/if}
+<div class="main">
 {#if turns.length === 0}
 <div class="head">
   <h1>{empty ? "Your armory is empty" : "What do you need to know?"}</h1>
-  {@render picker()}
+  <div class="actions">{#if chats.length > 0 && !panel}<button class="btn small" type="button" onclick={() => showPanel(true)}>Your chats</button>{/if}{@render picker()}</div>
 </div>
 
 {#if error}<p class="banner bad" role="alert">{error}</p>{/if}
@@ -245,7 +430,7 @@
 {:else}
 <div class="chat">
   <h1 class="sr-only">Ask your armory</h1>
-  <div class="bar"><button class="btn small" type="button" onclick={startOver}>Start over</button>{@render picker()}</div>
+  <div class="bar"><div class="actions">{#if !panel}<button class="btn small" type="button" onclick={() => showPanel(true)}>Your chats</button><button class="btn small" type="button" onclick={() => void newChat()}>New chat</button>{/if}<button class="btn small save" type="button" disabled={busy} onclick={download}>Save as a file</button></div>{@render picker()}</div>
   {#if error}<p class="banner bad" role="alert">{error}</p>{/if}
   <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
   <div class="log" bind:this={log} role="region" aria-label="Conversation" tabindex="0">
@@ -259,18 +444,20 @@
       {#if turn.medical}{@render pages(turn)}{/if}
       <div class="wide answer" aria-live="polite" aria-busy={!turn.done && !turn.error && !turn.stopped}>
         {#if turn.medical && turn.answer}<h3>The model’s summary of those pages</h3>{/if}
-        {#if turn.done && !turn.done.grounded && turn.done.answered}
+        {#if turn.thinking || turn.thought}
+          <details class="thinking">
+            <summary>{turn.thought === null ? "See what it’s thinking" : `Thought for ${turn.thought} ${turn.thought === 1 ? "second" : "seconds"}`}</summary>
+            {#if turn.thinking}<div class="thoughts">{turn.thinking}</div>{:else}<p class="quiet">The thinking itself isn’t saved.</p>{/if}
+          </details>
+        {/if}
+        {#if turn.done?.searched && !turn.done.grounded && turn.done.answered}
           <p class="notice"><b>Your books don’t cover this.</b> The answer below is from the model’s memory, so check it before you rely on it.</p>
         {/if}
-        {#each answerBlocks(turn.answer, turn.sources?.length ?? 0) as block}
-          {#if block.kind === "p"}<p>{@render inline(block.items[0] ?? [], turn.id)}</p>
-          {:else if block.kind === "ol"}<ol start={block.start}>{#each block.items as item}<li>{@render inline(item, turn.id)}</li>{/each}</ol>
-          {:else}<ul>{#each block.items as item}<li>{@render inline(item, turn.id)}</li>{/each}</ul>{/if}
-        {/each}
+        {#if turn.answer}<AnswerText text={turn.answer} sources={turn.sources?.length ?? 0} turn={turn.id} />{/if}
         {#if turn.error}<p class="banner bad" role="alert">{turn.error}</p>
         {:else if turn.stopped}<p class="quiet">Stopped.</p>
         {:else if !turn.done}
-          {#if !turn.answer}<p class="working" role="status"><span aria-hidden="true"></span>{turn.status}</p>{/if}
+          {#if !turn.answer}<p class="working" role="status"><span aria-hidden="true"></span>{turn.status}{elapsed(turn)}</p>{:else}<p class="working tail" aria-hidden="true"><span></span></p>{/if}
         {:else if !turn.done.answered}
           {#if turn.medical && !turn.done.grounded}
             <p><b>Your books don’t cover this, and the model won’t guess about someone’s health.</b></p>
@@ -288,6 +475,14 @@
         {:else if turn.done.grounded && turn.done.cited.length === 0}
           <p class="quiet">The model didn’t say which page it used, so check the pages before you rely on this.</p>
         {/if}
+        {#if turn.done?.answered && !turn.done.grounded && !turn.done.searched}<p class="quiet small-note">From the model’s memory{#if status?.books.length === 0}. <a href="/pack">Pack some books</a> to get answers with pages to check{/if}.</p>{/if}
+        {#if turn.done || turn.error || turn.stopped}
+          <div class="after">
+            {#if turn.answer}<button type="button" onclick={() => void copy(turn)}>{copied === turn.id ? "Copied" : "Copy"}</button>{/if}
+            {#if turn.id === turns.at(-1)?.id && !busy}<button type="button" onclick={() => void again(turn)}>Try again</button><button type="button" onclick={() => void edit(turn)}>Change the question</button>{/if}
+            {#if turn.done?.model && status && status.models.length > 1}<span class="quiet">{shortName(turn.done.model.replace(/:latest$/, ""))}</span>{/if}
+          </div>
+        {/if}
         {#if turn.libraryError}<p class="banner">Your books couldn’t be searched. {turn.libraryError}</p>{/if}
       </div>
       {#if !turn.medical}{@render pages(turn)}{/if}
@@ -298,10 +493,22 @@
   <div class="docked">{@render asker()}</div>
 </div>
 {/if}
+</div>
+</div>
 
 <style>
   .pick { display: flex; align-items: center; gap: 10px; }
   .pick select { max-width: min(400px, 60vw); text-overflow: ellipsis; }
+  .how { display: flex; flex-wrap: wrap; gap: 0 26px; margin: 10px 0 -6px 5px; }
+  .desk.open { display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: 34px; }
+  .desk.chatting { height: 100%; }
+  .main { min-width: 0; min-height: 0; }
+  .chatting .main { height: 100%; }
+  .side { display: flex; flex-direction: column; min-height: 0; padding: 14px 0 20px; }
+  .side > :global(aside) { flex: 1; }
+  .desk:not(.chatting) .side { position: sticky; top: 84px; height: calc(100dvh - 84px); }
+  .veil { display: none; }
+  .open .log { margin-left: -14px; padding-left: 14px; }
   .chat { display: flex; flex-direction: column; height: 100%; }
   .bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 20px; padding: 12px 0; }
   .bar select { min-height: 40px; }
@@ -311,12 +518,12 @@
   .docked .go { font-size: 20px; }
   .ask { display: flex; flex-wrap: wrap; gap: 14px; }
   .ask .pit { flex: 999 1 300px; min-width: 0; }
-  input.big { width: 100%; height: 76px; padding: 0 24px; border: 0; border-radius: 8px; background: var(--steel); box-shadow: var(--steel-edge); font-size: 30px; font-weight: 600; font-stretch: 88%; }
-  input.big::placeholder { color: #3d5061; font-weight: 500; }
+  .big { display: block; width: 100%; min-height: 76px; max-height: 40vh; padding: 17px 24px; resize: none; field-sizing: content; line-height: 1.4; font-family: inherit; color: inherit; border: 0; border-radius: 8px; background: var(--steel); box-shadow: var(--steel-edge); font-size: 30px; font-weight: 600; font-stretch: 88%; }
+  .big::placeholder { color: #3d5061; font-weight: 500; }
   .go { flex: 1 1 140px; border-radius: 10px; font-size: 22px; }
   .go:disabled { opacity: 1; background: #3b434a; color: var(--on-foam-soft); box-shadow: none; }
   .case .quiet { margin: 16px 0 0 5px; }
-  .docked input.big { height: 58px; font-size: 22px; }
+  .docked .big { min-height: 58px; padding: 12px 20px; font-size: 22px; }
   .docked .case { padding: 14px; }
   .ideas { margin-top: 24px; }
   .chip { min-height: 44px; }
@@ -336,12 +543,17 @@
   .turn h2 { font-size: 30px; margin-bottom: 18px; overflow-wrap: anywhere; }
   .turn h3 { margin-bottom: 12px; }
   .answer { max-width: 760px; font-size: 19px; line-height: 1.6; }
-  .answer p, .answer ol, .answer ul { margin: 0 0 14px; overflow-wrap: anywhere; }
-  .answer :is(ol, ul) { padding-left: 1.5em; }
-  .answer li { margin-bottom: 8px; }
+  .answer > p { margin: 0 0 14px; overflow-wrap: anywhere; }
+  .answer > .small-note { font-size: 16px; }
+  .after { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin: 4px 0 14px -10px; font-size: 16px; }
+  .after button { min-height: 36px; padding: 0 10px; border: 0; border-radius: 5px; background: none; color: var(--blue); font-weight: 600; }
+  .after button:hover { background: rgba(23, 64, 109, 0.12); }
+  .after .quiet { margin-left: 10px; }
+  .thinking { margin-bottom: 14px; font-size: 16px; }
+  .thinking summary { color: var(--faint); font-weight: 600; cursor: pointer; }
+  /* Reversed so the newest thought stays in view while it grows. */
+  .thoughts { display: flex; flex-direction: column-reverse; max-height: 240px; margin-top: 8px; padding: 12px 16px; overflow-y: auto; border-left: 3px solid var(--line); color: var(--soft); line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
   .answer .notice, .answer .banner { font-size: 16px; }
-  .cite { display: inline-flex; align-items: center; justify-content: center; min-width: 22px; height: 22px; margin: 0 1px 0 4px; padding: 0 5px; border-radius: 4px; background: var(--blue); color: #fff; font-size: 14px; font-weight: 650; line-height: 1; text-decoration: none; vertical-align: 2px; }
-  .cite:hover { background: #0f3257; }
   .pages { display: flex; flex-direction: column; gap: 12px; }
   .pages h3 { margin-bottom: 0; }
   .pages.lead { flex: 999 1 600px; }
@@ -365,8 +577,14 @@
   .book { display: block; min-height: 112px; }
   .book .plate-name, .book .plate-note { position: relative; max-width: calc(100% - 74px); }
   .art { position: absolute; right: 8px; bottom: 6px; }
+  .working.tail { margin-top: -4px; }
+  @media (max-width: 900px) {
+    .desk.open { display: block; }
+    .side, .desk:not(.chatting) .side { position: fixed; z-index: 30; inset: 0 auto 0 0; width: min(330px, 88vw); height: auto; padding: 18px; background: #e3e9ed; box-shadow: 0 0 40px rgba(16, 32, 46, 0.5); }
+    .veil { display: block; position: fixed; z-index: 29; inset: 0; border: 0; background: rgba(16, 32, 46, 0.45); }
+  }
   @media (max-width: 700px) {
-    input.big { height: 62px; font-size: 22px; padding: 0 16px; }
+    .big { min-height: 62px; font-size: 22px; padding: 14px 16px; }
     .go { min-height: 56px; }
     .turn h2 { font-size: 25px; }
     .answer { font-size: 18px; }
@@ -381,6 +599,8 @@
     .docked .ask { flex-wrap: nowrap; gap: 8px; }
     .docked .ask .pit { flex: 1 1 0; }
     .docked .go { flex: none; min-width: 74px; font-size: 18px; }
-    .docked input.big { height: 52px; font-size: 18px; }
+    .docked .big { min-height: 52px; padding: 12px 14px; font-size: 18px; }
+    .save { display: none; }
+    .how { gap: 0 18px; font-size: 15px; }
   }
 </style>

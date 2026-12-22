@@ -39,6 +39,7 @@ import { formatBytes, parseBytes } from "./units.js";
 import { askStatus, openBook } from "./ask.js";
 import { armoryFolder, listDrives } from "./drives.js";
 import { kitProgress, parseNeeds, planKit, startKit, startKitQueue, thisComputer, type KitOptions } from "./kit.js";
+import { deleteAllChats, deleteChat, listChats, openChat, renameChat, saveChat } from "./chats.js";
 import { cancelCarry, carryJob, planCarry, startCarry } from "./carry.js";
 import { applyRefresh, checkRefresh, refreshStatus } from "./refresh.js";
 import { parseVerifyOptions, recordBaseline, verifyArmory, verifyVerdict } from "./verify.js";
@@ -442,6 +443,24 @@ async function dispatch(root: string, method: string, pathname: string, search: 
   }
   if (method === "GET" && pathname === "/api/ask") {
     return { status: 200, body: await askStatus(root) };
+  }
+  if (method === "GET" && pathname === "/api/chats") {
+    return { status: 200, body: { chats: await listChats(root, search.get("q") ?? "") } };
+  }
+  if (method === "POST" && pathname.startsWith("/api/chats/")) {
+    const body = asRecord(payload);
+    const id = typeof body.id === "string" ? body.id : "";
+    if (pathname === "/api/chats/open") return { status: 200, body: await openChat(root, id) };
+    if (pathname === "/api/chats/save") return { status: 200, body: await saveChat(root, payload) };
+    if (pathname === "/api/chats/rename") return { status: 200, body: await renameChat(root, id, typeof body.title === "string" ? body.title : "") };
+    if (pathname === "/api/chats/delete") {
+      if (body.all === true) {
+        if (body.confirm !== true) return { status: 400, body: { error: "This deletes every saved chat. Pass confirm: true." } };
+        return { status: 200, body: { deleted: await deleteAllChats(root) } };
+      }
+      await deleteChat(root, id);
+      return { status: 200, body: { deleted: 1 } };
+    }
   }
   if (method === "POST" && pathname === "/api/library/open") {
     const id = asRecord(payload).id;
