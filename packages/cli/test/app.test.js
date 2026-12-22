@@ -2,9 +2,10 @@ import assert from "node:assert/strict";
 import { mkdtemp, mkdir, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
+import http from "node:http";
 import { it } from "node:test";
 import { chooseRoot, idleWatch, settingsFile } from "../dist/app.js";
-import { startServer } from "../dist/serve.js";
+import { fromThisComputer, startServer } from "../dist/serve.js";
 import { initArmory } from "@ia/core";
 
 it("closes only when nobody is looking, and forgives sleep", () => {
@@ -68,6 +69,27 @@ it("serves files with spaces in their address, and nothing outside", async () =>
     assert.equal(await (await fetch(`${server.url}/Noto%20Sans/0-255.pbf`)).text(), "glyphs");
     for (const bad of ["/..%2farmory%2farmory.json", "/%2e%2e%2farmory%2farmory.json", "/a%00.txt"]) assert.equal((await fetch(server.url + bad)).status, 404, bad);
     assert.equal((await fetch(`${server.url}/%zz`)).status, 400);
+  } finally {
+    await server.close();
+    await rm(home, { recursive: true, force: true });
+  }
+});
+
+it("keeps papers on this computer", async () => {
+  const home = await mkdtemp(path.join(tmpdir(), "ia-papers-"));
+  const root = path.join(home, "armory");
+  const config = await initArmory(root);
+  const server = await startServer({ root, config, host: "127.0.0.1", port: 0, dist: null });
+  const get = (url, headers) => new Promise((resolve, reject) => http.get(server.url + url, { headers }, (res) => { res.resume(); resolve(res.statusCode); }).on("error", reject));
+  try {
+    const add = (origin) => fetch(`${server.url}/api/papers/add?shelf=health&name=Card.pdf`, { method: "POST", headers: { "content-type": "application/octet-stream", origin }, body: "scan" });
+    assert.equal((await add("https://evil.example")).status, 403);
+    assert.equal((await (await add(server.url)).json()).id, "health/Card.pdf");
+    const file = "/api/papers/file?id=health%2FCard.pdf";
+    assert.equal(await (await fetch(server.url + file)).text(), "scan");
+    for (const headers of [{ host: "evil.example" }, { "sec-fetch-site": "cross-site" }, { "sec-fetch-site": "same-site" }]) for (const url of ["/api/papers", file, "/api/chats"]) assert.equal(await get(url, headers), 403, url);
+    const from = (remoteAddress) => fromThisComputer({ headers: { host: "127.0.0.1:7788" }, socket: { remoteAddress } });
+    assert.deepEqual(["127.0.0.1", "::1", "::ffff:127.0.0.1", "192.168.1.20", undefined].map(from), [true, true, true, false, false]);
   } finally {
     await server.close();
     await rm(home, { recursive: true, force: true });

@@ -502,15 +502,19 @@ async function dispatch(root: string, method: string, pathname: string, search: 
     if (pathname === "/api/carry/cancel") return { status: 200, body: cancelCarry() };
     const folder = typeof body.folder === "string" ? body.folder : "";
     const ids = Array.isArray(body.ids) ? body.ids.filter((id): id is string => typeof id === "string") : undefined;
-    if (pathname === "/api/carry/plan") return { status: 200, body: await planCarry(root, folder, ids) };
+    if (pathname === "/api/carry/plan") return { status: 200, body: await planCarry(root, folder, ids, undefined, body.papers === true) };
     if (pathname === "/api/carry/start") {
       if (body.confirm !== true) return { status: 400, body: { error: "This writes files. Pass confirm: true." } };
-      return { status: 202, body: await startCarry(root, folder, ids ?? []) };
+      return { status: 202, body: await startCarry(root, folder, ids ?? [], undefined, body.papers === true) };
     }
   }
   if (method === "POST" && pathname === "/api/armory/open") {
     // `ia serve` answers this itself, because it owns which armory is open.
     return { status: 400, body: { error: "Only the running app can switch armories." } };
+  }
+  if (pathname === "/api/papers" || pathname.startsWith("/api/papers/")) {
+    // `ia serve` answers these itself, after checking that the request comes from this computer.
+    return { status: 403, body: { error: "Only the running app can open your papers." } };
   }
   if (method === "GET" && pathname === "/api/drives") {
     const drives = await listDrives();

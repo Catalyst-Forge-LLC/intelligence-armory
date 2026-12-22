@@ -10,7 +10,7 @@
 
   interface Drive { path: string; name: string; free_bytes: number; total_bytes: number; system: boolean; folder: string }
   interface Item { id: string; name: string; group: "model" | "book" | "map" | "program"; bytes: number; memory_gb: number | null; picked: boolean }
-  interface Plan { folder: string; free_bytes: number | null; items: Item[]; picked_bytes: number; fits: boolean; with_app: boolean }
+  interface Plan { folder: string; free_bytes: number | null; items: Item[]; picked_bytes: number; fits: boolean; with_app: boolean; papers: { count: number; bytes: number; picked: boolean } }
   interface Job {
     state: "idle" | "running" | "done" | "failed" | "cancelled";
     folder: string;
@@ -25,6 +25,8 @@
   let armory = $state("");
   let folder = $state("");
   let typed = $state("");
+  /** Off every time. Copying private papers is a choice for each drive. */
+  let withPapers = $state(false);
   let plan = $state<Plan | null>(null);
   let job = $state<Job | null>(null);
   let loaded = $state(false);
@@ -74,7 +76,7 @@
     folder = to;
     error = "";
     try {
-      const next = await api<Plan>("/api/carry/plan", { method: "POST", body: JSON.stringify({ folder: to, ids }) });
+      const next = await api<Plan>("/api/carry/plan", { method: "POST", body: JSON.stringify({ folder: to, ids, papers: withPapers }) });
       if (mine === ticket) plan = next;
     } catch (err) {
       if (mine !== ticket) return;
@@ -94,7 +96,7 @@
     busy = "copy";
     error = "";
     try {
-      job = await api<Job>("/api/carry/start", { method: "POST", body: JSON.stringify({ folder, ids: plan.items.filter((item) => item.picked).map((item) => item.id), confirm: true }) });
+      job = await api<Job>("/api/carry/start", { method: "POST", body: JSON.stringify({ folder, ids: plan.items.filter((item) => item.picked).map((item) => item.id), papers: withPapers, confirm: true }) });
       window.scrollTo({ top: 0, behavior: "smooth" });
     } catch (err) {
       error = say(err);
@@ -111,6 +113,7 @@
     job = null;
     plan = null;
     folder = "";
+    withPapers = false;
     void loadDrives().catch(() => undefined);
   }
 </script>
@@ -181,6 +184,13 @@
             </label>
           {/each}
         </div>
+        {#if plan.papers.count > 0}
+          <label class="pick mine" class:on={withPapers}>
+            <input type="checkbox" bind:checked={withPapers} onchange={() => { if (plan) void choose(folder, plan.items.filter((row) => row.picked).map((row) => row.id)); }} />
+            <span><b>Your papers too</b><small>{plan.papers.count === 1 ? "1 paper" : `${plan.papers.count} papers`}. Anyone who has this drive can read them, so leave them off a copy for someone else.</small></span>
+            <span class="amount">{formatShort(plan.papers.bytes)}</span>
+          </label>
+        {/if}
         {#if models.length === 0}<p class="banner">With no model on it, the drive opens books and maps but can’t answer questions.</p>{/if}
         <div class="go">
           <button class="btn yellow big" type="button" disabled={busy !== "" || !plan.fits || plan.picked_bytes === 0} onclick={copy}>{busy ? "Starting…" : `Copy ${formatShort(plan.picked_bytes)}`}</button>
@@ -217,6 +227,7 @@
   .pick b { font-weight: 620; }
   .pick small { display: block; color: var(--faint); font-size: 14px; }
   .pick:not(.on) b { font-weight: 450; }
+  .mine { max-width: 760px; margin-top: 14px; border-bottom: 1px solid var(--line); }
   .amount { white-space: nowrap; }
   .go { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 26px; margin-top: 26px; }
   .big { min-height: 64px; padding: 0 34px; font-size: 23px; border-radius: 10px; }

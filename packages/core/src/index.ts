@@ -40,4 +40,5 @@ export * from "./refresh.js";
 export * from "./ask.js";
 export * from "./ask-files.js";
 export * from "./chats.js";
+export * from "./papers.js";
 export * from "./carry.js";

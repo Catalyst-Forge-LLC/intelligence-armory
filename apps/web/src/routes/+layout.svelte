@@ -20,6 +20,7 @@
   const simple: Link[] = [
     { href: "/ask", label: "Ask" },
     { href: "/pack", label: "Pack" },
+    { href: "/papers", label: "Papers" },
     { href: "/take", label: "Take it" },
   ];
   const advanced: Link[] = [
@@ -29,6 +30,7 @@
     { href: "/runtimes", label: "Programs" },
     { href: "/search", label: "Search" },
     { href: "/maps", label: "Maps" },
+    { href: "/papers", label: "Papers" },
     { href: "/take", label: "Take it", also: ["/usb", "/bag"] },
     { href: "/connect", label: "Connect" },
   ];

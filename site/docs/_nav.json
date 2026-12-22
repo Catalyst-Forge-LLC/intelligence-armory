@@ -21,6 +21,7 @@
 		{
 			"title": "Keep and carry",
 			"items": [
+				{ "id": "papers", "title": "Your papers" },
 				{ "id": "verify", "title": "Verify and licenses" },
 				{ "id": "take", "title": "Take it with you" },
 				{ "id": "bag", "title": "Go-bag" },

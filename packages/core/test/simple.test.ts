@@ -229,7 +229,10 @@ describe("take it", () => {
     await writeFile(path.join(app, "app", "main.js"), "//");
     await mkdir(path.dirname(dest), { recursive: true });
     await writeFile(path.join(path.dirname(dest), "mine.txt"), "mine");
+    await mkdir(path.join(root, "papers", "Health"), { recursive: true });
+    await writeFile(path.join(root, "papers", "Health", "Card.pdf"), "private");
     const plan = await planCarry(root, dest, undefined, app);
+    assert.deepEqual(plan.papers, { count: 1, bytes: 7, picked: false });
     const ids = plan.items.filter((item) => item.picked).map((item) => item.id);
     assert.deepEqual(ids.sort(), ["hf:Qwen/Qwen3-4B-GGUF", "zim:zimgit_water"]);
     await startCarry(root, dest, ids, app);
@@ -241,8 +244,11 @@ describe("take it", () => {
     assert.ok(await there(path.join(path.dirname(dest), "Open Intelligence Armory.cmd")));
     const copied = path.join(dest, "weights", "hf", "Qwen", "Qwen3-4B-GGUF", "Qwen3-4B-Q4_K_M.gguf");
     await utimes(copied, 1000, 1000);
-    await startCarry(root, dest, ids, app);
+    const card = path.join(dest, "papers", "Health", "Card.pdf");
+    await assert.rejects(readFile(card), "papers stay home unless asked for");
+    await startCarry(root, dest, ids, app, true);
     await carryDone();
+    assert.equal(await readFile(card, "utf8"), "private");
     assert.equal((await stat(copied)).mtimeMs, 1_000_000, "a finished file is not copied again");
   });
   it("will not spread a damaged file", async () => {

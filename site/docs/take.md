@@ -12,6 +12,8 @@ Put a working copy of your armory on another drive: for a bag, a cabin, or someo
 2. Choose the drive. The app picks what fits: one model, then the smallest books first.
 3. Swap things in or out, then press **Copy**.
 
+Your own papers and chats stay behind. Tick **Your papers too** if the drive is for you, because anyone who has it can read them.
+
 Every file is checked after it lands. Nothing already on the drive is erased, and your own copy stays where it is. If you stop halfway, copying again carries on from there.
 
 If a drive can’t hold files over 4 GB, it’s formatted as FAT32. Format it as exFAT first. That erases the drive.

@@ -11,6 +11,7 @@
   import Details from "$lib/Details.svelte";
   import Picture from "$lib/Picture.svelte";
   import { packPurpose, shortName } from "$lib/purpose";
+  import { fetchPaper, type Paper } from "$lib/papers";
 
   interface Model { id: string; name: string; where: "armory" | "running" | "ollama"; suits: boolean; sees: boolean }
   interface Status {
@@ -74,6 +75,7 @@
   let files = $state<Attachment[]>([]);
   let reading = $state(0);
   let trouble = $state<string[]>([]);
+  let papers = $state<Paper[]>([]);
   let dragging = $state(false);
   let chooser = $state<HTMLInputElement>();
 
@@ -100,6 +102,12 @@
     }).catch((err) => { error = say(err); });
     void api<{ archives: Array<{ present: boolean }> }>("/api/maps").then((body) => { hasMap = body.archives.some((map) => map.present); }).catch(() => undefined);
     void api<{ due: boolean }>("/api/kit/refresh").then((body) => { refreshDue = body.due; }).catch(() => undefined);
+    void api<{ papers: Paper[] }>("/api/papers").then((body) => { papers = body.papers; }).catch(() => undefined);
+    const paper = $page.url.searchParams.get("paper");
+    if (paper) {
+      void goto("/ask", { replaceState: true, keepFocus: true, noScroll: true });
+      void bring(paper);
+    }
     void loadChats().then(() => { panel = chats.length > 0 && innerWidth >= 1280 && remembered("ia-chats-open") !== "no"; });
     useBooks = remembered("ia-ask-books") !== "no";
     think = remembered("ia-ask-think") === "yes";
@@ -129,6 +137,21 @@
       stop?.abort();
     };
   });
+
+  /** "Ask about it" on the Papers screen brings the paper along. */
+  async function bring(id: string): Promise<void> {
+    if (!id) return;
+    trouble = [];
+    reading += 1;
+    try {
+      const file = await fetchPaper(id);
+      reading -= 1;
+      await attach([file]);
+    } catch (err) {
+      reading -= 1;
+      trouble = [say(err)];
+    }
+  }
 
   // The address names the chat, so Back, a reload and the Ask tab all do what they say.
   let wanted = $derived($page.url.searchParams.get("chat") ?? "");
@@ -459,6 +482,7 @@
     {#if status?.model}
       <div class="how">
         <button class="add" type="button" onclick={() => chooser?.click()}>Attach a file</button>
+        {#if papers.length > 0}<select class="add from" aria-label="Attach one of your papers" value="" onchange={(event) => { const id = event.currentTarget.value; event.currentTarget.value = ""; void bring(id); }}><option value="">Your papers</option>{#each papers as paper (paper.id)}<option value={paper.id}>{paper.name}</option>{/each}</select>{/if}
         <input class="sr-only" type="file" multiple accept={ACCEPT} tabindex="-1" aria-hidden="true" bind:this={chooser} onchange={(event) => { const picked = Array.from(event.currentTarget.files ?? []); event.currentTarget.value = ""; void attach(picked); }} />
         {#if status.books.length > 0 && files.length === 0}<label class="check"><input type="checkbox" bind:checked={useBooks} onchange={() => remember("ia-ask-books", useBooks ? "yes" : "no")} />Look in my books</label>{/if}
         <label class="check"><input type="checkbox" bind:checked={think} onchange={() => remember("ia-ask-think", think ? "yes" : "no")} />Think longer first</label>
@@ -616,6 +640,8 @@
   .note { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin: 0 0 12px; padding: 10px 14px; border-radius: 6px; background: var(--yellow); color: var(--ink); font-size: 16px; }
   .add { min-height: 38px; margin: 3px 0; padding: 0 14px; border: 1px solid #56616b; border-radius: 5px; background: none; color: var(--on-foam); font-weight: 600; }
   .add:hover { background: #2a3138; }
+  .from { max-width: 170px; }
+  .from option { background: #fff; color: var(--ink); }
   .with { margin: -4px 0 18px; }
   .drop { position: fixed; z-index: 40; inset: 12px; display: flex; align-items: center; justify-content: center; border: 4px dashed var(--yellow); border-radius: 16px; background: rgba(16, 20, 24, 0.86); color: #fff; font-size: 34px; font-weight: 650; pointer-events: none; }
   .desk.open { display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: 34px; }

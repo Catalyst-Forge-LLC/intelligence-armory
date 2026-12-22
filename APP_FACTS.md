@@ -27,6 +27,8 @@ A question that looks medical is handled apart. With no page there is no answer.
 
 Chats are saved by the page to `chats/<id>.json` (`ia.chat/1`) through `POST /api/chats/save`, and listed by `GET /api/chats?q=`. `open`, `rename`, and `delete` take an `id`. Deleting all needs `all: true` and `confirm: true`. `ia` commands do not read them, and Take it does not copy them.
 
+Papers are ordinary files under `papers/<group>/`. `ia serve` answers `/api/papers` itself: list, `file?id=`, `add?shelf=&name=` with the file as the body, `note`, `move`, and `delete`. It refuses any request that is not from this computer with a loopback host name, even when the server is shared. No `ia` command and no MCP tool reads them. Take it copies them only with `papers: true`.
+
 `GET /api/ask` lists the models Ask can use: ones already running, GGUF models in the armory, and models in an Ollama running on `127.0.0.1:11434`. Cloud tags are left out. Ask starts `llama-server` from port 8092 with an 8192-token context, and `kiwix-serve` from port 8080. All addresses are loopback.
 
 ### Pack (`/pack`)

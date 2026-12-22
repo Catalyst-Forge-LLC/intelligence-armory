@@ -3,7 +3,7 @@ import { createServer, type IncomingMessage, type ServerResponse } from "node:ht
 import { readFile, stat } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { ask, authorize, parseFiles, type AskFile, handleApi, isLoopback, isQueueRunning, listRuns, openOrInit, stopRuns, thisComputer, mapTilePlan, resolveMapTile, type ArmoryConfig } from "@ia/core";
+import { addPaper, ask, authorize, deletePaper, listPapers, movePaper, openPaper, saveNote, parseFiles, type AskFile, handleApi, isLoopback, isQueueRunning, listRuns, openOrInit, stopRuns, thisComputer, mapTilePlan, resolveMapTile, type ArmoryConfig } from "@ia/core";
 
 const TYPES: Record<string, string> = {
   ".html": "text/html; charset=utf-8",
@@ -90,6 +90,16 @@ async function route(
     sendJson(res, 403, { error: "This request came from another site." });
     return;
   }
+  if (url.pathname === "/api/papers" || url.pathname.startsWith("/api/papers/")) {
+    // Never through handleApi, which other programs can also reach.
+    if (!fromThisComputer(req)) sendJson(res, 403, { error: "Your papers can only be opened on the computer they’re kept on." });
+    else await papers(req, res, opts.root, url);
+    return;
+  }
+  if (url.pathname.startsWith("/api/chats") && isLoopback(opts.host) && !fromThisComputer(req)) {
+    sendJson(res, 403, { error: "This request came from another site." });
+    return;
+  }
   if (req.method === "POST" && url.pathname === "/api/ask") {
     await sendAnswer(req, res, opts.root);
     return;
@@ -123,6 +133,65 @@ async function route(
     return;
   }
   await sendStatic(res, opts.dist, pathname);
+}
+
+/**
+ * True for a page this app served to a browser on this computer. The address
+ * check stops other devices. The host check stops a website that points its own
+ * name at this computer.
+ */
+export function fromThisComputer(req: Pick<IncomingMessage, "headers" | "socket">): boolean {
+  const from = (req.socket.remoteAddress ?? "").replace(/^::ffff:/, "");
+  if (!isLoopback(from)) return false;
+  const site = req.headers["sec-fetch-site"];
+  if (site !== undefined && site !== "same-origin" && site !== "none") return false;
+  try {
+    return isLoopback(new URL(`http://${req.headers.host ?? ""}`).hostname.replace(/^\[|\]$/g, ""));
+  } catch {
+    return false;
+  }
+}
+
+async function papers(req: IncomingMessage, res: ServerResponse, root: string, url: URL): Promise<void> {
+  const text = (value: unknown) => (typeof value === "string" ? value : "");
+  try {
+    if (req.method === "GET" && url.pathname === "/api/papers") {
+      sendJson(res, 200, await listPapers(root));
+      return;
+    }
+    if (req.method === "GET" && url.pathname === "/api/papers/file") {
+      const file = await openPaper(root, url.searchParams.get("id") ?? "");
+      res.writeHead(200, file.headers);
+      file.body.on("error", () => res.destroy());
+      res.on("close", () => file.body.destroy());
+      file.body.pipe(res);
+      return;
+    }
+    if (req.method === "POST" && url.pathname === "/api/papers/add") {
+      sendJson(res, 200, await addPaper(root, url.searchParams.get("shelf") ?? "", url.searchParams.get("name") ?? "", req));
+      return;
+    }
+    if (req.method === "POST") {
+      const body = (await readBody(req)) as Record<string, unknown>;
+      if (url.pathname === "/api/papers/note") {
+        sendJson(res, 200, await saveNote(root, text(body.shelf), text(body.title), text(body.text), text(body.id)));
+        return;
+      }
+      if (url.pathname === "/api/papers/move") {
+        sendJson(res, 200, await movePaper(root, text(body.id), { ...(typeof body.shelf === "string" ? { shelf: body.shelf } : {}), ...(typeof body.name === "string" ? { name: body.name } : {}) }));
+        return;
+      }
+      if (url.pathname === "/api/papers/delete") {
+        await deletePaper(root, text(body.id));
+        sendJson(res, 200, { deleted: true });
+        return;
+      }
+    }
+    sendJson(res, 404, { error: "not found" });
+  } catch (error) {
+    if (res.headersSent) res.destroy();
+    else sendJson(res, 400, { error: error instanceof Error ? error.message : String(error) });
+  }
 }
 
 function sameOrigin(req: IncomingMessage): boolean {

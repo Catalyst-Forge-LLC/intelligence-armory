@@ -10,6 +10,7 @@ import { mergeCatalog, readCatalog } from "./catalog.js";
 import { thisComputer, type KitGroup } from "./kit.js";
 import { writeAtomic, writeJson } from "./jsonfile.js";
 import { measurePackHoldings, packRelativeDir } from "./packs.js";
+import { carryPapers, papersSize } from "./papers.js";
 import { insideRoot, manifestCompareKey } from "./paths.js";
 import { liveQueue } from "./queue.js";
 import { openPacksWithRegions } from "./regions.js";
@@ -98,6 +99,8 @@ export interface CarryPlan {
   fits: boolean;
   /** The app goes along when this is the installed version. */
   with_app: boolean;
+  /** The person's own papers. Copied only when they say so. */
+  papers: { count: number; bytes: number; picked: boolean };
 }
 
 /** Programs, then one model that fits, then the smallest books first, so a small drive still gets breadth. */
@@ -141,7 +144,7 @@ function checkFolder(root: string, folder: string): string {
   return dest;
 }
 
-export async function planCarry(root: string, folder: string, ids?: readonly string[], appDir = process.env.IA_APP_DIR): Promise<CarryPlan> {
+export async function planCarry(root: string, folder: string, ids?: readonly string[], appDir = process.env.IA_APP_DIR, withPapers = false): Promise<CarryPlan> {
   const dest = checkFolder(root, folder);
   const all = await sources(root);
   const free = await roomIn(dest);
@@ -154,8 +157,9 @@ export async function planCarry(root: string, folder: string, ids?: readonly str
   const room = free === null ? Number.MAX_SAFE_INTEGER : Math.max(0, free + kept - SPARE - app);
   const picks = new Set(ids ?? choosePicks(all, room));
   const items = all.map(({ dir: _dir, ...item }) => ({ ...item, picked: picks.has(item.id) }));
-  const picked = items.filter((item) => item.picked).reduce((sum, item) => sum + item.bytes, 0);
-  return { folder: dest, free_bytes: free, items, picked_bytes: picked, fits: picked <= room, with_app: Boolean(appDir) };
+  const papers = { ...await papersSize(root), picked: withPapers };
+  const picked = items.filter((item) => item.picked).reduce((sum, item) => sum + item.bytes, 0) + (withPapers ? papers.bytes : 0);
+  return { folder: dest, free_bytes: free, items, picked_bytes: picked, fits: picked <= room, with_app: Boolean(appDir), papers };
 }
 
 export interface CarryJob {
@@ -187,9 +191,9 @@ export function carryDone(): Promise<void> {
   return working;
 }
 
-export async function startCarry(root: string, folder: string, ids: readonly string[], appDir = process.env.IA_APP_DIR): Promise<CarryJob> {
+export async function startCarry(root: string, folder: string, ids: readonly string[], appDir = process.env.IA_APP_DIR, withPapers = false): Promise<CarryJob> {
   if (job.state === "running") throw new Error("A copy is already running.");
-  const plan = await planCarry(root, folder, ids, appDir);
+  const plan = await planCarry(root, folder, ids, appDir, withPapers);
   if (plan.picked_bytes === 0) throw new Error("Pick something to copy first.");
   if (!plan.fits) throw new Error("That’s more than this drive has room for. Take something out.");
   if (carryJob().state === "running") throw new Error("A copy is already running.");
@@ -197,7 +201,7 @@ export async function startCarry(root: string, folder: string, ids: readonly str
   const signal = stopper.signal;
   job = { state: "running", folder: plan.folder, bytes: 0, bytes_total: plan.picked_bytes, current: null, error: null, with_app: plan.with_app };
   const picked = (await sources(root)).filter((item) => ids.includes(item.id));
-  working = copyAll(path.resolve(root), plan.folder, picked, appDir, signal).then(
+  working = copyAll(path.resolve(root), plan.folder, picked, appDir, withPapers, signal).then(
     () => { job = { ...job, state: "done", bytes: job.bytes_total, current: null }; },
     (error: unknown) => {
       job = signal.aborted
@@ -227,7 +231,7 @@ async function recorded(root: string): Promise<Map<string, string>> {
   }
 }
 
-async function copyAll(root: string, dest: string, items: readonly CarrySource[], appDir: string | undefined, signal: AbortSignal): Promise<void> {
+async function copyAll(root: string, dest: string, items: readonly CarrySource[], appDir: string | undefined, withPapers: boolean, signal: AbortSignal): Promise<void> {
   await openOrInit(dest);
   // The copy knows the same models, books, and saved places.
   for (const name of ["catalog.json", "catalog.local.json", "packs.json", "packs.local.json"]) {
@@ -260,6 +264,10 @@ async function copyAll(root: string, dest: string, items: readonly CarrySource[]
       placed.push(target);
     }
     if (placed.length > 0) await appendManifest(dest, placed.map((absolute) => ({ absolute, trust: "first-download" as const })));
+  }
+  if (withPapers) {
+    job = { ...job, current: "Your papers" };
+    await carryPapers(root, dest, signal, (bytes) => { job = { ...job, bytes: job.bytes + bytes }; });
   }
   if (appDir) await placeApp(appDir, dest);
 }
