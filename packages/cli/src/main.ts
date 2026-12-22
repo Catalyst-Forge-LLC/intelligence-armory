@@ -84,6 +84,7 @@ import {
 import { flagString, parseArgs } from "./args.js";
 import { runCheck, runImport, runSetup } from "./first-run.js";
 import { runLicenses, runOutdated, runPacksOutdated } from "./reports.js";
+import { runApp } from "./app.js";
 import { startServer, webDist } from "./serve.js";
 import { runBagCommand } from "./bag.js";
 import { runMapsCommand, saveRegionsFromFlags, writeRegionHint } from "./maps-cmd.js";
@@ -141,6 +142,7 @@ const HELP = `Intelligence Armory (ia) — local archive for open weights.
   ia usb update [--replan]
   ia usb write --device /dev/sdX --confirm
   ia serve --host 127.0.0.1 --port 7788 [--api-only]
+  ia app [--root <dir>] [--port 7788] [--no-window]
   ia mcp
 
 Scans, plans, and verifies work offline. Only queue start downloads.
@@ -181,6 +183,10 @@ async function run(command: string, args: string[], flags: Record<string, string
   }
   if (command === "mcp") {
     await mcpStdio(await resolveRoot(flags));
+    return;
+  }
+  if (command === "app") {
+    await runApp(flags);
     return;
   }
   if (command === "serve") {

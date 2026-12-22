@@ -256,6 +256,12 @@ Rebuilds from the recipe. `--replan` selects again with the same stick, RAM, run
 
 Runs `dd` onto that whole disk. Refuses a partition, a disk that holds `/`, a mounted disk, and a request without `--confirm`.
 
+### `ia app [--root <dir>] [--port 7788] [--no-window]`
+
+What the installed app runs. Opens the armory used last, or creates `IntelligenceArmory` in the home folder, serves it on `127.0.0.1`, and opens a window. If the app is already open, it opens another window on it. It stops the model and the library reader and exits after ten minutes with no window open and nothing downloading. The last armory is kept in `settings.json` in the per-user application folder, or in `IA_SETTINGS`.
+
+When `hf`, `gh`, or `pmtiles` is not on the PATH, `ia queue start` does that download itself, to the same place.
+
 ### `ia serve [--host 127.0.0.1] [--port 7788] [--token secret] [--api-only]`
 
 Local web UI and the JSON API in `APP_FACTS.md`. Non-loopback hosts require a token. `--api-only` serves the JSON API without the static UI, so a dev server can proxy `/api` before `apps/web/build` exists. `pnpm dev` uses that mode.

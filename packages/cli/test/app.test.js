@@ -1,0 +1,75 @@
+import assert from "node:assert/strict";
+import { mkdtemp, mkdir, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import { it } from "node:test";
+import { chooseRoot, idleWatch, settingsFile } from "../dist/app.js";
+import { startServer } from "../dist/serve.js";
+import { initArmory } from "@ia/core";
+
+it("closes only when nobody is looking, and forgives sleep", () => {
+  let now = 0;
+  const watch = idleWatch({ idleMs: 600_000, now: () => now });
+  const pass = (ms) => { let out = false; for (let t = 0; t < ms; t += 30_000) { now += 30_000; out = watch.tick(); } return out; };
+  assert.equal(pass(540_000), false);
+  watch.seen();
+  assert.equal(pass(540_000), false);
+  now += 8 * 3_600_000;
+  assert.equal(watch.tick(), false, "waking up is not the same as closing");
+  assert.equal(pass(660_000), true);
+});
+
+it("opens the saved armory, and reports one that is unplugged", async () => {
+  const home = await mkdtemp(path.join(tmpdir(), "ia-app-"));
+  const saved = path.join(home, "drive");
+  const fallback = path.join(home, "IntelligenceArmory");
+  assert.deepEqual(await chooseRoot(undefined, home), { root: fallback, unplugged: null });
+  assert.deepEqual(await chooseRoot(saved, home), { root: fallback, unplugged: saved });
+  await mkdir(saved);
+  await writeFile(path.join(saved, "armory.json"), "{}");
+  assert.deepEqual(await chooseRoot(saved, home), { root: saved, unplugged: null });
+  assert.match(settingsFile({ APPDATA: "C:\\Data" }, "win32"), /Intelligence Armory/);
+  await rm(home, { recursive: true });
+});
+
+it("refuses other sites, moves armories, and streams answers", async () => {
+  const home = await mkdtemp(path.join(tmpdir(), "ia-serve-"));
+  const root = path.join(home, "one");
+  const config = await initArmory(root);
+  let moved = "";
+  const server = await startServer({ root, config, host: "127.0.0.1", port: 0, dist: null, onMove: (next) => { moved = next; } });
+  const post = (url, body, headers = {}) => fetch(server.url + url, { method: "POST", headers: { "content-type": "application/json", ...headers }, body: JSON.stringify(body) });
+  try {
+    for (const origin of ["https://evil.example", "null"]) assert.equal((await post("/api/armory/open", { folder: path.join(home, "x") }, { origin })).status, 403);
+    assert.equal((await post("/api/armory/open", { folder: "relative" }, { origin: "http://127.0.0.1:5173" })).status, 400);
+    const next = path.join(home, "two");
+    assert.equal((await post("/api/armory/open", { folder: next }, { origin: server.url })).status, 200);
+    assert.equal(moved, next);
+    assert.equal((await (await fetch(`${server.url}/api/kit`)).json()).root, next);
+    assert.equal((await post("/api/ask", { question: " " })).status, 400);
+    const lines = (await (await post("/api/ask", { question: "How do I store water?", model: "nope" })).text()).trim().split("\n").map((line) => JSON.parse(line));
+    assert.equal(lines[0].type, "status");
+    assert.ok(["done", "error"].includes(lines.at(-1).type));
+  } finally {
+    await server.close();
+    await rm(home, { recursive: true, force: true });
+  }
+});
+
+it("serves files with spaces in their address, and nothing outside", async () => {
+  const home = await mkdtemp(path.join(tmpdir(), "ia-static-"));
+  const root = path.join(home, "armory");
+  const dist = path.join(home, "web");
+  const config = await initArmory(root);
+  await mkdir(path.join(dist, "Noto Sans"), { recursive: true });
+  await writeFile(path.join(dist, "Noto Sans", "0-255.pbf"), "glyphs");
+  const server = await startServer({ root, config, host: "127.0.0.1", port: 0, dist });
+  try {
+    assert.equal(await (await fetch(`${server.url}/Noto%20Sans/0-255.pbf`)).text(), "glyphs");
+    for (const bad of ["/..%2farmory%2farmory.json", "/%2e%2e%2farmory%2farmory.json", "/a%00.txt"]) assert.equal((await fetch(server.url + bad)).status, 404, bad);
+    assert.equal((await fetch(`${server.url}/%zz`)).status, 400);
+  } finally {
+    await server.close();
+    await rm(home, { recursive: true, force: true });
+  }
+});
