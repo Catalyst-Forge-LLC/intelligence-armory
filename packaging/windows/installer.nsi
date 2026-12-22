@@ -19,7 +19,7 @@ VIAddVersionKey "FileVersion" "${VERSION}"
 !define MUI_ICON "${ICON}"
 !define MUI_UNICON "${ICON}"
 !define MUI_WELCOMEPAGE_TITLE "Intelligence Armory"
-!define MUI_WELCOMEPAGE_TEXT "Keep AI models, a library and maps on a drive you own, and use them with the internet off.$\r$\n$\r$\nThis installs the app. You choose what to download after it opens.$\r$\n$\r$\nIf Intelligence Armory is open, close it first."
+!define MUI_WELCOMEPAGE_TEXT "Keep AI models, a library and maps on a drive you own, and use them with the internet off.$\r$\n$\r$\nThis installs the app. You choose what to download after it opens."
 !define MUI_FINISHPAGE_RUN "$INSTDIR\Intelligence Armory.exe"
 !define MUI_FINISHPAGE_RUN_TEXT "Open Intelligence Armory"
 !insertmacro MUI_PAGE_WELCOME
@@ -29,7 +29,36 @@ VIAddVersionKey "FileVersion" "${VERSION}"
 !insertmacro MUI_UNPAGE_INSTFILES
 !insertmacro MUI_LANGUAGE "English"
 
+; The app keeps running for a few minutes after its window closes. Only the copy in this folder is stopped.
+; A download picks up where it left off.
+!macro CloseApp un
+Function ${un}CloseApp
+  IfFileExists "$INSTDIR\node.exe" 0 done
+  nsExec::Exec `powershell.exe -NoProfile -NonInteractive -Command "Get-Process node -ErrorAction SilentlyContinue | Where-Object { $$_.Path -eq '$INSTDIR\node.exe' } | Stop-Process -Force"`
+  Pop $0
+  StrCpy $1 0
+check:
+  ClearErrors
+  FileOpen $0 "$INSTDIR\node.exe" a
+  IfErrors 0 free
+  IntOp $1 $1 + 1
+  Sleep 500
+  IntCmp $1 10 0 check 0
+  MessageBox MB_RETRYCANCEL|MB_ICONEXCLAMATION "Intelligence Armory is still running. Close its window, then choose Retry." /SD IDCANCEL IDRETRY again
+  Abort
+again:
+  StrCpy $1 0
+  Goto check
+free:
+  FileClose $0
+done:
+FunctionEnd
+!macroend
+!insertmacro CloseApp ""
+!insertmacro CloseApp "un."
+
 Section
+  Call CloseApp
   ; A previous version's pages have names this one does not, so clear them out.
   RMDir /r "$INSTDIR\app"
   RMDir /r "$INSTDIR\web"
@@ -56,6 +85,7 @@ Section
 SectionEnd
 
 Section "Uninstall"
+  Call un.CloseApp
   ; Named parts only. Anything else someone kept in this folder stays.
   RMDir /r "$INSTDIR\app"
   RMDir /r "$INSTDIR\web"
