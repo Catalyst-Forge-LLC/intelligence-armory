@@ -3,7 +3,8 @@ import { createServer, type IncomingMessage, type ServerResponse } from "node:ht
 import { readFile, stat } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { addPaper, ask, authorize, deletePaper, listPapers, movePaper, openPaper, saveNote, parseFiles, type AskFile, handleApi, isLoopback, isQueueRunning, listRuns, openOrInit, stopRuns, thisComputer, mapTilePlan, resolveMapTile, type ArmoryConfig } from "@ia/core";
+import type { Updates } from "./app.js";
+import { addPaper, ask, authorize, deletePaper, listPapers, movePaper, openPaper, saveNote, parseFiles, parsePapers, type AskFile, type AskPaper, handleApi, isLoopback, isQueueRunning, listRuns, openOrInit, stopRuns, thisComputer, mapTilePlan, resolveMapTile, type ArmoryConfig } from "@ia/core";
 
 const TYPES: Record<string, string> = {
   ".html": "text/html; charset=utf-8",
@@ -50,6 +51,8 @@ export async function startServer(opts: {
   onRequest?: () => void;
   /** Lets a newer version take over. Returns false to stay open. */
   onQuit?: () => boolean;
+  /** The installed app can say when there is a newer version. */
+  updates?: Updates;
 }): Promise<{ url: string; close: () => Promise<void> }> {
   const server = createServer(async (req, res) => {
     opts.onRequest?.();
@@ -102,6 +105,19 @@ async function route(
     if (!opts.onQuit || !fromThisComputer(req)) sendJson(res, 403, { error: "This can’t be closed from here." });
     else if (opts.onQuit()) sendJson(res, 200, { closing: true });
     else sendJson(res, 409, { error: "Something is still downloading." });
+    return;
+  }
+  if (url.pathname === "/api/app/update") {
+    if (!fromThisComputer(req)) sendJson(res, 403, { error: "This can only be changed on the computer the app is on." });
+    else if (!opts.updates) sendJson(res, 200, { update: null });
+    else if (req.method === "GET") sendJson(res, 200, { update: await opts.updates.status() });
+    else {
+      const body = (await readBody(req).catch(() => ({}))) as { on?: unknown; dismiss?: unknown };
+      sendJson(res, 200, { update: await opts.updates.set({
+        ...(typeof body.on === "boolean" ? { on: body.on } : {}),
+        ...(typeof body.dismiss === "string" && /^\d+\.\d+\.\d+$/.test(body.dismiss) ? { dismiss: body.dismiss } : {}),
+      }) });
+    }
     return;
   }
   if (url.pathname.startsWith("/api/chats") && isLoopback(opts.host) && !fromThisComputer(req)) {
@@ -217,7 +233,7 @@ function sameOrigin(req: IncomingMessage): boolean {
 
 /** One JSON object per line, so the page can show the answer as it is written. */
 async function sendAnswer(req: IncomingMessage, res: ServerResponse, root: string): Promise<void> {
-  let body: { question?: unknown; model?: unknown; history?: unknown; earlier?: unknown; books?: unknown; think?: unknown; files?: unknown };
+  let body: { question?: unknown; model?: unknown; history?: unknown; earlier?: unknown; books?: unknown; think?: unknown; files?: unknown; papers?: unknown };
   try {
     body = (await readBody(req)) as typeof body;
   } catch {
@@ -232,8 +248,10 @@ async function sendAnswer(req: IncomingMessage, res: ServerResponse, root: strin
     .filter((turn): turn is { question: string; answer: string } => typeof turn?.question === "string" && typeof turn?.answer === "string")
     .slice(-8);
   let files: AskFile[];
+  let kept: AskPaper[] | undefined;
   try {
     files = parseFiles(body.files);
+    kept = parsePapers(body.papers);
   } catch (error) {
     sendJson(res, 400, { error: error instanceof Error ? error.message : String(error) });
     return;
@@ -253,6 +271,7 @@ async function sendAnswer(req: IncomingMessage, res: ServerResponse, root: strin
       books: body.books !== false,
       think: body.think === true,
       files,
+      papers: kept,
       signal: stop.signal,
     }, send);
   } catch (error) {

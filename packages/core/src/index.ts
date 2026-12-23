@@ -40,6 +40,8 @@ export * from "./refresh.js";
 export * from "./ask.js";
 export * from "./ask-files.js";
 export * from "./version.js";
+export * from "./update.js";
+export { parsePapers, type AskPaper } from "./ask-papers.js";
 export * from "./chats.js";
 export * from "./papers.js";
 export * from "./carry.js";

@@ -21,7 +21,7 @@ import { formatBytes } from "./units.js";
  * Advanced screens show exactly the same downloads.
  */
 
-export const NEEDS = ["internet", "offgrid", "care", "work"] as const;
+export const NEEDS = ["internet", "offgrid", "care", "learn", "work"] as const;
 export type NeedId = (typeof NEEDS)[number];
 export type KitSize = "small" | "full";
 
@@ -42,6 +42,10 @@ const NEED_PACKS: Record<NeedId, Need> = {
   care: {
     small: ["zim:medlineplus", "zim:nhs_medicines", "zim:mdwiki_en_all_maxi", "zim:wikipedia_en_medicine_nopic", "zim:wikivet", "zim:stackexchange_pets"],
     full: ["zim:medlineplus", "zim:nhs_medicines", "zim:mdwiki_en_all_maxi", "zim:wikipedia_en_medicine_nopic", "zim:wikivet", "zim:stackexchange_pets"],
+  },
+  learn: {
+    small: ["zim:vikidia", "zim:phet", "zim:wikipedia_simple"],
+    full: ["zim:vikidia", "zim:phet", "zim:wikipedia_simple", "zim:bookdash", "zim:crashcourse", "zim:libretexts"],
   },
   work: {
     small: ["zim:devdocs_en", "zim:mdn", "zim:python_docs"],

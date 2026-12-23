@@ -1,7 +1,7 @@
 import { ring } from "./mark";
 
 /** Line pictures cut into the plates. Drawn here so the app ships no image files for them. */
-export type Engraving = "models" | "library" | "maps" | "apps" | "stick";
+export type Engraving = "models" | "library" | "maps" | "apps" | "learn" | "stick";
 
 function models(): string {
   let d = "";
@@ -44,6 +44,23 @@ function apps(): string {
   return d;
 }
 
+/** An atom: loops around a middle. */
+function learn(): string {
+  let d = "";
+  for (let i = 0; i < 6; i += 1) {
+    const turn = (Math.PI * i) / 6;
+    const points: string[] = [];
+    for (let k = 0; k < 90; k += 1) {
+      const t = (2 * Math.PI * k) / 90;
+      const [x, y] = [80 * Math.cos(t), 27 * Math.sin(t)];
+      points.push(`${(x * Math.cos(turn) - y * Math.sin(turn)).toFixed(1)} ${(x * Math.sin(turn) + y * Math.cos(turn)).toFixed(1)}`);
+    }
+    d += `M${points.join("L")}Z`;
+  }
+  for (const r of [12, 7]) d += `M${-r} 0A${r} ${r} 0 1 1 ${r} 0A${r} ${r} 0 1 1 ${-r} 0Z`;
+  return d;
+}
+
 function stick(): string {
   let d = "";
   for (let i = 0; i < 5; i += 1) {
@@ -53,7 +70,7 @@ function stick(): string {
   return `${d}M34 -22H88V22H34ZM52 -10H64V0H52ZM52 6H64V14H52Z`;
 }
 
-const PATHS: Record<Engraving, string> = { models: models(), library: library(), maps: maps(), apps: apps(), stick: stick() };
+const PATHS: Record<Engraving, string> = { models: models(), library: library(), maps: maps(), apps: apps(), learn: learn(), stick: stick() };
 
 export function engravingPath(kind: Engraving): string {
   return PATHS[kind];

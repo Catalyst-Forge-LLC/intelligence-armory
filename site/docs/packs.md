@@ -9,9 +9,9 @@ Knowledge packs are the books, manuals, maps, and source code in the archive. Th
 The library is a ladder. Each rung includes the ones below it. Where a larger pack continues a smaller one, the plan keeps the larger pack.
 
 1. **Pocket.** Short reference, emergency pages, repair manuals, and a zoomed-out world map. About 37 GB.
-2. **Practical.** Full English Wikipedia as text, programming answers, and a closer map. About 455 GB. Street maps for regions you add are extra.
-3. **Deep.** Wikipedia with images, the full book scan, and the full world map. About 1.6 TB.
-4. **Archive.** The bulk sources those smaller packs are drawn from, including the OpenStreetMap planet file. About 4.4 TB.
+2. **Practical.** Full English Wikipedia as text, programming answers, and a closer map. About 495 GB. Street maps for regions you add are extra.
+3. **Deep.** Wikipedia with images, the full book scan, and the full world map. About 1.8 TB.
+4. **Archive.** The bulk sources those smaller packs are drawn from, including the OpenStreetMap planet file. About 4.6 TB.
 
 ## What for
 
@@ -51,6 +51,7 @@ If you already have a matching file, Inventory can adopt it. The name and size m
 
 - Full English Wikipedia as text, plus Wiktionary, Wikibooks, Wikisource, Wikiquote, and Wikiversity
 - LibreTexts
+- For kids: Vikidia (an encyclopedia for ages 8 to 13), PhET science and math simulations, Simple English Wikipedia, Book Dash picture books, and Crash Course videos
 - Stack Exchange, including the large programming sites and a bundle of the smaller ones
 - A selection of Project Gutenberg (literature and science)
 - Samples of educational web text, math text, and question-and-answer sets used to train assistants
@@ -63,6 +64,7 @@ If you already have a matching file, Inventory can adopt it. The name and size m
 - Wikipedia with images
 - Project Gutenberg in full, as a packaged book the reader can open
 - Survivor Library
+- Khan Academy, about 180 GB of video lessons
 - The full world map
 - Larger text and code collections for study
 
@@ -77,6 +79,8 @@ If you already have a matching file, Inventory can adopt it. The name and size m
 Kiwix is the reader for those packaged books. Search is in [Search](/docs/search). After the books are on disk, Search can start the reader on this computer.
 
 Some collections, such as the ones on food and disasters, may be made of PDFs. You can open and read those, but Ask may not find what’s inside them.
+
+Khan Academy opens in the same reader as the other books. It has the videos, but it can’t mark exercises or keep track of progress. It’s CC BY-NC-SA, so not for commercial use. Crash Course’s license wasn’t confirmed, so check before you share copies of it.
 
 WikiVet is a reference written for vets, and Pets Stack Exchange is questions answered by other owners. Neither replaces a vet. WikiVet is CC BY-NC-ND 3.0 except where noted: share it unchanged, and not for commercial use.
 
@@ -126,9 +130,9 @@ Bundled totals from the December 2026 seed, with an open budget. Regions you add
 | Rung | Code | About |
 | --- | --- | --- |
 | Pocket | K0 | 37 GB |
-| Practical | K1 | 455 GB |
-| Deep | K2 | 1.6 TB |
-| Archive | K3 | 4.4 TB |
+| Practical | K1 | 495 GB |
+| Deep | K2 | 1.8 TB |
+| Archive | K3 | 4.6 TB |
 
 ```bash
 ia packs list --tier K1

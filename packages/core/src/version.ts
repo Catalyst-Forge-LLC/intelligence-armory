@@ -1,5 +1,5 @@
 /** Matches the root package.json. A test keeps them the same. */
-export const APP_VERSION = "1.0.2";
+export const APP_VERSION = "1.0.3";
 
 /** True when `a` is an earlier version than `b`. */
 export function isOlder(a: string, b: string): boolean {

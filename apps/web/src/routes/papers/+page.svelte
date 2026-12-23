@@ -188,7 +188,7 @@
 {/if}
 
 <section class="section">
-  <div class="list-head"><h2>{open ? open.name : "Everything"}</h2>{#if shelf}<button class="link" type="button" onclick={() => (shelf = "")}>Show everything</button>{/if}</div>
+  <div class="list-head"><h2>{open ? open.name : "Everything"}</h2>{#if shelf}<button class="link" type="button" onclick={() => (shelf = "")}>Show everything</button>{:else if papers.length > 1}<a class="btn small" href="/ask?look=papers">Ask about them all</a>{/if}</div>
   {#if loaded && shown.length === 0}
     <p class="lede">{open ? `Nothing here yet. Good things to keep: ${open.note.charAt(0).toLowerCase()}${open.note.slice(1)}.` : "Nothing here yet. Start with whatever you’d reach for first: a prescription, the insurance policy, the vet’s number."}</p>
   {/if}

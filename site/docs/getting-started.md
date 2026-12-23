@@ -14,9 +14,11 @@ In four steps you’ll have an armory on a drive you choose, with a model that a
 
 ## 2. Say what you’re preparing for
 
-Open **Pack** and pick from the four plates. The app looks at your computer and adds a model that suits it. **The essentials** is about 30 to 70 GB, depending on the model. **The full shelf** adds all of Wikipedia’s text, textbooks and a closer map.
+Open **Pack** and pick what fits you from the five plates. The app looks at your computer and adds a model that suits it. **The essentials** is about 30 to 70 GB, depending on the model. **The full shelf** adds all of Wikipedia’s text, textbooks and a closer map.
 
-![Pack, with three of the four plates chosen](/screenshots/pack.webp)
+![Pack, with three of the five plates chosen](/screenshots/pack.webp)
+
+**Kids need to keep learning** adds an encyclopedia for ages 8 to 13, science and math they can play with, and Wikipedia in simple words. The full shelf adds picture books and video lessons.
 
 Under **Where it lives**, choose **Use another drive** to keep it all on an external drive.
 
@@ -31,6 +33,10 @@ Open **Ask** and type a question. The answer comes from a model on your computer
 ![An answer, with the pages it came from](/screenshots/ask.webp)
 
 > **Next: put a copy on another drive.** Open **Take it** and choose the drive. [Take it with you](/docs/take)
+
+## New versions
+
+Once a day, when there’s a connection, the installed app asks GitHub for the newest version number and tells you if there’s a new one. It sends nothing about you or what you keep. Installing it leaves everything you’ve packed where it is. To turn it off, open **Pack** and untick **Tell me when there’s a new version**.
 
 ## Want every option?
 

@@ -24,6 +24,12 @@ export function modelPurpose(item: { category?: string; role?: string; quant?: s
 }
 
 const PACK: Array<[RegExp, string]> = [
+  [/vikidia/, "A small encyclopedia written for ages 8 to 13."],
+  [/phet/, "Science and math to try for yourself, on the screen."],
+  [/wikipedia_simple/, "Wikipedia in plain words and short sentences, with pictures."],
+  [/bookdash/, "Picture books for young children."],
+  [/crashcourse/, "Short video lessons in science, history and more, for teenagers."],
+  [/khanacademy/, "Video lessons from early math to college. It doesn’t keep track of progress."],
   [/wikipedia_en_all_mini/, "The opening of every English Wikipedia article."],
   [/wikipedia_en_all_nopic/, "Every English Wikipedia article, without the pictures."],
   [/wikipedia_en_all_maxi/, "Every English Wikipedia article, with pictures."],

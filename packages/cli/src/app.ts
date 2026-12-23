@@ -3,7 +3,7 @@ import { existsSync } from "node:fs";
 import { access, mkdir, open, readFile, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
-import { APP_VERSION, armoryFolder, isOlder, isQueueRunning, openOrInit, prepareKitTools, stopRuns, thisComputer } from "@ia/core";
+import { APP_VERSION, armoryFolder, checkDue, isOlder, isQueueRunning, newestVersion, openOrInit, prepareKitTools, stopRuns, thisComputer, updateStatus, type UpdateMemory, type UpdateStatus } from "@ia/core";
 import { flagString } from "./args.js";
 import { appHome, startServer, webDist } from "./serve.js";
 
@@ -17,7 +17,7 @@ import { appHome, startServer, webDist } from "./serve.js";
 const IDLE_MS = 10 * 60_000;
 const TICK_MS = 30_000;
 
-interface Settings {
+interface Settings extends UpdateMemory {
   root?: string;
 }
 
@@ -29,18 +29,59 @@ export function settingsFile(env: NodeJS.ProcessEnv = process.env, platform: str
   return path.join(base, "Intelligence Armory", "settings.json");
 }
 
-async function readSettings(file: string): Promise<Settings> {
+export async function readSettings(file: string): Promise<Settings> {
   try {
     const value = JSON.parse(await readFile(file, "utf8")) as Settings;
-    return typeof value.root === "string" ? { root: value.root } : {};
+    const text = (key: "root" | "update_checked" | "update_latest" | "update_dismissed") => (typeof value[key] === "string" ? { [key]: value[key] } : {});
+    return { ...text("root"), ...text("update_checked"), ...text("update_latest"), ...text("update_dismissed"), ...(typeof value.updates === "boolean" ? { updates: value.updates } : {}) };
   } catch {
     return {};
   }
 }
 
-async function saveSettings(file: string, settings: Settings): Promise<void> {
-  await mkdir(path.dirname(file), { recursive: true });
-  await writeFile(file, `${JSON.stringify(settings, null, 2)}\n`, "utf8");
+let saving: Promise<unknown> = Promise.resolve();
+
+/** Changes these settings and leaves the others as they are. One at a time, so two changes can't undo each other. */
+export function saveSettings(file: string, change: Settings): Promise<void> {
+  const next = saving.catch(() => undefined).then(async () => {
+    const settings = { ...await readSettings(file), ...change };
+    await mkdir(path.dirname(file), { recursive: true });
+    await writeFile(file, `${JSON.stringify(settings, null, 2)}\n`, "utf8");
+  });
+  saving = next;
+  return next;
+}
+
+export interface Updates {
+  status: () => Promise<UpdateStatus>;
+  set: (change: { on?: boolean; dismiss?: string }) => Promise<UpdateStatus>;
+}
+
+/** Looks for a newer version when one is due, and remembers what it found. */
+export function updateWatch(file: string, newest: () => Promise<string | null> = newestVersion): Updates & { check: () => Promise<void> } {
+  let looking: Promise<void> | null = null;
+  const check = (): Promise<void> => {
+    looking ??= (async () => {
+      if (!checkDue(await readSettings(file))) return;
+      const latest = await newest();
+      // No answer usually means no connection. Try again next time.
+      if (latest) await saveSettings(file, { update_checked: new Date().toISOString(), update_latest: latest });
+    })().catch(() => undefined).finally(() => { looking = null; });
+    return looking;
+  };
+  const status = async () => updateStatus(await readSettings(file));
+  return {
+    check,
+    status: async () => {
+      await looking;
+      return status();
+    },
+    set: async ({ on, dismiss }) => {
+      await saveSettings(file, { ...(on === undefined ? {} : { updates: on }), ...(dismiss === undefined ? {} : { update_dismissed: dismiss }) });
+      if (on) await check();
+      return status();
+    },
+  };
 }
 
 async function exists(file: string): Promise<boolean> {
@@ -197,6 +238,8 @@ export async function runApp(flags: Record<string, string | boolean>): Promise<v
   const dist = webDist();
   if (!dist || !(await exists(path.join(dist, "index.html")))) throw new Error("The app’s pages are missing. Install it again.");
   const watch = idleWatch({ idleMs: IDLE_MS });
+  // A copy run from the source code is updated with git, and has no use for this.
+  const updates = home ? updateWatch(file) : undefined;
   const opts = {
     root: picked.root,
     config,
@@ -204,6 +247,7 @@ export async function runApp(flags: Record<string, string | boolean>): Promise<v
     port,
     dist,
     onRequest: watch.seen,
+    updates,
     onQuit: () => {
       if (isQueueRunning(current)) return false;
       // After the reply has gone.
@@ -219,6 +263,7 @@ export async function runApp(flags: Record<string, string | boolean>): Promise<v
   const server = await startServer(opts);
   // Finish anything a closed window left half done.
   void prepareKitTools(current).catch(() => undefined);
+  void updates?.check();
   let closing = false;
   const close = async () => {
     if (closing) return;
@@ -230,6 +275,7 @@ export async function runApp(flags: Record<string, string | boolean>): Promise<v
   process.on("SIGTERM", () => void close());
   setInterval(() => {
     if (watch.tick() && !isQueueRunning(current)) void close();
+    else void updates?.check();
   }, TICK_MS);
   process.stderr.write(`Intelligence Armory is open at ${server.url}\n`);
   void show(`${server.url}/${picked.unplugged ? `?unplugged=${encodeURIComponent(picked.unplugged)}` : ""}`);

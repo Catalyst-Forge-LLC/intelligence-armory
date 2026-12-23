@@ -1,6 +1,6 @@
 {
   "schema": "ia.packs/1",
-  "version": "2026-12-22",
+  "version": "2026-12-23",
   "title": "Knowledge packs. Kiwix names are the newest snapshot in each directory on 2026-12-14. Tiers include the ones below them; supersedes drops the pack a newer one replaces.",
   "items": [
     {
@@ -5424,6 +5424,216 @@
       ],
       "notes": "Door numbers. Pass this file to ia maps index along with the gazetteer. It is 2019 data. A Nominatim or Photon import is the heavier street-perfect alternative and is not bundled.",
       "checked": "2026-12-16"
+    },
+    {
+      "id": "zim:vikidia",
+      "kind": "zim",
+      "name": "Vikidia, the encyclopedia for children",
+      "tier": "K1",
+      "use": [
+        "reference"
+      ],
+      "source": {
+        "type": "http",
+        "url": "https://download.kiwix.org/zim/vikidia/vikidia_en_all_maxi_2026-12.zim",
+        "directory": "https://download.kiwix.org/zim/vikidia/",
+        "match": "vikidia_en_all_maxi_",
+        "sha256_url": "https://download.kiwix.org/zim/vikidia/vikidia_en_all_maxi_2026-12.zim.sha256"
+      },
+      "bytes": 79691776,
+      "bytes_estimated": true,
+      "snapshot": "2026-12",
+      "supersedes": null,
+      "license": {
+        "id": "cc-by-sa-3.0",
+        "review": false,
+        "attribution": "Vikidia contributors"
+      },
+      "provenance": {
+        "publisher": "Kiwix",
+        "source_url": "https://download.kiwix.org/zim/vikidia/",
+        "resolution": "directory"
+      },
+      "serves": [
+        "kiwix-serve"
+      ],
+      "checked": "2026-12-22",
+      "notes": "Written for readers aged 8 to 13. Ask never uses it for a health question. Size read from a mirror's rounded listing."
+    },
+    {
+      "id": "zim:phet",
+      "kind": "zim",
+      "name": "PhET science and math simulations",
+      "tier": "K1",
+      "use": [
+        "reference"
+      ],
+      "source": {
+        "type": "http",
+        "url": "https://download.kiwix.org/zim/phet/phet_en_all_2026-11.zim",
+        "directory": "https://download.kiwix.org/zim/phet/",
+        "match": "phet_en_all_",
+        "sha256_url": "https://download.kiwix.org/zim/phet/phet_en_all_2026-11.zim.sha256"
+      },
+      "bytes": 115343360,
+      "bytes_estimated": true,
+      "snapshot": "2026-11",
+      "supersedes": null,
+      "license": {
+        "id": "cc-by-4.0",
+        "review": false,
+        "attribution": "PhET Interactive Simulations, University of Colorado Boulder, https://phet.colorado.edu"
+      },
+      "provenance": {
+        "publisher": "Kiwix",
+        "source_url": "https://download.kiwix.org/zim/phet/",
+        "resolution": "directory"
+      },
+      "serves": [
+        "kiwix-serve"
+      ],
+      "checked": "2026-12-22",
+      "notes": "Size read from a mirror's rounded listing."
+    },
+    {
+      "id": "zim:wikipedia_simple",
+      "kind": "zim",
+      "name": "Simple English Wikipedia",
+      "tier": "K1",
+      "use": [
+        "reference"
+      ],
+      "source": {
+        "type": "http",
+        "url": "https://download.kiwix.org/zim/wikipedia/wikipedia_en-simple_all_maxi_2026-09.zim",
+        "directory": "https://download.kiwix.org/zim/wikipedia/",
+        "match": "wikipedia_en-simple_all_maxi_",
+        "sha256_url": "https://download.kiwix.org/zim/wikipedia/wikipedia_en-simple_all_maxi_2026-09.zim.sha256"
+      },
+      "bytes": 3113851290,
+      "bytes_estimated": true,
+      "snapshot": "2026-09",
+      "supersedes": null,
+      "license": {
+        "id": "cc-by-sa-4.0",
+        "review": false,
+        "attribution": "Wikipedia contributors"
+      },
+      "provenance": {
+        "publisher": "Kiwix",
+        "source_url": "https://download.kiwix.org/zim/wikipedia/",
+        "resolution": "directory"
+      },
+      "serves": [
+        "kiwix-serve"
+      ],
+      "checked": "2026-12-22",
+      "notes": "With pictures. Size read from a mirror's rounded listing."
+    },
+    {
+      "id": "zim:bookdash",
+      "kind": "zim",
+      "name": "Book Dash picture books",
+      "tier": "K1",
+      "use": [
+        "reference"
+      ],
+      "source": {
+        "type": "http",
+        "url": "https://download.kiwix.org/zim/zimit/booksdash_en_all_2024-06.zim",
+        "directory": "https://download.kiwix.org/zim/zimit/",
+        "match": "booksdash_en_all_",
+        "sha256_url": "https://download.kiwix.org/zim/zimit/booksdash_en_all_2024-06.zim.sha256"
+      },
+      "bytes": 11811160064,
+      "bytes_estimated": true,
+      "snapshot": "2024-06",
+      "supersedes": null,
+      "license": {
+        "id": "cc-by-4.0",
+        "review": false,
+        "attribution": "Book Dash"
+      },
+      "provenance": {
+        "publisher": "Kiwix",
+        "source_url": "https://download.kiwix.org/zim/zimit/",
+        "resolution": "directory"
+      },
+      "serves": [
+        "kiwix-serve"
+      ],
+      "checked": "2026-12-22",
+      "notes": "A copy of the Book Dash site. Size read from a mirror's rounded listing."
+    },
+    {
+      "id": "zim:crashcourse",
+      "kind": "zim",
+      "name": "Crash Course video lessons",
+      "tier": "K1",
+      "use": [
+        "reference"
+      ],
+      "source": {
+        "type": "http",
+        "url": "https://download.kiwix.org/zim/other/crashcourse_en_all_2026-11.zim",
+        "directory": "https://download.kiwix.org/zim/other/",
+        "match": "crashcourse_en_all_",
+        "sha256_url": "https://download.kiwix.org/zim/other/crashcourse_en_all_2026-11.zim.sha256"
+      },
+      "bytes": 24696061952,
+      "bytes_estimated": true,
+      "snapshot": "2026-11",
+      "supersedes": null,
+      "license": {
+        "id": "other",
+        "review": true,
+        "attribution": "Crash Course"
+      },
+      "provenance": {
+        "publisher": "Kiwix",
+        "source_url": "https://download.kiwix.org/zim/other/",
+        "resolution": "directory"
+      },
+      "serves": [
+        "kiwix-serve"
+      ],
+      "checked": "2026-12-22",
+      "notes": "The page did not state a license that was checked, so review is set. Size read from a mirror's rounded listing."
+    },
+    {
+      "id": "zim:khanacademy",
+      "kind": "zim",
+      "name": "Khan Academy",
+      "tier": "K2",
+      "use": [
+        "reference"
+      ],
+      "source": {
+        "type": "http",
+        "url": "https://download.kiwix.org/zim/other/khanacademy_en_all_2023-03.zim",
+        "directory": "https://download.kiwix.org/zim/other/",
+        "match": "khanacademy_en_all_",
+        "sha256_url": "https://download.kiwix.org/zim/other/khanacademy_en_all_2023-03.zim.sha256"
+      },
+      "bytes": 180388626432,
+      "bytes_estimated": true,
+      "snapshot": "2023-03",
+      "supersedes": null,
+      "license": {
+        "id": "cc-by-nc-sa-3.0",
+        "review": true,
+        "attribution": "Khan Academy. All Khan Academy content is available for free at www.khanacademy.org"
+      },
+      "provenance": {
+        "publisher": "Kiwix",
+        "source_url": "https://download.kiwix.org/zim/other/",
+        "resolution": "directory"
+      },
+      "serves": [
+        "kiwix-serve"
+      ],
+      "checked": "2026-12-22",
+      "notes": "Not for commercial use. Works in the library reader without Kolibri, and keeps no record of progress. Size read from a mirror's rounded listing."
     }
   ]
 }

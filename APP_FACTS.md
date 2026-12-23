@@ -29,13 +29,17 @@ Chats are saved by the page to `chats/<id>.json` (`ia.chat/1`) through `POST /ap
 
 Papers are ordinary files under `papers/<group>/`. `ia serve` answers `/api/papers` itself: list, `file?id=`, `add?shelf=&name=` with the file as the body, `note`, `move`, and `delete`. It refuses any request that is not from this computer with a loopback host name, even when the server is shared. No `ia` command and no MCP tool reads them. Take it copies them only with `papers: true`.
 
+`POST /api/ask` takes `papers`, a list of `{id, name, shelf, text}` the page has read in the browser. The server ranks the parts against the question in memory, passes at most 12,000 characters to the model, and writes no index. With `papers` present, books are searched only for a health question, and a question no paper matches gets no answer from memory.
+
 `GET /api/ask` lists the models Ask can use: ones already running, GGUF models in the armory, and models in an Ollama running on `127.0.0.1:11434`. Cloud tags are left out. Ask starts `llama-server` from port 8092 with an 8192-token context, and `kiwix-serve` from port 8080. All addresses are loopback.
 
 ### Pack (`/pack`)
 
-`POST /api/kit/plan` takes `needs` (`internet`, `offgrid`, `care`, `work`) and `size` (`small`, `full`) and returns the model, packs, and programs with sizes. The model is the first on a fixed list that suits this computer's memory. `POST /api/kit/start` with `confirm: true` writes the same `queue.json` and starts it. Programs are unpacked and recorded in `manifests/SHA256SUMS` when the queue finishes. `POST /api/armory/open` with a `folder` moves the running app to an armory there, creating one if needed. It is refused while something is downloading.
+`POST /api/kit/plan` takes `needs` (`internet`, `offgrid`, `care`, `learn`, `work`) and `size` (`small`, `full`) and returns the model, packs, and programs with sizes. The model is the first on a fixed list that suits this computer's memory. `POST /api/kit/start` with `confirm: true` writes the same `queue.json` and starts it. Programs are unpacked and recorded in `manifests/SHA256SUMS` when the queue finishes. `POST /api/armory/open` with a `folder` moves the running app to an armory there, creating one if needed. It is refused while something is downloading.
 
 `GET /api/kit/refresh` works offline: it reports the age of the kit and is `due` after 180 days without a download or a check. `/api/kit/refresh/check` goes online. `/api/kit/refresh/apply` queues newer copies beside the old ones.
+
+`GET /api/app/update` says whether a newer version of the installed app exists, and `POST` takes `on` or `dismiss`. The installed app asks `api.github.com` for the latest release of this repository at most once a day, sends only a `User-Agent`, and keeps the answer in its own `settings.json`. Turning it off stops the request. A copy run from the source code never asks. This is the only request the app makes that nobody pressed a button for.
 
 ### Take it (`/take`)
 

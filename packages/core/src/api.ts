@@ -517,6 +517,7 @@ async function dispatch(root: string, method: string, pathname: string, search: 
     // `ia serve` answers these itself, after checking that the request comes from this computer.
     return { status: 403, body: { error: "Only the running app can open your papers." } };
   }
+  if (pathname === "/api/app/update") return { status: 403, body: { error: "Only the running app can say whether there is a newer version." } };
   if (method === "GET" && pathname === "/api/drives") {
     const drives = await listDrives();
     return { status: 200, body: { armory: path.resolve(root), can_build_stick: canBuildStick(), drives: drives.map((drive) => ({ ...drive, folder: armoryFolder(drive) })) } };

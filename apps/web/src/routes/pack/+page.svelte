@@ -6,9 +6,10 @@
   import Picture from "$lib/Picture.svelte";
   import type { Engraving } from "$lib/engravings";
   import { formatShort } from "$lib/format";
+  import { release, refreshRelease } from "$lib/release.svelte";
   import { packPurpose, shortName } from "$lib/purpose";
 
-  type Need = "internet" | "offgrid" | "care" | "work";
+  type Need = "internet" | "offgrid" | "care" | "learn" | "work";
   type Size = "small" | "full";
   interface Item { id: string; name: string; group: "model" | "book" | "map" | "program"; bytes: number; have: boolean }
   interface Plan {
@@ -44,6 +45,7 @@
     { id: "internet", label: "The internet goes down", note: "Wikipedia and travel guides", art: "library" },
     { id: "offgrid", label: "You’re off the grid", note: "Water, food, power, repairs and a world map", art: "maps" },
     { id: "care", label: "Someone needs care", note: "Medical books, and vet books for pets", art: "library" },
+    { id: "learn", label: "Kids need to keep learning", note: "Easy encyclopedias and hands-on science", art: "learn" },
     { id: "work", label: "You have to keep working", note: "Programming docs and answers", art: "apps" },
   ];
 
@@ -258,7 +260,7 @@
           <button type="button" class:on={size === id} aria-pressed={size === id} onclick={() => (size = id)}><b>{label}</b><small>{plans[id] ? formatShort(plans[id]?.total_bytes) : "Working it out"}</small></button>
         {/each}
       </div>
-      <p class="hint">{size === "small" ? "Short Wikipedia, the main guides and a map of the world." : "All of Wikipedia’s text, textbooks, a dictionary and a closer map."} A model that suits this computer is always included.</p>
+      <p class="hint">{size === "small" ? "Short Wikipedia, the main guides and a map of the world." : "All of Wikipedia’s text, textbooks, a dictionary and a closer map."}{picked.includes("learn") && size === "full" ? " For kids, picture books and video lessons too." : ""} A model that suits this computer is always included.</p>
     </div>
     <div>
       <h2>Where it lives</h2>
@@ -318,6 +320,15 @@
       <button class="btn" type="button" disabled={busy !== ""} onclick={check}>{busy === "check" ? "Checking…" : "Check for newer copies"}</button>
       <span class="hint">Checking goes online.</span>
     </div>
+  </section>
+{/if}
+
+{#if release.now}
+  <section class="section">
+    <h2>The app itself</h2>
+    <p class="lede">{release.now.latest ? `You have version ${release.now.current}, and ${release.now.latest} is ready.` : `You have version ${release.now.current}.`}{#if release.now.latest}{" "}<a href={release.now.url} target="_blank" rel="noreferrer">Get the new one</a>{/if}</p>
+    <label class="check"><input type="checkbox" checked={release.now.on} onchange={(event) => void refreshRelease({ on: event.currentTarget.checked })} />Tell me when there’s a new version</label>
+    <p class="hint">Once a day, when there’s a connection, the app asks GitHub for the newest version number. It sends nothing about you or what you keep here.</p>
   </section>
 {/if}
 

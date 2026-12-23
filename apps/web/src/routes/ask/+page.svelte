@@ -12,6 +12,7 @@
   import Picture from "$lib/Picture.svelte";
   import { packPurpose, shortName } from "$lib/purpose";
   import { fetchPaper, type Paper } from "$lib/papers";
+  import { readAllPapers } from "$lib/all-papers";
 
   interface Model { id: string; name: string; where: "armory" | "running" | "ollama"; suits: boolean; sees: boolean }
   interface Status {
@@ -20,7 +21,7 @@
     books: Array<{ id: string; name: string; kind: string }>;
   }
   interface Source { n: number; title: string; book: string; passage: string; url: string | null; attribution: string | null }
-  interface Done { grounded: boolean; answered: boolean; cited: number[]; model: string | null; withheld?: boolean; stray?: string[]; searched?: boolean }
+  interface Done { grounded: boolean; answered: boolean; cited: number[]; model: string | null; withheld?: boolean; stray?: string[]; searched?: boolean; papers?: boolean }
   type Event =
     | { type: "status"; text: string }
     | { type: "sources"; sources: Source[]; medical: boolean; animal?: boolean; library_error: string | null; partial?: string[]; caution?: Turn["caution"] }
@@ -42,6 +43,10 @@
     /** Files too long to read whole. */
     partial: string[];
     caution: "eating" | "health" | null;
+    /** Looked through every paper. */
+    papers: boolean;
+    /** Papers with no words to read, such as photos and scans. */
+    unread: string[];
     done: Done | null;
     /** What the model worked through first. Shown live, not saved. */
     thinking: string;
@@ -67,7 +72,8 @@
   let chatId = $state("");
   let chats = $state<ChatRow[]>([]);
   let panel = $state(false);
-  let useBooks = $state(true);
+  type Look = "books" | "papers" | "model";
+  let look = $state<Look>("books");
   let think = $state(false);
   let clock = $state(Date.now());
   let copied = $state(0);
@@ -92,6 +98,13 @@
     { need: /wikipedia_en_all/, text: "How does a solar still work?" },
     { need: /devdocs|python|stackoverflow/, text: "How do I read a file line by line in Python?" },
   ];
+  let places = $derived.by(() => {
+    const out: Array<[Look, string]> = [];
+    if (status && status.books.length > 0) out.push(["books", "My books"]);
+    if (papers.length > 0) out.push(["papers", "My papers"]);
+    if (status?.model && out.length > 0) out.push(["model", "Just the model"]);
+    return out;
+  });
   let suggestions = $derived(ideas.filter((idea) => status?.books.some((book) => idea.need.test(book.id))).slice(0, 3));
 
   onMount(() => {
@@ -102,14 +115,19 @@
     }).catch((err) => { error = say(err); });
     void api<{ archives: Array<{ present: boolean }> }>("/api/maps").then((body) => { hasMap = body.archives.some((map) => map.present); }).catch(() => undefined);
     void api<{ due: boolean }>("/api/kit/refresh").then((body) => { refreshDue = body.due; }).catch(() => undefined);
-    void api<{ papers: Paper[] }>("/api/papers").then((body) => { papers = body.papers; }).catch(() => undefined);
+    look = remembered("ia-ask-look") === "model" || remembered("ia-ask-books") === "no" ? "model" : "books";
+    const all = $page.url.searchParams.get("look") === "papers";
+    if (all) {
+      void goto("/ask", { replaceState: true, keepFocus: true, noScroll: true });
+      look = "papers";
+    }
+    void api<{ papers: Paper[] }>("/api/papers").then((body) => { papers = body.papers; }).catch(() => undefined).finally(() => { if (papers.length === 0 && look === "papers") look = "books"; });
     const paper = $page.url.searchParams.get("paper");
     if (paper) {
       void goto("/ask", { replaceState: true, keepFocus: true, noScroll: true });
       void bring(paper);
     }
     void loadChats().then(() => { panel = chats.length > 0 && innerWidth >= 1280 && remembered("ia-chats-open") !== "no"; });
-    useBooks = remembered("ia-ask-books") !== "no";
     think = remembered("ia-ask-think") === "yes";
     model = remembered("ia-ask-model") ?? "";
     // A file dropped anywhere is attached. Left alone, the browser would open it over the chat.
@@ -179,6 +197,17 @@
       // Private windows may refuse.
     }
   }
+
+  /** Papers are chosen each time, so a question meant for the books never lands in them by habit. */
+  function lookIn(where: Look): void {
+    look = where;
+    if (where === "papers") return;
+    remember("ia-ask-look", where);
+    remember("ia-ask-books", where === "books" ? "yes" : "no");
+  }
+
+  /** The reader's own words, not a page from a book. */
+  const own = (source: Source) => /^Your (?:file|papers)\b/.test(source.book);
 
   function showPanel(open: boolean): void {
     panel = open;
@@ -254,15 +283,15 @@
   }
 
   function blank(asked: string): Turn {
-    return { id: ++count, question: asked, answer: "", status: "", sources: null, medical: false, animal: false, libraryError: null, files: [], partial: [], caution: null, done: null, error: "", stopped: false, thinking: "", thought: null, started: Date.now() };
+    return { id: ++count, question: asked, answer: "", status: "", sources: null, medical: false, animal: false, libraryError: null, files: [], partial: [], caution: null, papers: false, unread: [], done: null, error: "", stopped: false, thinking: "", thought: null, started: Date.now() };
   }
 
   /** Saved when a question is asked and again when it ends, so a closed window loses nothing but the last words. */
   async function save(id: string, rows: Turn[]): Promise<void> {
     if (!id || rows.length === 0) return;
     const seen = new Set<string>();
-    const kept = rows.map(({ question, answer, sources, medical, animal, libraryError, files, partial, caution, done, error, stopped, thought }) => ({
-      question, answer, sources, medical, animal, libraryError, partial, caution, done, error, stopped, thought,
+    const kept = rows.map(({ question, answer, sources, medical, animal, libraryError, files, partial, caution, papers, unread, done, error, stopped, thought }) => ({
+      question, answer, sources, medical, animal, libraryError, partial, caution, papers, unread, done, error, stopped, thought,
       files: files.map((file) => {
         if (seen.has(file.id)) return { id: file.id, name: file.name, kind: file.kind };
         seen.add(file.id);
@@ -297,7 +326,9 @@
     const turn = turns[turns.length - 1] as Turn;
     turn.files = [...files];
     trouble = [];
-    turn.status = files.length > 0 ? "Reading what you attached" : useBooks ? "Looking through your books" : "Getting an answer";
+    const where = files.length > 0 ? "file" : look;
+    turn.papers = where === "papers";
+    turn.status = where === "file" ? "Reading what you attached" : where === "papers" ? "Reading your papers" : where === "books" ? "Looking through your books" : "Getting an answer";
     const id = turn.id;
     clock = Date.now();
     const chat = chatId || newId();
@@ -312,10 +343,12 @@
     const row = document.getElementById(`turn-${id}`);
     log?.scrollTo({ top: row?.offsetTop ?? 0, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
     try {
+      const all = turn.papers ? await readAllPapers((done, total) => { turn.status = total > 1 ? `Reading your papers, ${done} of ${total}` : "Reading your papers"; }, mine.signal) : null;
+      turn.unread = all?.unread ?? [];
       const response = await fetch("/api/ask", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ question: asked, model: model || undefined, history, earlier, books: useBooks, think, files: turn.files.map(({ name, kind, text, data }) => ({ name, kind, text, data })) }),
+        body: JSON.stringify({ question: asked, model: model || undefined, history, earlier, books: look !== "model", think, papers: all?.papers, files: turn.files.map(({ name, kind, text, data }) => ({ name, kind, text, data })) }),
         signal: mine.signal,
       });
       if (!response.ok) throw new Error(((await response.json()) as { error?: string }).error ?? "The app didn’t answer. Try again.");
@@ -372,7 +405,7 @@
   }
 
   function asText(turn: Turn): string {
-    const pages = (turn.sources ?? []).filter((source) => source.book !== "Your file").map((source) => `[${source.n}] ${source.title}, ${source.book}`);
+    const pages = (turn.sources ?? []).filter((source) => !/^Your file/.test(source.book)).map((source) => `[${source.n}] ${source.title}, ${source.book}`);
     return pages.length ? `${turn.answer.trim()}\n\nPages:\n${pages.join("\n")}` : turn.answer.trim();
   }
 
@@ -430,8 +463,8 @@
 
 {#snippet pages(turn: Turn)}
   {#if turn.sources?.length}
-    <section class="pages" class:lead={turn.medical} aria-label="Pages from your books">
-      <h3>{turn.files.some((file) => file.kind === "text") ? (turn.sources.some((source) => source.book !== "Your file") ? "From your file and books" : "From your file") : turn.medical ? "What your books say" : "From your books"}</h3>
+    <section class="pages" class:lead={turn.medical} aria-label="Where it came from">
+      <h3>{turn.papers && turn.sources.some(own) ? (turn.sources.every(own) ? "From your papers" : "From your papers and books") : turn.files.some((file) => file.kind === "text") ? (turn.sources.some((source) => !own(source)) ? "From your file and books" : "From your file") : turn.medical ? "What your books say" : "From your books"}</h3>
       {#each turn.sources as source (source.n)}
         <article class="pit" id="page-{turn.id}-{source.n}">
           <div class="plate source">
@@ -441,7 +474,7 @@
               <summary>{turn.medical ? "The passage" : "Read the passage"}</summary>
               <p>{source.passage}</p>
             </details>
-            {#if source.url}<a href={source.url} target="_blank" rel="noreferrer">Open the full page</a>{/if}
+            {#if source.url}<a href={source.url} target="_blank" rel="noreferrer">{own(source) ? "Open the paper" : "Open the full page"}</a>{/if}
           </div>
         </article>
       {/each}
@@ -472,27 +505,37 @@
     {/if}
     {#each trouble as line}<p class="note" role="alert">{line}</p>{/each}
     <form class="ask" onsubmit={submit}>
-      <div class="pit"><textarea class="big" rows="1" aria-label="Your question" placeholder={files.length > 0 ? "Ask about what you attached" : turns.length > 0 ? "Ask something else" : "Ask a question"} maxlength="2000" bind:value={question} bind:this={box} onkeydown={typed} onpaste={pasted}></textarea></div>
+      <div class="pit"><textarea class="big" rows="1" aria-label="Your question" placeholder={files.length > 0 ? "Ask about what you attached" : look === "papers" ? "Ask about your papers" : turns.length > 0 ? "Ask something else" : "Ask a question"} maxlength="2000" bind:value={question} bind:this={box} onkeydown={typed} onpaste={pasted}></textarea></div>
       {#if busy}
         <button class="btn yellow go" type="button" onclick={() => stop?.abort()}>Stop</button>
       {:else}
         <button class="btn yellow go" type="submit" disabled={!question.trim() || reading > 0 || blind}>Ask</button>
       {/if}
     </form>
+    <div class="controls">
+    {#if places.length > 1 && files.length === 0}
+      <div class="where">
+        <span id="look-in">Look in</span>
+        <div class="choices slim" role="group" aria-labelledby="look-in">
+          {#each places as [id, label] (id)}<button type="button" class:on={look === id} aria-pressed={look === id} onclick={() => lookIn(id)}>{label}</button>{/each}
+        </div>
+      </div>
+    {/if}
     {#if status?.model}
       <div class="how">
         <button class="add" type="button" onclick={() => chooser?.click()}>Attach a file</button>
-        {#if papers.length > 0}<select class="add from" aria-label="Attach one of your papers" value="" onchange={(event) => { const id = event.currentTarget.value; event.currentTarget.value = ""; void bring(id); }}><option value="">Your papers</option>{#each papers as paper (paper.id)}<option value={paper.id}>{paper.name}</option>{/each}</select>{/if}
+        {#if papers.length > 0}<select class="add from" aria-label="Attach one of your papers" value="" onchange={(event) => { const id = event.currentTarget.value; event.currentTarget.value = ""; void bring(id); }}><option value="">Attach a paper</option>{#each papers as paper (paper.id)}<option value={paper.id}>{paper.name}</option>{/each}</select>{/if}
         <input class="sr-only" type="file" multiple accept={ACCEPT} tabindex="-1" aria-hidden="true" bind:this={chooser} onchange={(event) => { const picked = Array.from(event.currentTarget.files ?? []); event.currentTarget.value = ""; void attach(picked); }} />
-        {#if status.books.length > 0 && files.length === 0}<label class="check"><input type="checkbox" bind:checked={useBooks} onchange={() => remember("ia-ask-books", useBooks ? "yes" : "no")} />Look in my books</label>{/if}
         <label class="check"><input type="checkbox" bind:checked={think} onchange={() => remember("ia-ask-think", think ? "yes" : "no")} />Think longer first</label>
       </div>
     {/if}
+    </div>
     {#if turns.length === 0}
       <p class="quiet">
         {#if status === null}Opening your armory…
         {:else if files.length > 0 && status.model}Answers come from what you attached. Health questions look in your books too. Nothing leaves this computer.
-        {:else if status.model && !useBooks}Answers come from the model’s memory, like an ordinary chat. Health questions still use your books. Nothing leaves this computer.
+        {:else if look === "papers"}Looks through {papers.length === 1 ? "the paper" : `all ${papers.length} papers`} you keep here{status.model ? ", and shows you which one the answer came from" : ""}. They’re read on this computer, and nothing leaves it.
+        {:else if status.model && look === "model"}Answers come from the model’s memory, like an ordinary chat. Health questions still use your books. Nothing leaves this computer.
         {:else if status.model && status.books.length > 0}Answers come from {status.books.length === 1 ? "the book" : `the ${status.books.length} books`} on this drive, with the pages to check. Nothing leaves this computer.
         {:else if status.model}There are no books on this drive yet, so answers come from the model’s memory. Nothing leaves this computer.
         {:else}There’s no model on this drive yet, so you’ll get the pages that match and no written answer.{/if}
@@ -561,7 +604,9 @@
   <section class="turn" id="turn-{turn.id}" aria-label={turn.question}>
     <h2>{turn.question}</h2>
     {#if turn.files.length > 0}<div class="with"><FileChips files={turn.files} /></div>{/if}
-    {#if turn.medical && turn.animal}
+    {#if turn.medical && turn.papers && turn.sources?.some(own)}
+      <p class="banner">This is what your papers say. Check it against the label before you rely on it, and call {turn.animal ? "a vet" : "a doctor or emergency services"} if something seems wrong.</p>
+    {:else if turn.medical && turn.animal}
       <p class="banner">Don’t give a medicine made for people unless a vet has told you to. Some of them kill pets, even in small amounts. Call a vet if you can reach one. These books help while you can’t.</p>
     {:else if turn.medical}
       <p class="banner">If someone may be in danger, call emergency services if you can reach them. These books help while you can’t, and don’t replace a doctor.</p>
@@ -575,7 +620,7 @@
     <div class="columns body" class:medical={turn.medical}>
       {#if turn.medical}{@render pages(turn)}{/if}
       <div class="wide answer" aria-live="polite" aria-busy={!turn.done && !turn.error && !turn.stopped}>
-        {#if turn.medical && turn.answer}<h3>The model’s summary of those pages</h3>{/if}
+        {#if turn.medical && turn.answer}<h3>The model’s summary of those {turn.papers ? "papers" : "pages"}</h3>{/if}
         {#if turn.thinking || turn.thought}
           <details class="thinking">
             <summary>{turn.thought === null ? "See what it’s thinking" : `Thought for ${turn.thought} ${turn.thought === 1 ? "second" : "seconds"}`}</summary>
@@ -591,26 +636,32 @@
         {:else if !turn.done}
           {#if !turn.answer}<p class="working" role="status"><span aria-hidden="true"></span>{turn.status}{elapsed(turn)}</p>{:else}<p class="working tail" aria-hidden="true"><span></span></p>{/if}
         {:else if !turn.done.answered}
-          {#if turn.medical && turn.animal && !turn.done.grounded}
+          {#if turn.papers && !turn.done.grounded}
+            <p><b>Nothing in your papers matches that.</b></p>
+            <p>Try a word that would be written on the paper itself, such as a name or a company.{#if status?.books.length}{" "}<button class="link" type="button" onclick={() => { lookIn("books"); void again(turn); }}>Look in your books instead</button>{/if}</p>
+          {:else if turn.medical && turn.animal && !turn.done.grounded}
             <p><b>Your books don’t cover this, and the model won’t guess about an animal’s health.</b></p>
             <p>Try the plain name of the problem and the animal, such as “dog heatstroke”.{#if !status?.books.some((book) => /wikivet|stackexchange_pets/.test(book.id))}{" "}Or add the vet books from <a href="/pack">Pack</a>.{/if}</p>
           {:else if turn.medical && !turn.done.grounded}
             <p><b>Your books don’t cover this, and the model won’t guess about someone’s health.</b></p>
             <p>Try the plain name of the problem, such as “burn” or “fever”.{#if !status?.books.some((book) => /medline|mdwiki|medicine/.test(book.id))}{" "}Or add the medical books from <a href="/pack">Pack</a>.{/if}</p>
           {:else if turn.done.withheld}
-            <p><b>Go by {turn.files.some((file) => file.kind === "text") ? "the text of your file" : "the pages from your books"}.</b></p>
+            <p><b>Go by {turn.papers && turn.sources?.some(own) ? "what the papers say" : turn.files.some((file) => file.kind === "text") ? "the text of your file" : "the pages from your books"}.</b></p>
             {#if turn.animal}<p>The model wrote a summary, but it didn’t match the pages or it gave an amount of medicine, so it isn’t shown. Only a vet can give you a safe dose.</p>{:else}<p>The model wrote a summary, but it didn’t match what’s written there, so it isn’t shown.</p>{/if}
           {:else if turn.done.grounded}
-            <p>These are the pages that match. {#if !status?.model}<a href="/pack">Pack a model</a> and it can answer in its own words too.{:else}The model had nothing to add.{/if}</p>
+            <p>These are the {turn.papers ? "papers" : "pages"} that match. {#if !status?.model}<a href="/pack">Pack a model</a> and it can answer in its own words too.{:else}The model had nothing to add.{/if}</p>
           {:else}
             <p><b>Nothing in your books matches that.</b> Try fewer words, or a more common name for it.</p>
           {/if}
         {:else if turn.done.stray?.length}
-          <p class="banner">{turn.done.stray.length === 1 ? "A number" : "Some numbers"} in this answer ({turn.done.stray.slice(0, 4).join(", ")}) {turn.done.stray.length === 1 ? "isn’t" : "aren’t"} {turn.files.length > 0 ? "in what you attached. The model may have worked " + (turn.done.stray.length === 1 ? "it" : "them") + " out, so check" : "on these pages. Check"} before you rely on {turn.done.stray.length === 1 ? "it" : "them"}.</p>
+          <p class="banner">{turn.done.stray.length === 1 ? "A number" : "Some numbers"} in this answer ({turn.done.stray.slice(0, 4).join(", ")}) {turn.done.stray.length === 1 ? "isn’t" : "aren’t"} {turn.files.length > 0 || turn.papers ? (turn.papers ? "in those papers." : "in what you attached.") + " The model may have worked " + (turn.done.stray.length === 1 ? "it" : "them") + " out, so check" : "on these pages. Check"} before you rely on {turn.done.stray.length === 1 ? "it" : "them"}.</p>
         {:else if turn.done.grounded && turn.done.cited.length === 0 && turn.files.length === 0}
-          <p class="quiet">The model didn’t say which page it used, so check the pages before you rely on this.</p>
+          <p class="quiet">The model didn’t say which {turn.papers ? "paper" : "page"} it used, so check the {turn.papers ? "papers" : "pages"} before you rely on this.</p>
         {/if}
         {#if turn.done?.answered && !turn.done.grounded && !turn.done.searched && turn.files.length === 0}<p class="quiet small-note">From the model’s memory{#if status?.books.length === 0}. <a href="/pack">Pack some books</a> to get answers with pages to check{/if}.</p>{/if}
+        {#if turn.done && turn.unread.length > 0 && (!turn.done.grounded || turns.find((row) => row.unread.length > 0)?.id === turn.id)}
+          <p class="quiet small-note">Left out {turn.unread.length > 4 ? `${turn.unread.length} photos, scans and other files` : turn.unread.join(", ")}, with no words to read. To ask about a photo, attach it.</p>
+        {/if}
         {#if turn.done || turn.error || turn.stopped}
           <div class="after">
             {#if turn.answer}<button type="button" onclick={() => void copy(turn)}>{copied === turn.id ? "Copied" : "Copy"}</button>{/if}
@@ -634,7 +685,11 @@
 <style>
   .pick { display: flex; align-items: center; gap: 10px; }
   .pick select { max-width: min(400px, 60vw); text-overflow: ellipsis; }
-  .how { display: flex; flex-wrap: wrap; gap: 0 26px; margin: 10px 0 -6px 5px; }
+  .how { display: flex; flex-wrap: wrap; align-items: center; gap: 0 20px; }
+  .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 30px; margin: 12px 0 0 5px; }
+  .where { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; color: var(--on-foam); font-weight: 600; }
+  .where button { flex: 1 1 auto; white-space: nowrap; }
+  .where button:not(.on) { color: var(--ink); }
   .tray { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin: 0 0 12px; }
   .case .tray .quiet { margin: 0; }
   .note { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin: 0 0 12px; padding: 10px 14px; border-radius: 6px; background: var(--yellow); color: var(--ink); font-size: 16px; }

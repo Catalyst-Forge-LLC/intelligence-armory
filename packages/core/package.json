@@ -1,6 +1,6 @@
 {
   "name": "@ia/core",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "type": "module",
   "description": "Intelligence Armory engine: scan, plan, queue, verify, catalog.",
   "license": "MIT",

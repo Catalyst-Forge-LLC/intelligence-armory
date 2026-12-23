@@ -28,7 +28,7 @@ I started on December 11. Within a few days I had a working version, full of ter
 
 That was backward. A campsite with no signal is a bad place to learn a new tool, and you may not be the one who needs the answer. So I started again from the questions a person would ask.
 
-- **What are you preparing for?** Pick from four answers. The app looks at your computer and chooses a model, books and maps to suit it.
+- **What are you preparing for?** Pick from five answers. The app looks at your computer and chooses a model, books and maps to suit it.
 - **What do you need to know?** Type a question. A model on your own computer answers, and when it uses your books, it shows you the pages.
 - **Want to take it with you?** Put a working copy on another drive, and bring it on the next trip.
 

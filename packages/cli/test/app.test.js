@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import http from "node:http";
 import { it } from "node:test";
-import { chooseRoot, idleWatch, settingsFile, windowCommands } from "../dist/app.js";
+import { chooseRoot, idleWatch, saveSettings, settingsFile, updateWatch, windowCommands } from "../dist/app.js";
 import { fromThisComputer, startServer } from "../dist/serve.js";
 import { APP_VERSION, initArmory, isOlder } from "@ia/core";
 
@@ -116,6 +116,39 @@ it("knows which version it is, and closes for a newer one", async () => {
     assert.equal(await quit(shared.url), 403, "only the app closes, not a server someone set up");
   } finally {
     await Promise.all([server.close(), shared.close()]);
+    await rm(home, { recursive: true, force: true });
+  }
+});
+
+it("hears about a newer version, and can be told not to", async () => {
+  const home = await mkdtemp(path.join(tmpdir(), "ia-update-"));
+  const root = path.join(home, "armory");
+  const file = path.join(home, "settings.json");
+  const config = await initArmory(root);
+  await saveSettings(file, { root });
+  let answer = null;
+  let asked = 0;
+  const updates = updateWatch(file, async () => { asked += 1; return answer; });
+  const server = await startServer({ root, config, host: "127.0.0.1", port: 0, dist: null, updates });
+  const source = await startServer({ root, config, host: "127.0.0.1", port: 0, dist: null });
+  const send = async (body, headers = {}) => (await fetch(`${server.url}/api/app/update`, body ? { method: "POST", headers, body: JSON.stringify(body) } : {})).json();
+  try {
+    await updates.check();
+    assert.equal((await send()).update.show, false, "no connection, no notice");
+    answer = "99.0.0";
+    await updates.check();
+    await updates.check();
+    assert.equal(asked, 2, "asked again after no answer, then not for a day");
+    assert.deepEqual([(await send()).update.latest, (await send()).update.show], ["99.0.0", true]);
+    assert.equal((await send({ dismiss: "99.0.0" })).update.show, false);
+    assert.deepEqual([(await send({ on: false })).update.on, (await send()).update.latest], [false, null]);
+    await updates.check();
+    assert.equal(asked, 2, "off means no request");
+    assert.match((await send({ on: true }, { origin: "https://evil.example" })).error, /another site/);
+    assert.equal(JSON.parse(await readFile(file, "utf8")).root, root, "the armory's address is kept");
+    assert.deepEqual(await (await fetch(`${source.url}/api/app/update`)).json(), { update: null });
+  } finally {
+    await Promise.all([server.close(), source.close()]);
     await rm(home, { recursive: true, force: true });
   }
 });

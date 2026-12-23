@@ -41,9 +41,18 @@ A photo isn’t enough to judge someone’s health or to tell whether something 
 
 Excel files and scanned PDFs can’t be read yet. Save a sheet as CSV, or attach a screenshot of the page.
 
-## Settings under the question box
+## Ask about all your papers
 
-- **Look in my books** is on by default. Turn it off for an ordinary chat with the model. Health questions look in your books either way.
+If you keep things in [Papers](/docs/papers), choose **My papers** beside **Look in**. Then ask the way you’d ask a person: “When does the car insurance run out?” or “When is Max’s rabies shot due?” You don’t need to know which paper it’s in. The answer says which one it came from, with a link to open it.
+
+- Photos and scans have no words the app can read, so they’re left out, and the page tells you how many. To ask about one, attach it and use a model that can see.
+- If nothing matches, it says so. It never fills the gap from the model’s memory.
+- It chooses the parts nearest your question, so it can miss something. For anything that matters, open the paper.
+- Your papers are read on this computer each time you open the app, and no copy or index is made. What an answer quotes is saved with that chat.
+
+## Settings around the question box
+
+- **Look in** says where answers come from. **My books** is where it starts. **My papers** is for things you keep yourself. **Just the model** is an ordinary chat, though health questions look in your books either way.
 - **Think longer first** lets a model that can reason take its time. It’s slower, and better on hard questions.
 
 Shift and Enter starts a new line. **Try again** asks the last question again, with whichever model you’ve picked since.

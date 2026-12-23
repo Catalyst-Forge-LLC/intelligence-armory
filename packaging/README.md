@@ -12,7 +12,7 @@ Each holds its own Node, one bundled program file and the built pages, from `scr
 
 1. Raise the version in the root `package.json`, the four workspace ones, and `packages/core/src/version.ts`. A test checks that they match.
 2. Optional: on GitHub, open **Actions**, choose **Release**, and press **Run workflow**. It builds and tests everything and publishes nothing. The files are at the bottom of the run.
-3. Push a tag such as `v1.0.2`. The same workflow builds everything and drafts a release.
+3. Push a tag such as `v1.0.3`. The same workflow builds everything and drafts a release.
 4. Try the files, then publish the draft.
 5. `pnpm ship` for the site. Its download buttons follow the version, so publish the release first.
 

@@ -29,9 +29,9 @@ import type { PackItem, PacksFile, PackTier } from "../src/types.js";
 /** Seed totals from before the map packs, including the pinned doc bundles. */
 const PRIOR_TIER = {
   K0: 36_543_540_102,
-  K1: 447_938_551_036,
-  K2: 1_620_026_404_995,
-  K3: 4_412_356_137_173,
+  K1: 487_754_659_478,
+  K2: 1_840_231_139_869,
+  K3: 4_632_560_872_047,
 } as const;
 
 function packBytes(packs: PacksFile, id: string): number {
@@ -119,7 +119,7 @@ describe("pack catalog", () => {
   it("loads the bundled seed and keeps K0 as a go-bag", async () => {
     const packs = await loadBundledPacks();
     assert.equal(packs.schema, "ia.packs/1");
-    assert.equal(packs.version, "2026-12-22");
+    assert.equal(packs.version, "2026-12-23");
     const ids = new Set(packs.items.map((item) => item.id));
     for (const id of SURVIVAL) {
       assert.equal(ids.has(id), true, id);

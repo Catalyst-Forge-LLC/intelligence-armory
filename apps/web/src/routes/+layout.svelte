@@ -4,6 +4,7 @@
   import { afterNavigate, goto } from "$app/navigation";
   import { page } from "$app/stores";
   import { onMount } from "svelte";
+  import { release, refreshRelease } from "$lib/release.svelte";
   import { setMode, view, type Mode } from "$lib/mode.svelte";
 
   let { children } = $props();
@@ -53,8 +54,14 @@
 
   // The installed app closes itself once no window has been open for a while. This says one still is.
   onMount(() => {
+    void refreshRelease();
+    // Left open for days, the app still hears about it.
+    const daily = setInterval(() => void refreshRelease(), 6 * 60 * 60_000);
     const timer = setInterval(() => void fetch("/api/health").catch(() => undefined), 60_000);
-    return () => clearInterval(timer);
+    return () => {
+      clearInterval(timer);
+      clearInterval(daily);
+    };
   });
 
   function find(event: SubmitEvent): void {
@@ -100,12 +107,17 @@
   {#if $page.url.searchParams.get("unplugged")}
     <p class="banner">Your armory at {$page.url.searchParams.get("unplugged")} isn’t plugged in, so this is the one on this computer. Plug the drive in and open the app again to use it.</p>
   {/if}
+  {#if release.now?.show}
+    <p class="banner newer"><span><b>Version {release.now.latest} is ready.</b> Installing it keeps everything you’ve packed.</span><a class="btn small" href={release.now.url} target="_blank" rel="noreferrer">Get it</a><button class="btn small" type="button" onclick={() => void refreshRelease({ dismiss: release.now?.latest ?? "" })}>Not now</button></p>
+  {/if}
   <main>
     {@render children()}
   </main>
 </div>
 
 <style>
+  .newer { margin-top: 14px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+  .newer span { flex: 1 1 300px; }
   .right { display: flex; flex: 0 1 auto; align-items: center; gap: 10px 14px; margin-left: auto; }
   .mode { flex: none; }
   .mode button { flex: 1 0 auto; min-height: 38px; padding: 4px 14px; }

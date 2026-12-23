@@ -13,7 +13,8 @@ Open **Papers**, pick a group such as **Health** or **Pets**, and press **Add**.
 ## Use them
 
 - Press a name to open it. Some kinds of file are downloaded instead, and open in their own program.
-- **Ask about it** takes a paper to Ask, so you can say “When does this policy run out?” In Ask, **Your papers** does the same. Scanned PDFs can’t be read yet, so attach a photo of the page and use a model that can see.
+- **Ask about them all** looks through every paper at once, for when you don’t know which one has the answer. [How that works](/docs/ask#ask-about-all-your-papers)
+- **Ask about it** takes a paper to Ask, so you can say “When does this policy run out?” In Ask, **Attach a paper** does the same. Scanned PDFs can’t be read yet, so attach a photo of the page and use a model that can see.
 - Rename, move or delete from the list. Delete is for good. There’s no bin to get it back from.
 
 They’re ordinary files in the `papers` folder of your armory. You can open that folder yourself, with or without the app, and anything you put in it shows up here.

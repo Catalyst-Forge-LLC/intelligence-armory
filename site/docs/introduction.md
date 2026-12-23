@@ -43,7 +43,7 @@ The quickest way is the app’s Simple view: **Pack** it, **Ask** it, and **Take
 
 Downloads go only into the archive, and only when you ask. A scan reports what it finds. It does not rename, move, or delete. The Programs page, or `ia run`, starts a model you already stored, on this computer, and records the address. Talk to that address from Unsloth, Ollama, Open WebUI, LM Studio, llama.cpp, or another OpenAI-compatible or MCP client. Search looks up a passage in the books on the same drive.
 
-The full shelf is the large-computer model plan plus the whole library. That is about 1.8 TB of models and about 4.4 TB of books and data. Use a drive of at least 8 TB. `unlimited` is a different choice: every downloadable catalog item that fits the disk you name. It is not another name for the 8 TB shelf.
+The full shelf is the large-computer model plan plus the whole library. That is about 1.8 TB of models and about 4.6 TB of books and data. Use a drive of at least 8 TB. `unlimited` is a different choice: every downloadable catalog item that fits the disk you name. It is not another name for the 8 TB shelf.
 
 Paths inside the archive use forward slashes, so a copied archive still resolves on Windows, macOS, and Linux. A Hugging Face token stays in the environment (`HF_TOKEN` or `HUGGING_FACE_HUB_TOKEN`). Do not put it in the settings file.
 
